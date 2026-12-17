@@ -1,0 +1,438 @@
+/* 챕터 5. 오토 스케일링과 로드 밸런싱 */
+window.BOOK.chapters.find((c) => c.id === "ch5").concepts = [
+  /* ---------- 5-1 오토 스케일링 개요 ---------- */
+  {
+    id: "auto-scaling", file: "ch5/01-auto-scaling.html",
+    title: "오토 스케일링이란",
+    summary: "부하에 맞춰 서버 수를 자동으로 늘리고 줄이며, 고장 난 서버는 자동으로 교체한다. AMI·시작 템플릿·그룹·정책·로드 밸런서가 함께 동작한다",
+    analogy: {
+      icon: "🏪", title: "손님 수에 맞춘 계산대",
+      text: [
+        "마트는 손님이 몰리면 <b>계산대를 더 열고</b>, 한산하면 닫아요. 계산원이 아프면 <b>대체 인력</b>이 들어오죠.",
+        "오토 스케일링은 서버를 계산대처럼 <b>자동으로 열고 닫고 교체</b>해요. 손님 안내(로드 밸런서)는 열린 계산대로만 줄을 세워요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "ami", kind: "box", label: "AMI: 서버 이미지", x: 30, y: 30, w: 200, h: 44, color: "blue" },
+        { id: "lt", kind: "box", label: "시작 템플릿: 서버 설계도", x: 30, y: 95, w: 200, h: 44, color: "purple" },
+        { id: "pol", kind: "box", label: "조정 정책: 언제 늘리나", x: 30, y: 160, w: 200, h: 44, color: "orange" },
+        { id: "cw", kind: "box", label: "CloudWatch 지표", x: 30, y: 225, w: 200, h: 44, color: "green" },
+        { id: "asg", kind: "zone", label: "오토 스케일링 그룹 (min 2 · max 6)", x: 280, y: 30, w: 330, h: 250, color: "orange" },
+        { id: "i1", kind: "box", label: "EC2 (AZ a)", x: 300, y: 80, w: 130, h: 44, color: "orange" },
+        { id: "i2", kind: "box", label: "EC2 (AZ c)", x: 460, y: 80, w: 130, h: 44, color: "orange" },
+        { id: "i3", kind: "box", label: "EC2 추가", x: 300, y: 160, w: 130, h: 44, color: "green", hidden: true },
+        { id: "i4", kind: "box", label: "EC2 추가", x: 460, y: 160, w: 130, h: 44, color: "green", hidden: true },
+        { id: "elb", kind: "box", label: "로드 밸런서", x: 650, y: 125, w: 120, h: 50, color: "red" },
+        { id: "gain", kind: "box", label: "탄력성 · 고가용성 · 비용 최적화", x: 280, y: 300, w: 330, h: 40, color: "blue", hidden: true },
+      ],
+      links: [{ from: "ami", to: "lt" }, { from: "lt", to: "asg" }, { from: "pol", to: "asg" }, { from: "cw", to: "pol" }, { from: "elb", to: "asg" }],
+    },
+    steps: [
+      { title: "구성 요소", text: "<b>AMI</b>(무엇을 띄울지) → <b>시작 템플릿</b>(어떤 설정으로) → <b>오토 스케일링 그룹</b>(몇 대를 어디에) → <b>조정 정책</b>(언제 늘리고 줄일지).",
+        do: [{ hl: "ami lt asg pol" }] },
+      { title: "기본 상태 유지", text: "그룹은 원하는 대수를 <b>여러 AZ</b>에 나눠 유지해요. 서버가 고장 나면 <b>자동으로 교체</b>해요(자가 치유).",
+        do: [{ hl: "i1 i2" }] },
+      { title: "부하 증가", text: "CloudWatch 지표(CPU·요청 수)가 기준을 넘으면 정책이 <b>원하는 대수를 늘려요</b>. 템플릿대로 새 인스턴스가 떠요.",
+        do: [{ move: { path: "cw pol", label: "CPU 80%", color: "orange" } }, { show: "i3 i4" }] },
+      { title: "로드 밸런서 연동", text: "새 인스턴스가 헬스 체크를 통과하면 <b>로드 밸런서가 트래픽을 나눠</b> 보내요. 줄어들 땐 연결을 정리한 뒤 제거해요.",
+        do: [{ move: [{ path: "elb i3", label: "트래픽", color: "red" }, { path: "elb i4", label: "트래픽", color: "red", delay: 300 }] }] },
+      { title: "얻는 것", text: "<b>탄력성</b>(부하에 맞춘 용량), <b>고가용성</b>(자동 교체·다중 AZ), <b>비용 최적화</b>(한가할 때 줄이기).",
+        do: [{ show: "gain" }, { hl: "gain" }] },
+    ],
+    explain: [
+      "<b>Amazon EC2 Auto Scaling</b>은 정의한 조건에 따라 EC2 인스턴스 수를 자동으로 조정하는 서비스예요(자체 요금은 없고 실행된 자원 비용만). 세 가지 역할을 해요: (1) <b>용량 유지</b> — 지정한 대수를 항상 유지하고, 헬스 체크에 실패한 인스턴스를 종료·교체(자가 치유), (2) <b>동적 확장</b> — 부하 지표에 따라 늘리고 줄이기, (3) <b>예약·예측 확장</b> — 정해진 시간이나 예측된 패턴에 미리 맞추기.",
+      "<b>구성 요소의 관계</b>: (1) <b>AMI</b>(5-2) — 인스턴스의 OS·소프트웨어 이미지, (2) <b>시작 템플릿</b>(5-3) — AMI, 인스턴스 유형, 보안 그룹, IAM 역할, 사용자 데이터 등 '어떻게 띄울지', (3) <b>오토 스케일링 그룹</b>(5-4) — 최소·원하는·최대 대수와 배치할 서브넷(AZ), 헬스 체크, (4) <b>조정 정책</b>(5-5) — CloudWatch 지표 기반 확장 규칙, (5) <b>Elastic Load Balancer</b>(5-6) — 그룹의 인스턴스에 트래픽 분산, 헬스 체크 제공.",
+      "<b>설계 전제</b>: 오토 스케일링이 제대로 동작하려면 서버가 <b>언제든 생기고 사라져도 괜찮아야</b> 해요(stateless). 그래서 세션은 Redis·DB에, 업로드 파일은 S3에, 로그는 CloudWatch Logs로 보내고, 서버는 AMI+사용자 데이터만으로 자동 구성돼야 해요. 사람이 SSH로 들어가 설정을 바꾸는 서버는 교체되는 순간 그 변경이 사라져요. 오토 스케일링은 Well-Architected의 안정성·비용 최적화·지속 가능성 기둥을 함께 만족시키는 대표 패턴이에요.",
+    ],
+    points: [
+      "오토 스케일링 = <b>대수 유지 · 자동 확장 · 자동 교체</b>",
+      "<b>AMI → 시작 템플릿 → 그룹 → 정책</b>",
+      "<b>ELB</b>가 트래픽 분산 + 헬스 체크",
+      "전제: 서버는 <b>stateless</b> (세션·파일은 밖으로)",
+      "<b>탄력성 · 고가용성 · 비용 최적화</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "Django를 오토 스케일링하려면 세션 백엔드를 DB나 Redis(django-redis)로, MEDIA를 S3로 옮기고, 마이그레이션은 인스턴스 시작 때가 아니라 배포 파이프라인에서 한 번만 실행하세요. 여러 대가 동시에 migrate를 돌리면 충돌할 수 있어요." },
+      { tag: "AWS", text: "트래픽이 거의 없는 사내 도구라도 min=1·max=1 오토 스케일링 그룹에 넣어 두면, 인스턴스가 고장 났을 때 자동으로 새로 띄워 줘요. 비용 증가 없이 자가 치유만 얻는 간단한 방법이에요." },
+    ],
+    tables: [{
+      title: "오토 스케일링 구성 요소",
+      head: ["구성 요소", "역할", "절"],
+      rows: [
+        ["AMI", "무엇을 띄울지 (이미지)", "5-2"],
+        ["시작 템플릿", "어떤 설정으로 띄울지", "5-3"],
+        ["오토 스케일링 그룹", "몇 대를 어디에 유지할지", "5-4"],
+        ["조정 정책", "언제 늘리고 줄일지", "5-5"],
+        ["Elastic Load Balancer", "트래픽 분산 · 헬스 체크", "5-6"],
+      ],
+    }],
+    terms: [
+      ["오토 스케일링", "부하·상태에 따라 인스턴스 수를 자동 조정하는 기능"],
+      ["자가 치유", "비정상 인스턴스를 자동으로 교체하는 것"],
+      ["stateless", "서버에 상태를 저장하지 않아 교체해도 문제없는 설계"],
+      ["수평 확장", "서버 대수를 늘려 처리량을 높이는 방식"],
+    ],
+  },
+
+  /* ---------- 5-2 AMI ---------- */
+  {
+    id: "amis", file: "ch5/02-amis.html",
+    title: "AMI (Amazon Machine Image)",
+    summary: "AMI는 인스턴스를 띄우기 위한 이미지로, 루트 볼륨 스냅샷·실행 권한·블록 디바이스 매핑을 담는다. 리전 단위이며 복사해서 다른 리전에 쓴다",
+    analogy: {
+      icon: "🍪", title: "쿠키 틀",
+      text: [
+        "<b>쿠키 틀</b> 하나로 똑같은 모양의 쿠키를 얼마든지 찍어 내요. 틀을 바꾸면 이후 쿠키가 모두 바뀌어요.",
+        "AMI는 서버의 틀이에요. OS와 설치된 소프트웨어가 담겨 있어서 <b>똑같은 서버를 몇 대든 몇 분 만에</b> 찍어 낼 수 있어요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "src", kind: "box", label: "기존 인스턴스 (설정 완료)", x: 30, y: 40, w: 220, h: 50, color: "orange" },
+        { id: "ami", kind: "zone", label: "AMI ami-0abc… (도쿄 리전)", x: 300, y: 20, w: 250, h: 170, color: "blue" },
+        { id: "snap", kind: "box", label: "루트 볼륨 스냅샷", x: 320, y: 60, w: 210, h: 36, color: "green" },
+        { id: "bdm", kind: "box", label: "블록 디바이스 매핑", x: 320, y: 103, w: 210, h: 36, color: "purple" },
+        { id: "perm", kind: "box", label: "실행 권한 (계정·공개)", x: 320, y: 146, w: 210, h: 36, color: "red" },
+        { id: "n1", kind: "box", label: "새 인스턴스 ×N", x: 600, y: 40, w: 170, h: 50, color: "orange" },
+        { id: "osaka", kind: "box", label: "다른 리전으로 복사", x: 600, y: 140, w: 170, h: 50, color: "blue", hidden: true },
+        { id: "src2", kind: "box", label: "출처: AWS 제공 · Marketplace · 커뮤니티 · 직접 생성", x: 30, y: 230, w: 520, h: 44, color: "purple", hidden: true },
+        { id: "life", kind: "box", label: "Image Builder · Packer로 자동 빌드", x: 30, y: 290, w: 520, h: 44, color: "green", hidden: true },
+      ],
+      links: [{ from: "src", to: "snap" }, { from: "ami", to: "n1" }, { id: "lo", from: "ami", to: "osaka", hidden: true }],
+    },
+    steps: [
+      { title: "AMI의 내용", text: "<b>루트 볼륨 스냅샷</b>(OS·소프트웨어), <b>블록 디바이스 매핑</b>(붙일 볼륨), <b>실행 권한</b>(누가 쓸 수 있나)으로 구성돼요.",
+        do: [{ hl: "snap bdm perm" }] },
+      { title: "만들기", text: "설정이 끝난 인스턴스에서 <b>이미지 생성</b>을 하면 EBS 스냅샷이 만들어지고 AMI로 등록돼요.",
+        do: [{ move: { path: "src snap", label: "이미지 생성", color: "orange" } }] },
+      { title: "찍어 내기", text: "같은 AMI로 <b>동일한 인스턴스</b>를 원하는 만큼 시작해요. 오토 스케일링의 출발점이에요.",
+        do: [{ move: { path: "ami n1", label: "시작", color: "orange" } }] },
+      { title: "리전 단위", text: "AMI는 <b>리전에 속해요</b>. 다른 리전에서 쓰려면 <b>복사</b>해야 하고 ID도 달라져요.",
+        do: [{ show: "osaka lo" }, { move: { path: "ami osaka", label: "복사", color: "blue" } }] },
+      { title: "출처와 자동화", text: "AWS 제공(Amazon Linux·Ubuntu), Marketplace, 커뮤니티, 직접 만든 AMI가 있어요. <b>골든 AMI</b>는 Image Builder·Packer로 자동으로 구워요.",
+        do: [{ show: "src2 life" }, { hl: "src2 life" }] },
+    ],
+    explain: [
+      "<b>AMI(Amazon Machine Image)</b>는 EC2 인스턴스를 시작하는 데 필요한 정보를 담은 이미지예요. 구성은 (1) 하나 이상의 <b>EBS 스냅샷</b>(EBS 기반 AMI의 경우 루트·데이터 볼륨) 또는 인스턴스 스토어 기반 템플릿, (2) <b>실행 권한</b> — 이 AMI로 인스턴스를 시작할 수 있는 계정(비공개·특정 계정 공유·공개), (3) <b>블록 디바이스 매핑</b> — 시작 시 연결할 볼륨과 크기·유형이에요. 아키텍처(x86_64·arm64), 가상화 유형, 부팅 모드 같은 속성도 가져요.",
+      "<b>출처</b>: (1) AWS 제공 — Amazon Linux 2023, Ubuntu, Windows Server 등, (2) <b>AWS Marketplace</b> — 소프트웨어가 설치된 상용 이미지(라이선스 비용 포함 가능), (3) 커뮤니티 AMI — 누구나 공개(신뢰할 수 있는 게시자인지 확인 필수), (4) <b>직접 만든 AMI</b> — 실행 중이거나 중지된 인스턴스에서 생성. AMI는 <b>리전 단위</b>라 다른 리전에서 쓰려면 복사해야 하고(새 AMI ID), 다른 계정과 공유할 수 있어요. 암호화된 스냅샷을 가진 AMI를 공유할 땐 KMS 키 권한도 함께 줘야 해요.",
+      "<b>운영 관리</b>: (1) <b>골든 AMI</b> — OS 패치, 런타임, 모니터링·보안 에이전트를 미리 구운 표준 이미지를 EC2 Image Builder나 HashiCorp Packer로 정기 빌드, (2) AMI ID는 하드코딩하지 말고 SSM Parameter Store의 공개 파라미터(최신 Amazon Linux AMI 경로)나 자체 파라미터로 참조, (3) 오래된 AMI는 <b>등록 취소(deregister)</b>하고 연결된 스냅샷도 삭제해야 스토리지 요금이 멈춰요, (4) 실수 삭제 방지용 휴지통·사용 중단(deprecation) 시간 설정 기능도 있어요. 이미지를 바꿀 땐 시작 템플릿의 새 버전에 새 AMI를 넣고 인스턴스 새로 고침으로 교체해요.",
+    ],
+    points: [
+      "AMI = <b>스냅샷 + 실행 권한 + 블록 디바이스 매핑</b>",
+      "같은 AMI로 <b>동일한 서버를 반복</b> 생성",
+      "<b>리전 단위</b> → 다른 리전은 <b>복사</b>",
+      "출처: <b>AWS · Marketplace · 커뮤니티 · 직접</b>",
+      "<b>골든 AMI</b> 자동 빌드, 미사용은 <b>등록 취소 + 스냅샷 삭제</b>",
+    ],
+    practice: [
+      { tag: "AWS", text: "Terraform에서 AMI ID를 직접 쓰는 대신 data \"aws_ssm_parameter\"로 '/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64'를 읽으면 항상 최신 Amazon Linux AMI를 참조할 수 있어요. 운영에서는 버전 고정을 위해 직접 구운 AMI ID를 파라미터에 저장해 쓰세요." },
+      { tag: "실무", text: "AMI를 정리할 때 'AMI만 등록 취소하고 스냅샷은 남겨 둔' 경우가 많아요. EC2 콘솔의 스냅샷 목록에서 설명에 'Created by CreateImage'가 있고 연결된 AMI가 없는 스냅샷을 찾아 비용을 줄이세요." },
+    ],
+    tables: [{
+      title: "AMI 출처 비교",
+      head: ["출처", "특징", "주의"],
+      rows: [
+        ["AWS 제공", "Amazon Linux · Ubuntu · Windows", "정기 업데이트 확인"],
+        ["Marketplace", "상용 소프트웨어 포함", "라이선스 요금"],
+        ["커뮤니티", "누구나 공개", "게시자 신뢰성 확인"],
+        ["직접 생성", "골든 AMI", "정기 패치·정리"],
+      ],
+    }],
+    terms: [
+      ["AMI", "EC2 인스턴스를 시작하기 위한 이미지"],
+      ["블록 디바이스 매핑", "시작 시 연결할 볼륨 정의"],
+      ["골든 AMI", "조직 표준 설정을 미리 구운 AMI"],
+      ["EC2 Image Builder", "AMI 빌드·테스트·배포를 자동화하는 서비스"],
+      ["등록 취소", "AMI를 더 이상 쓰지 않도록 삭제하는 작업"],
+    ],
+  },
+
+  /* ---------- 5-3 시작 템플릿 ---------- */
+  {
+    id: "launch-templates", file: "ch5/03-launch-templates.html",
+    title: "시작 템플릿",
+    summary: "시작 템플릿은 인스턴스를 띄우는 모든 설정을 버전과 함께 저장한 설계도다. 예전의 시작 구성을 대체한다",
+    analogy: {
+      icon: "📐", title: "버전이 붙은 주문서",
+      text: [
+        "매번 '이 차종, 이 색, 이 옵션'을 말하는 대신 <b>주문서 양식</b>을 저장해 두고 그대로 주문해요.",
+        "옵션을 바꾸면 <b>주문서 v2</b>를 만들고, 문제가 있으면 <b>v1로 되돌릴</b> 수 있어요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "lt", kind: "zone", label: "시작 템플릿 web-lt", x: 30, y: 20, w: 400, h: 270, color: "purple" },
+        { id: "f1", kind: "box", label: "AMI · 인스턴스 유형 · 키 페어", x: 50, y: 60, w: 360, h: 38, color: "blue" },
+        { id: "f2", kind: "box", label: "보안 그룹 · 서브넷·네트워크", x: 50, y: 108, w: 360, h: 38, color: "orange" },
+        { id: "f3", kind: "box", label: "IAM 인스턴스 프로파일 · 사용자 데이터", x: 50, y: 156, w: 360, h: 38, color: "green" },
+        { id: "f4", kind: "box", label: "EBS 볼륨 · IMDSv2 · 태그", x: 50, y: 204, w: 360, h: 38, color: "red" },
+        { id: "v", kind: "box", label: "v1 → v2 → v3 (기본 버전 지정)", x: 470, y: 60, w: 300, h: 50, color: "purple", hidden: true },
+        { id: "use", kind: "box", label: "ASG · 단독 EC2 · 스팟 플릿에서 사용", x: 470, y: 150, w: 300, h: 50, color: "blue", hidden: true },
+        { id: "old", kind: "box", label: "시작 구성(Launch Configuration)은 레거시", x: 470, y: 240, w: 300, h: 50, color: "red", hidden: true },
+      ],
+      links: [{ id: "lu", from: "lt", to: "use", hidden: true }],
+    },
+    steps: [
+      { title: "설정 묶음", text: "AMI, 유형, 키 페어, 보안 그룹, 네트워크, <b>IAM 프로파일</b>, <b>사용자 데이터</b>, 볼륨, 메타데이터 옵션, 태그를 저장해요.",
+        do: [{ hl: "f1 f2 f3 f4" }] },
+      { title: "버전 관리", text: "수정하면 <b>새 버전</b>이 생겨요. '기본 버전'·'최신 버전'을 지정해 쓰고, 문제가 생기면 이전 버전으로 돌아가요.",
+        do: [{ show: "v" }, { hl: "v" }] },
+      { title: "어디서 쓰나", text: "<b>오토 스케일링 그룹</b>, 콘솔·CLI의 단독 인스턴스 시작, 스팟 플릿 등에서 같은 템플릿을 재사용해요.",
+        do: [{ show: "use lu" }, { move: { path: "lt use", label: "재사용", color: "blue" } }] },
+      { title: "혼합 인스턴스", text: "템플릿을 쓰면 ASG에서 <b>여러 인스턴스 유형과 온디맨드·스팟 혼합</b>을 설정할 수 있어요.",
+        do: [{ hl: "use" }] },
+      { title: "시작 구성은 그만", text: "예전의 <b>시작 구성</b>은 버전 관리가 없고 새 기능·인스턴스 유형 지원이 멈췄어요. 시작 템플릿으로 옮겨요.",
+        do: [{ show: "old" }, { hl: "old" }] },
+    ],
+    explain: [
+      "<b>시작 템플릿(Launch Template)</b>은 EC2 인스턴스를 시작하는 데 필요한 파라미터를 저장한 리소스예요. 담을 수 있는 설정: AMI ID, 인스턴스 유형, 키 페어, 보안 그룹, 네트워크 인터페이스·서브넷, <b>IAM 인스턴스 프로파일</b>, <b>사용자 데이터</b>, EBS 볼륨(크기·유형·암호화), 메타데이터 옵션(IMDSv2 필수), 구매 옵션(스팟), 배치 그룹, 태그 등. 모든 항목이 필수는 아니라서, 일부만 정해 두고 시작할 때 나머지를 지정할 수도 있어요.",
+      "<b>버전 관리</b>가 핵심 장점이에요. 템플릿을 수정하면 새 <b>버전</b>이 만들어지고(기존 버전은 불변), '기본(Default) 버전'과 '최신(Latest) 버전'을 구분해요. 오토 스케일링 그룹은 특정 버전, $Default, $Latest 중 하나를 참조하도록 설정할 수 있어요. 새 AMI·새 인스턴스 유형으로 바꿀 때 새 버전을 만들고 ASG의 <b>인스턴스 새로 고침</b>으로 점진 교체하며, 문제가 생기면 이전 버전으로 되돌려요.",
+      "<b>시작 구성(Launch Configuration)과의 차이</b>: 시작 구성은 예전 방식으로, 수정할 수 없어서 바꿀 때마다 새로 만들어야 하고, 혼합 인스턴스 정책·여러 네트워크 인터페이스·최신 기능을 지원하지 않아요. AWS는 시작 구성의 신규 인스턴스 유형 지원을 중단했고 새 계정에서는 만들 수 없게 하는 등 <b>시작 템플릿으로의 이전</b>을 권장하고 있어요. 템플릿은 Terraform의 aws_launch_template, CloudFormation의 AWS::EC2::LaunchTemplate으로 코드 관리하는 게 일반적이에요.",
+    ],
+    points: [
+      "시작 템플릿 = 인스턴스 시작 설정의 <b>설계도</b>",
+      "AMI · 유형 · SG · <b>IAM 프로파일 · 사용자 데이터</b> · 볼륨",
+      "수정 = <b>새 버전</b>, Default·Latest 지정, 롤백",
+      "ASG의 <b>혼합 인스턴스(온디맨드+스팟)</b> 지원",
+      "<b>시작 구성</b>은 레거시 → 템플릿으로 이전",
+    ],
+    practice: [
+      { tag: "AWS", text: "시작 템플릿에서 메타데이터 옵션을 'IMDSv2 필수(HttpTokens=required)'로 설정해 두면, 오토 스케일링으로 뜨는 모든 인스턴스에 자동 적용돼요. 사람이 매번 확인할 필요가 없어요." },
+      { tag: "Django", text: "배포마다 새 AMI를 굽는 방식이라면 CI에서 ① AMI 빌드 ② 시작 템플릿 새 버전 생성 ③ ASG 인스턴스 새로 고침 실행까지 자동화하세요. 실패하면 템플릿 기본 버전을 이전으로 되돌리고 다시 새로 고침하면 롤백돼요." },
+    ],
+    tables: [{
+      title: "시작 템플릿 vs 시작 구성",
+      head: ["", "시작 템플릿", "시작 구성 (레거시)"],
+      rows: [
+        ["버전 관리", "가능", "불가 (새로 생성)"],
+        ["혼합 인스턴스·스팟 혼합", "가능", "불가"],
+        ["최신 기능·인스턴스 유형", "지원", "지원 중단"],
+        ["단독 EC2 시작", "가능", "불가"],
+      ],
+    }],
+    terms: [
+      ["시작 템플릿", "인스턴스 시작 파라미터를 버전과 함께 저장한 리소스"],
+      ["기본 버전", "버전을 지정하지 않을 때 쓰이는 템플릿 버전"],
+      ["시작 구성", "예전 방식의 수정 불가능한 인스턴스 설정"],
+      ["혼합 인스턴스 정책", "ASG에서 여러 유형·구매 옵션을 섞는 설정"],
+    ],
+  },
+
+  /* ---------- 5-4 오토 스케일링 그룹 ---------- */
+  {
+    id: "asg", file: "ch5/04-asg.html",
+    title: "오토 스케일링 그룹",
+    summary: "오토 스케일링 그룹은 최소·원하는·최대 대수 안에서 여러 AZ에 인스턴스를 유지하고, 헬스 체크로 비정상 인스턴스를 교체한다",
+    analogy: {
+      icon: "🚌", title: "배차 관리실",
+      text: [
+        "배차 관리실은 '<b>최소 2대, 평소 4대, 최대 10대</b>' 규칙으로 노선별(AZ별)로 버스를 고르게 배치해요.",
+        "고장 난 버스는 <b>바로 빼고 새 버스를 투입</b>하고, 승객이 몰리면 최대치까지 증차해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "cap", kind: "box", label: "min 2 ≤ desired 4 ≤ max 10", x: 200, y: 20, w: 400, h: 46, color: "orange" },
+        { id: "aza", kind: "zone", label: "AZ a", x: 30, y: 90, w: 360, h: 150, color: "blue" },
+        { id: "azc", kind: "zone", label: "AZ c", x: 410, y: 90, w: 360, h: 150, color: "blue" },
+        { id: "a1", kind: "box", label: "EC2 ✔", x: 50, y: 140, w: 150, h: 44, color: "green" },
+        { id: "a2", kind: "box", label: "EC2 ✖ 비정상", x: 220, y: 140, w: 150, h: 44, color: "red" },
+        { id: "a3", kind: "box", label: "새 EC2", x: 220, y: 190, w: 150, h: 40, color: "green", hidden: true },
+        { id: "c1", kind: "box", label: "EC2 ✔", x: 430, y: 140, w: 150, h: 44, color: "green" },
+        { id: "c2", kind: "box", label: "EC2 ✔", x: 600, y: 140, w: 150, h: 44, color: "green" },
+        { id: "hc", kind: "box", label: "헬스 체크: EC2 상태 + ELB", x: 30, y: 270, w: 360, h: 44, color: "purple", hidden: true },
+        { id: "more", kind: "box", label: "수명 주기 훅 · 인스턴스 새로 고침", x: 410, y: 270, w: 360, h: 44, color: "orange", hidden: true },
+      ],
+      links: [],
+    },
+    steps: [
+      { title: "용량 설정", text: "<b>최소(min)</b>·<b>원하는(desired)</b>·<b>최대(max)</b> 대수를 정해요. 그룹은 항상 desired를 맞추려 하고, 정책은 min~max 사이에서 desired를 바꿔요.",
+        do: [{ hl: "cap" }] },
+      { title: "여러 AZ에 분산", text: "여러 AZ의 서브넷을 지정하면 인스턴스를 <b>AZ마다 고르게</b> 배치해요. 한 AZ가 장애 나면 다른 AZ에 다시 띄워요.",
+        do: [{ hl: "aza azc" }] },
+      { title: "헬스 체크", text: "기본은 <b>EC2 상태 확인</b>이고, 로드 밸런서를 쓰면 <b>ELB 헬스 체크</b>도 켜서 앱이 응답하지 않는 서버까지 잡아내요.",
+        do: [{ show: "hc" }, { hl: "a2 hc" }] },
+      { title: "자동 교체", text: "비정상 인스턴스는 <b>종료하고 새 인스턴스</b>로 바꿔요. 사람이 개입하지 않아도 desired가 유지돼요.",
+        do: [{ show: "a3" }, { hl: "a3" }] },
+      { title: "운영 기능", text: "<b>수명 주기 훅</b>(시작·종료 직전에 작업), <b>인스턴스 새로 고침</b>(새 템플릿으로 점진 교체), 웜 풀, 종료 정책 등이 있어요.",
+        do: [{ show: "more" }, { hl: "more" }] },
+    ],
+    explain: [
+      "<b>오토 스케일링 그룹(Auto Scaling Group, ASG)</b>은 같은 시작 템플릿으로 만든 EC2 인스턴스들의 논리적 묶음이에요. 핵심 설정은 (1) <b>용량</b> — 최소(min), 원하는(desired), 최대(max) 대수, (2) <b>네트워크</b> — 배치할 VPC 서브넷 목록(여러 AZ 권장), (3) <b>시작 템플릿</b>(또는 혼합 인스턴스 정책), (4) <b>로드 밸런서 대상 그룹</b> 연결, (5) <b>헬스 체크</b> 종류와 유예 기간이에요. ASG는 실제 대수가 desired와 다르면 인스턴스를 시작하거나 종료해 맞춰요.",
+      "<b>헬스 체크와 교체</b>: 기본 헬스 체크는 EC2 상태 확인(하드웨어·OS 수준)이고, 대상 그룹을 연결했다면 <b>ELB 헬스 체크</b>를 켜서 애플리케이션이 HTTP 응답을 못 하는 인스턴스도 비정상으로 판단하게 해요. 시작 직후 앱이 준비되기 전 교체되지 않도록 <b>헬스 체크 유예 기간</b>을 둬요. 비정상 인스턴스는 종료 후 새로 시작돼요. AZ 간 대수가 불균형해지면 <b>AZ 재조정</b>으로 맞추고, 축소 시에는 <b>종료 정책</b>(가장 오래된 템플릿 버전, 가장 오래된 인스턴스 등)에 따라 어느 인스턴스를 뺄지 정해요.",
+      "<b>운영 기능</b>: (1) <b>수명 주기 훅</b> — 인스턴스가 서비스에 들어가기 전(설정·워밍업)이나 종료되기 전(로그 백업, 작업 마무리)에 대기 상태로 두고 작업, (2) <b>인스턴스 새로 고침</b> — 템플릿 새 버전으로 최소 정상 비율을 지키며 점진 교체(롤링 배포), (3) <b>웜 풀</b> — 미리 준비해 둔 중지 상태 인스턴스로 빠른 확장, (4) <b>대기(standby)</b>·<b>축소 보호</b> — 특정 인스턴스를 일시적으로 빼거나 보호, (5) <b>혼합 인스턴스</b> — 여러 유형·온디맨드+스팟 조합. ECS·EKS의 노드 그룹도 내부적으로 ASG를 써요.",
+    ],
+    points: [
+      "<b>min ≤ desired ≤ max</b>, 항상 desired 유지",
+      "<b>여러 AZ 서브넷</b>에 고르게 분산",
+      "헬스 체크: <b>EC2 + ELB</b>, <b>유예 기간</b>",
+      "비정상 → <b>자동 교체</b>, AZ 재조정 · 종료 정책",
+      "<b>수명 주기 훅 · 인스턴스 새로 고침 · 웜 풀</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "ALB 헬스 체크 경로로 Django의 /healthz 같은 가벼운 뷰를 만들고 DB 연결까지 확인하게 하세요. 단, 외부 API 장애까지 헬스 체크에 넣으면 외부 장애 때 모든 인스턴스가 비정상으로 교체되는 연쇄 장애가 생길 수 있어요." },
+      { tag: "AWS", text: "인스턴스 새로 고침을 쓸 때 '최소 정상 비율'을 90% 정도로, 체크포인트를 두고 진행하면 새 버전에 문제가 있을 때 전체가 교체되기 전에 멈출 수 있어요. 자동 롤백 옵션도 함께 켜 두세요." },
+    ],
+    tables: [{
+      title: "ASG 주요 설정",
+      head: ["설정", "의미"],
+      rows: [
+        ["min / desired / max", "유지할 최소·목표·최대 대수"],
+        ["서브넷 (AZ)", "인스턴스를 배치할 위치"],
+        ["헬스 체크 유형", "EC2 · ELB"],
+        ["헬스 체크 유예 기간", "시작 직후 판정을 미루는 시간"],
+        ["종료 정책", "축소 시 어느 인스턴스를 뺄지"],
+      ],
+    }],
+    terms: [
+      ["오토 스케일링 그룹", "인스턴스 대수를 유지·조정하는 논리적 묶음"],
+      ["desired capacity", "그룹이 유지하려는 목표 대수"],
+      ["헬스 체크 유예 기간", "새 인스턴스의 상태 판정을 미루는 시간"],
+      ["수명 주기 훅", "인스턴스 시작·종료 전에 작업할 수 있게 멈추는 기능"],
+      ["인스턴스 새로 고침", "새 템플릿으로 인스턴스를 점진 교체하는 기능"],
+    ],
+  },
+
+  /* ---------- 5-5 조정 정책 ---------- */
+  {
+    id: "scaling-policies", file: "ch5/05-scaling-policies.html",
+    title: "조정 정책",
+    summary: "언제 몇 대를 늘리고 줄일지 정하는 규칙. 목표 추적이 기본이고, 단계·예약·예측 조정을 상황에 맞게 더한다",
+    analogy: {
+      icon: "🌡️", title: "온도 조절기",
+      text: [
+        "<b>목표 추적</b>은 '24도로 유지해 줘'라고만 하면 에어컨이 알아서 세기를 조절하는 온도 조절기예요.",
+        "<b>예약 조정</b>은 '매일 아침 8시에 미리 켜기', <b>예측 조정</b>은 '지난 몇 주 패턴을 보고 더워질 시간 전에 켜기'예요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "tt", kind: "box", label: "목표 추적: 평균 CPU 50% 유지", x: 30, y: 30, w: 360, h: 50, color: "green" },
+        { id: "st", kind: "box", label: "단계 조정: 70%↑ +1 · 90%↑ +3", x: 30, y: 100, w: 360, h: 50, color: "orange" },
+        { id: "sc", kind: "box", label: "예약: 평일 8:50 desired 6", x: 30, y: 170, w: 360, h: 50, color: "blue" },
+        { id: "pr", kind: "box", label: "예측: 과거 패턴으로 미리 확장", x: 30, y: 240, w: 360, h: 50, color: "purple" },
+        { id: "cw", kind: "box", label: "CloudWatch 경보·지표", x: 450, y: 60, w: 320, h: 50, color: "red" },
+        { id: "asg", kind: "box", label: "ASG desired 변경", x: 450, y: 170, w: 320, h: 50, color: "orange" },
+        { id: "warm", kind: "box", label: "워밍업 · 쿨다운으로 과잉 반응 방지", x: 450, y: 260, w: 320, h: 50, color: "blue", hidden: true },
+      ],
+      links: [{ from: "cw", to: "asg" }, { from: "tt", to: "cw", dashed: true }],
+    },
+    steps: [
+      { title: "목표 추적", text: "'평균 CPU 50%', '대상당 요청 1000건'처럼 <b>목표값</b>만 정하면 AWS가 경보를 만들고 대수를 자동 조절해요. 대부분 이걸로 시작해요.",
+        do: [{ hl: "tt" }, { move: { path: "cw asg", label: "+2대", color: "green" } }] },
+      { title: "단계 조정", text: "경보 초과 정도에 따라 <b>단계별로 다르게</b> 늘려요. 급격한 부하에 크게 대응하고 싶을 때 써요.",
+        do: [{ hl: "st" }] },
+      { title: "예약 조정", text: "출근 시간·이벤트처럼 <b>시간이 정해진 부하</b>에 맞춰 미리 desired·min을 바꿔요.",
+        do: [{ hl: "sc" }] },
+      { title: "예측 조정", text: "과거 지표의 <b>주기 패턴</b>을 학습해 부하가 오기 전에 미리 용량을 늘려요. 목표 추적과 함께 써요.",
+        do: [{ hl: "pr" }] },
+      { title: "과잉 반응 방지", text: "새 인스턴스가 지표에 반영될 때까지의 <b>워밍업</b>, 연속 조정을 막는 <b>쿨다운</b>을 둬요. 확장은 빠르게, 축소는 천천히가 원칙이에요.",
+        do: [{ show: "warm" }, { hl: "warm" }] },
+    ],
+    explain: [
+      "<b>동적 조정 정책</b>: (1) <b>목표 추적(Target Tracking)</b> — 지표의 목표값을 정하면 Auto Scaling이 CloudWatch 경보를 만들고 그 값에 가깝게 대수를 조절. 미리 정의된 지표는 ASGAverageCPUUtilization, <b>ALBRequestCountPerTarget</b>, ASGAverageNetworkIn/Out이고 사용자 지정 지표(SQS 대기 메시지 ÷ 인스턴스 수 등)도 가능. 가장 단순하고 권장되는 방식이에요. (2) <b>단계 조정(Step Scaling)</b> — CloudWatch 경보 초과 폭에 따라 단계별 조정량(+1, +3, 비율)을 지정. (3) <b>단순 조정(Simple Scaling)</b> — 경보 하나에 조정 하나, 쿨다운 동안 추가 조정 안 함(레거시 성격).",
+      "<b>예약·예측 조정</b>: (1) <b>예약 작업(Scheduled Action)</b> — cron 식이나 특정 시각에 min·max·desired를 변경. 업무 시간 시작 전 확장, 야간·주말 축소, 개발 환경 야간 0대 등에 써요. (2) <b>예측 조정(Predictive Scaling)</b> — 과거 지표(최소 하루 이상, 보통 몇 주)를 머신러닝으로 분석해 다가올 부하를 예측하고 미리 용량을 확보. 일·주 단위 반복 패턴이 뚜렷하고 인스턴스 시작이 오래 걸리는 워크로드에 효과적이에요. 먼저 '예측만' 모드로 정확도를 확인할 수 있어요.",
+      "<b>튜닝 포인트</b>: (1) <b>지표 선택</b> — CPU가 병목이 아닌 웹 앱은 대상당 요청 수, 큐 워커는 메시지 백로그가 더 정확, (2) <b>인스턴스 워밍업</b> — 새 인스턴스의 지표가 안정될 때까지 집계에서 제외해 과잉 확장 방지, (3) <b>확장은 빠르게, 축소는 보수적으로</b>, (4) min은 다중 AZ 고가용성을 고려해 최소 2, max는 비용 폭주 방지 상한, (5) 여러 정책을 함께 쓰면 가장 큰 용량을 요구하는 정책이 이겨요. CloudWatch 대시보드에서 desired와 지표 그래프를 겹쳐 보며 조정해요.",
+    ],
+    points: [
+      "<b>목표 추적</b>: 목표값만 정하면 자동 (기본)",
+      "<b>단계 조정</b>: 경보 초과 폭별 조정량",
+      "<b>예약</b>: 정해진 시간 · <b>예측</b>: 과거 패턴",
+      "지표: <b>CPU · 대상당 요청 수 · 큐 백로그</b>",
+      "<b>워밍업 · 쿨다운</b>, 확장 빠르게·축소 천천히",
+    ],
+    practice: [
+      { tag: "Django", text: "Celery 워커를 ASG로 돌린다면 CPU 대신 'SQS(또는 Redis) 대기 작업 수 ÷ 워커 수'를 사용자 지정 지표로 보내 목표 추적을 거세요. 작업이 쌓이면 늘고 비면 줄어서, CPU 기준보다 훨씬 정확하게 반응해요." },
+      { tag: "AWS", text: "개발·스테이징 환경 ASG에 '평일 21시 desired=0, 9시 desired=1' 예약 작업을 걸어 두면 야간·주말 비용을 크게 줄일 수 있어요. RDS도 야간 중지 스케줄과 함께 쓰면 효과가 커요." },
+    ],
+    tables: [{
+      title: "조정 정책 비교",
+      head: ["정책", "기준", "적합한 경우"],
+      rows: [
+        ["목표 추적", "지표 목표값", "대부분의 웹·API (기본)"],
+        ["단계 조정", "경보 초과 폭", "급격한 부하에 단계별 대응"],
+        ["예약 작업", "시각·cron", "출근 시간·이벤트·야간 축소"],
+        ["예측 조정", "과거 패턴 예측", "주기적 부하 + 느린 기동"],
+      ],
+    }],
+    terms: [
+      ["목표 추적 조정", "지표를 목표값에 맞추도록 자동 조정하는 정책"],
+      ["단계 조정", "경보 초과 정도에 따라 단계별로 조정하는 정책"],
+      ["예측 조정", "과거 패턴으로 미래 부하를 예측해 미리 확장하는 기능"],
+      ["인스턴스 워밍업", "새 인스턴스 지표를 일정 시간 집계에서 제외하는 설정"],
+      ["쿨다운", "조정 후 다음 조정까지 기다리는 시간"],
+    ],
+  },
+
+  /* ---------- 5-6 ELB ---------- */
+  {
+    id: "elb", file: "ch5/06-elb.html",
+    title: "Elastic Load Balancer",
+    summary: "ELB는 들어오는 트래픽을 여러 AZ의 정상 대상에 나눠 보낸다. HTTP 라우팅은 ALB, 초고성능 TCP·UDP는 NLB, 보안 어플라이언스는 GWLB",
+    analogy: {
+      icon: "🚦", title: "놀이공원 줄 안내원",
+      text: [
+        "안내원은 손님을 <b>비어 있는 놀이기구 줄</b>로 보내고, 고장 난 기구 쪽으로는 보내지 않아요.",
+        "<b>ALB</b>는 '어린이는 왼쪽, 성인은 오른쪽'처럼 <b>내용을 보고</b> 나누는 안내원, <b>NLB</b>는 내용은 안 보고 <b>엄청 빠르게</b> 나누는 자동 게이트예요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "user", kind: "device", icon: "🧑", label: "사용자", x: 60, y: 170, size: 52 },
+        { id: "alb", kind: "box", label: "ALB (L7) · HTTPS 443 · ACM 인증서", x: 140, y: 145, w: 250, h: 52, color: "red" },
+        { id: "r1", kind: "box", label: "규칙 /api/* → API 대상 그룹", x: 440, y: 40, w: 330, h: 44, color: "blue" },
+        { id: "r2", kind: "box", label: "규칙 host: admin.* → 관리 대상 그룹", x: 440, y: 150, w: 330, h: 44, color: "purple" },
+        { id: "r3", kind: "box", label: "기본 → 웹 대상 그룹 (EC2 · ECS · Lambda)", x: 440, y: 260, w: 330, h: 44, color: "green" },
+        { id: "hc", kind: "box", label: "헬스 체크 실패 대상 제외", x: 140, y: 240, w: 250, h: 44, color: "orange", hidden: true },
+        { id: "nlb", kind: "box", label: "NLB (L4) · 고정 IP · 초저지연", x: 140, y: 40, w: 250, h: 44, color: "orange", hidden: true },
+      ],
+      links: [{ from: "user", to: "alb" }, { from: "alb", to: "r1" }, { from: "alb", to: "r2" }, { from: "alb", to: "r3" }],
+    },
+    steps: [
+      { title: "분산과 단일 접점", text: "ELB는 <b>하나의 DNS 이름</b>으로 트래픽을 받아 여러 AZ의 대상에 나눠요. 서버가 바뀌어도 접점은 그대로예요.",
+        do: [{ move: { path: "user alb", label: "HTTPS", color: "red" } }] },
+      { title: "ALB의 라우팅", text: "ALB는 <b>L7</b>에서 경로·호스트·헤더를 보고 <b>대상 그룹</b>을 골라요. 하나의 ALB로 여러 서비스를 나눌 수 있어요.",
+        do: [{ move: [{ path: "alb r1", label: "/api", color: "blue" }, { path: "alb r2", label: "admin", color: "purple", delay: 300 }] }] },
+      { title: "TLS 종료", text: "<b>ACM 인증서</b>로 HTTPS를 ALB에서 처리하고, HTTP→HTTPS 리디렉션도 리스너 규칙으로 해요.",
+        do: [{ hl: "alb" }] },
+      { title: "헬스 체크", text: "대상 그룹별 <b>헬스 체크</b>로 응답하지 않는 대상은 자동으로 제외하고, 회복되면 다시 넣어요.",
+        do: [{ show: "hc" }, { hl: "hc r3" }] },
+      { title: "NLB·GWLB", text: "<b>NLB</b>는 L4 TCP·UDP를 초저지연으로, AZ별 <b>고정 IP</b>를 제공해요. GWLB는 방화벽 같은 보안 어플라이언스를 끼워 넣을 때 써요.",
+        do: [{ show: "nlb" }, { hl: "nlb" }] },
+    ],
+    explain: [
+      "<b>Elastic Load Balancing(ELB)</b>은 들어오는 트래픽을 여러 AZ에 있는 대상(EC2, IP, 컨테이너, Lambda)에 자동으로 분산하는 관리형 서비스예요. 구성은 (1) <b>로드 밸런서</b> — 여러 AZ의 서브넷에 노드를 두고 DNS 이름 제공, (2) <b>리스너</b> — 프로토콜·포트(HTTPS:443 등)와 규칙, (3) <b>대상 그룹</b> — 트래픽을 받을 대상 목록과 헬스 체크 설정이에요. 오토 스케일링 그룹을 대상 그룹에 연결하면 늘어나고 줄어드는 인스턴스가 자동으로 등록·해제돼요.",
+      "<b>유형</b>: (1) <b>ALB(Application Load Balancer)</b> — L7 HTTP/HTTPS·HTTP/2·gRPC·WebSocket. 경로(/api/*)·호스트(admin.example.com)·헤더·쿼리 문자열 기반 라우팅, 리디렉션·고정 응답, ACM 인증서로 TLS 종료, Cognito·OIDC 인증, AWS WAF 연동. 웹 앱·마이크로서비스의 기본 선택이에요. (2) <b>NLB(Network Load Balancer)</b> — L4 TCP·UDP·TLS. 초당 수백만 요청, 매우 낮은 지연, AZ별 <b>고정 IP(Elastic IP 가능)</b>, 클라이언트 IP 보존, PrivateLink 서비스 제공. (3) <b>GWLB(Gateway Load Balancer)</b> — 방화벽·IDS 같은 서드파티 가상 어플라이언스를 투명하게 끼워 넣는 용도. (4) <b>CLB(Classic)</b> — 이전 세대, 신규 사용 비권장.",
+      "<b>운영 포인트</b>: (1) <b>헬스 체크</b> 경로·간격·임계값을 앱 특성에 맞게, (2) <b>등록 취소 지연(연결 드레이닝)</b> — 대상이 빠질 때 진행 중 요청을 마칠 시간(기본 300초, 짧은 API는 줄여도 됨), (3) <b>교차 영역 로드 밸런싱</b> — AZ 간 대상 수가 달라도 고르게 분산(ALB는 기본 켜짐), (4) <b>고정 세션(sticky)</b>은 가능하면 피하고 세션을 외부 저장소로, (5) 대상 앞단 보안 그룹은 ALB 보안 그룹에서 오는 트래픽만 허용, (6) 액세스 로그를 S3에 저장해 분석. 요금은 시간당 + 처리 용량 단위(LCU/NLCU)로 부과돼요.",
+    ],
+    points: [
+      "ELB = <b>리스너 + 규칙 + 대상 그룹</b>, 다중 AZ 분산",
+      "<b>ALB</b>: L7 · 경로·호스트 라우팅 · TLS 종료 · WAF",
+      "<b>NLB</b>: L4 · 초저지연 · <b>고정 IP</b>",
+      "<b>GWLB</b>: 보안 어플라이언스 · <b>CLB</b>는 레거시",
+      "<b>헬스 체크 · 연결 드레이닝 · 교차 영역</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "ALB가 TLS를 종료하면 Django에는 HTTP로 들어오므로 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')를 설정하세요. 그래야 request.is_secure()와 리디렉션 URL이 올바르게 https로 동작해요. 클라이언트 IP는 X-Forwarded-For 헤더에서 읽어요." },
+      { tag: "React", text: "React SPA는 S3+CloudFront로, API는 ALB의 /api/* 규칙으로 Django 대상 그룹에 보내는 구성이 흔해요. 같은 도메인 아래 경로로 나누면 CORS 설정이 단순해져요." },
+    ],
+    tables: [{
+      title: "로드 밸런서 유형 비교",
+      head: ["", "ALB", "NLB", "GWLB"],
+      rows: [
+        ["계층", "L7 (HTTP/HTTPS)", "L4 (TCP/UDP/TLS)", "L3 (GENEVE)"],
+        ["라우팅", "경로·호스트·헤더", "포트", "어플라이언스로 전달"],
+        ["고정 IP", "없음 (DNS)", "AZ별 고정 IP", "-"],
+        ["대표 용도", "웹·API·마이크로서비스", "고성능·비HTTP·PrivateLink", "방화벽·IDS"],
+      ],
+    }],
+    terms: [
+      ["ALB", "L7에서 HTTP 요청 내용으로 라우팅하는 로드 밸런서"],
+      ["NLB", "L4에서 초저지연으로 분산하는 로드 밸런서"],
+      ["대상 그룹", "트래픽을 받을 대상과 헬스 체크 설정의 묶음"],
+      ["리스너", "로드 밸런서가 요청을 받는 프로토콜·포트와 규칙"],
+      ["연결 드레이닝", "대상 제거 시 진행 중 요청을 마칠 시간을 주는 기능"],
+    ],
+  },
+];

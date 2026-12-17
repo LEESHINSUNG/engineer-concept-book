@@ -1,0 +1,578 @@
+/* 챕터 4. 템플릿과 정적 파일 */
+window.BOOK.chapters.find((c) => c.id === "ch4").concepts = [
+  /* ---------- 4-1 템플릿 ---------- */
+  {
+    id: "templates", file: "ch4/01-templates.html",
+    title: "템플릿과 템플릿 엔진",
+    summary: "템플릿은 HTML에 변수와 태그를 넣은 텍스트 파일로, 템플릿 엔진이 컨텍스트 데이터로 렌더링해 최종 HTML을 만든다. TEMPLATES 설정의 DIRS와 APP_DIRS가 검색 위치를 정하고, 앱 템플릿은 앱/templates/앱이름/ 아래에 둬 이름 충돌을 피한다. 컨텍스트 프로세서가 모든 템플릿에 공통 값을 넣는다",
+    analogy: {
+      icon: "🖨️", title: "빈칸 있는 인쇄 양식",
+      text: [
+        "템플릿은 '<b>___님, 주문 번호 ___가 접수됐어요</b>'처럼 <b>빈칸이 있는 인쇄 양식</b>이에요.",
+        "뷰가 빈칸에 들어갈 값(<b>컨텍스트</b>)을 건네면 템플릿 엔진이 채워서 <b>완성된 문서(HTML)</b>를 찍어 내요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "view", kind: "box", label: "render(request, \"orders/list.html\", ctx)", x: 20, y: 30, w: 400, h: 44, color: "green" },
+        { id: "loader", kind: "box", label: "템플릿 로더 (DIRS → APP_DIRS)", x: 470, y: 30, w: 300, h: 44, color: "purple" },
+        { id: "tpl", kind: "box", label: "orders/templates/orders/list.html", x: 470, y: 100, w: 300, h: 44, color: "orange", hidden: true },
+        { id: "ctx", kind: "box", label: "컨텍스트 {orders, user, request …}", x: 20, y: 100, w: 400, h: 44, color: "blue", hidden: true },
+        { id: "html", kind: "box", label: "렌더링된 HTML → HttpResponse", x: 230, y: 175, w: 340, h: 44, color: "green", hidden: true },
+        { id: "cp", kind: "box", label: "컨텍스트 프로세서: request · user · messages", x: 20, y: 255, w: 750, h: 44, color: "red", hidden: true },
+      ],
+      links: [{ from: "view", to: "loader" }, { id: "l1", from: "loader", to: "tpl", hidden: true }, { id: "l2", from: "tpl", to: "html", hidden: true }, { id: "l3", from: "ctx", to: "html", hidden: true }],
+    },
+    steps: [
+      { title: "렌더링 요청", text: "뷰가 <b>render()</b>로 템플릿 이름과 컨텍스트를 넘겨요.",
+        do: [{ move: { path: "view loader", label: "이름", color: "purple" } }] },
+      { title: "템플릿 찾기", text: "로더가 <b>DIRS</b>(프로젝트 templates/)부터, 이어서 <b>APP_DIRS</b>(각 앱의 templates/)에서 파일을 찾아요.",
+        do: [{ show: "tpl l1" }, { move: { path: "loader tpl", label: "검색", color: "orange" } }] },
+      { title: "컨텍스트 채우기", text: "템플릿의 {{ 변수 }}·{% 태그 %} 자리를 <b>컨텍스트 값</b>으로 채워 HTML을 만들어요.",
+        do: [{ show: "ctx html l2 l3" }, { hl: "ctx html" }] },
+      { title: "공통 값", text: "<b>컨텍스트 프로세서</b>가 request·user·messages 같은 값을 모든 템플릿에 자동으로 넣어요.",
+        do: [{ show: "cp" }, { hl: "cp" }] },
+      { title: "이름 공간", text: "앱 템플릿은 <b>앱/templates/앱이름/</b> 아래에 둬요. 다른 앱의 list.html과 충돌하지 않게요.",
+        do: [{ hl: "tpl" }] },
+    ],
+    explain: [
+      "<b>템플릿 엔진의 역할</b>: 템플릿은 HTML(또는 텍스트·이메일·CSV)에 <b>{{ 변수 }}</b>와 <b>{% 태그 %}</b>를 섞은 파일이에요. 뷰가 render(request, 'orders/list.html', {'orders': orders})를 호출하면 (1) <b>템플릿 로더</b>가 파일을 찾고, (2) <b>컨텍스트</b>(딕셔너리)로 템플릿을 <b>렌더링</b>해 문자열을 만들고, (3) HttpResponse에 담아 돌려줘요. 이렇게 표현(HTML)과 로직(뷰)을 분리하는 게 MTV의 T예요(1-4). Django는 기본 엔진 <b>DTL</b>(Django Template Language, 4-2)과 함께 <b>Jinja2</b> 백엔드도 지원해요(더 빠르고 표현력이 높지만 Admin·서드파티 앱 템플릿은 DTL). 이메일 본문은 render_to_string('emails/welcome.txt', ctx)으로 만들어요.",
+      "<b>TEMPLATES 설정과 검색 순서</b>: settings.TEMPLATES의 주요 항목 — BACKEND('django.template.backends.django.DjangoTemplates'), <b>DIRS</b>(프로젝트 공용 템플릿 폴더 목록 — [BASE_DIR / 'templates']), <b>APP_DIRS</b>(True면 INSTALLED_APPS 각 앱의 templates/ 폴더도 검색), OPTIONS['context_processors'], OPTIONS['builtins'](모든 템플릿에서 load 없이 쓸 태그). 로더는 <b>DIRS를 먼저</b>, 그다음 <b>INSTALLED_APPS 순서대로</b> 앱 폴더를 찾아 <b>처음 찾은 파일</b>을 써요. 그래서 프로젝트 templates/admin/base_site.html을 두면 Admin 템플릿을 덮어쓸 수 있어요(9장). 앱 템플릿을 <b>앱/templates/앱이름/파일.html</b>로 한 단계 더 넣는 이유도 이 '첫 일치' 때문 — orders/templates/list.html과 products/templates/list.html이 있으면 앞 앱의 것만 쓰여요. 운영에선 cached 로더가 자동으로 켜져 파일을 매번 다시 읽지 않아요(DEBUG=False).",
+      "<b>컨텍스트 프로세서와 원칙</b>: <b>컨텍스트 프로세서</b>는 request를 받아 딕셔너리를 반환하는 함수로, render()로 렌더링하는 <b>모든 템플릿에 자동으로</b> 값을 더해요. 기본: debug, <b>request</b>(템플릿에서 request.path 등), <b>auth</b>(user, perms), <b>messages</b>(5장). 직접 만들기: def site_settings(request): return {'SITE_NAME': settings.SITE_NAME} → OPTIONS에 등록. 주의 — 모든 요청마다 실행되므로 <b>DB 쿼리를 넣으면 페이지마다 쿼리</b>가 늘어나요(필요하면 캐시). 템플릿 원칙: (1) 템플릿은 <b>표시만</b>, 계산·쿼리는 뷰·모델에서(1-4), (2) 템플릿에서 관계를 따라가는 {{ order.customer.name }}은 쿼리를 일으킬 수 있으니 뷰에서 select_related(3-4), (3) 오류를 숨기지 않게 개발 중 string_if_invalid로 잘못된 변수 이름을 드러낼 수 있어요. React SPA라면 템플릿은 index.html 하나만 남고 화면은 프런트가 그려요.",
+    ],
+    points: [
+      "템플릿 = HTML + <b>{{ 변수 }} · {% 태그 %}</b>, 엔진이 <b>컨텍스트로 렌더링</b>",
+      "기본 <b>DTL</b>, 선택 <b>Jinja2</b>, 문자열은 render_to_string",
+      "<b>DIRS</b>(프로젝트) → <b>APP_DIRS</b>(INSTALLED_APPS 순서) — <b>첫 일치</b>",
+      "앱 템플릿은 <b>앱/templates/앱이름/</b> (이름 공간), 덮어쓰기로 Admin 커스텀",
+      "<b>컨텍스트 프로세서</b>: request · user · messages, 쿼리 넣지 않기",
+    ],
+    practice: [
+      { tag: "Django", text: "orders/templates/detail.html처럼 앱 이름 폴더 없이 두면 products 앱의 detail.html과 이름이 겹쳐 엉뚱한 템플릿이 렌더링될 수 있어요. 항상 orders/templates/orders/detail.html 구조로 두고 render에서 'orders/detail.html'로 부르세요." },
+      { tag: "실무", text: "헤더에 장바구니 개수를 보여 주려고 컨텍스트 프로세서에서 Cart.objects.filter(...).count()를 실행하면 모든 페이지 요청에 쿼리가 하나씩 추가돼요. 세션에 개수를 캐시하거나 필요한 페이지에서만 계산하세요." },
+    ],
+    tables: [{
+      title: "TEMPLATES 주요 설정",
+      head: ["항목", "의미"],
+      rows: [
+        ["DIRS", "프로젝트 공용 템플릿 폴더"],
+        ["APP_DIRS", "각 앱의 templates/ 검색 여부"],
+        ["context_processors", "모든 템플릿에 넣을 값"],
+        ["builtins", "load 없이 쓸 태그 라이브러리"],
+        ["string_if_invalid", "잘못된 변수 표시 (디버깅용)"],
+      ],
+    }],
+    terms: [
+      ["템플릿", "변수와 태그를 포함한 출력용 텍스트 파일"],
+      ["컨텍스트", "템플릿에 넘기는 이름-값 딕셔너리"],
+      ["템플릿 로더", "템플릿 파일을 찾아 읽는 구성 요소"],
+      ["컨텍스트 프로세서", "모든 템플릿에 공통 값을 추가하는 함수"],
+      ["DTL", "Django Template Language, Django 기본 템플릿 언어"],
+    ],
+  },
+
+  /* ---------- 4-2 DTL 문법 · 변수 · 주석 ---------- */
+  {
+    id: "dtl", file: "ch4/02-dtl.html",
+    title: "DTL 문법 · 변수 · 주석",
+    summary: "DTL은 {{ 변수 }}로 값을 출력하고, {% 태그 %}로 로직을, {{ 값|필터 }}로 변환을, {# #}과 {% comment %}로 주석을 쓴다. 점(.) 표기로 딕셔너리 키·속성·메서드·인덱스를 차례로 찾고, 출력은 기본적으로 HTML 이스케이프된다. 존재하지 않는 변수는 오류 없이 빈 문자열이 된다",
+    analogy: {
+      icon: "🔤", title: "양식의 네 가지 기호",
+      text: [
+        "양식에는 <b>빈칸 {{ }}</b>, <b>지시문 {% %}</b>, <b>변환 표시 |</b>, <b>메모 {# #}</b> 네 가지 기호만 있어요.",
+        "디자이너도 읽을 수 있게 일부러 <b>단순하게</b> 만들어서, 복잡한 계산은 양식 밖(뷰)에서 해 와요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "var", kind: "box", label: "{{ order.total }} — 변수 출력", x: 20, y: 25, w: 370, h: 44, color: "blue" },
+        { id: "tag", kind: "box", label: "{% if %} {% for %} — 로직", x: 410, y: 25, w: 360, h: 44, color: "green" },
+        { id: "flt", kind: "box", label: "{{ name|upper }} — 필터", x: 20, y: 85, w: 370, h: 44, color: "orange" },
+        { id: "cmt", kind: "box", label: "{# 주석 #} · {% comment %}", x: 410, y: 85, w: 360, h: 44, color: "purple" },
+        { id: "dot", kind: "box", label: "점 조회: dict 키 → 속성 → 메서드 호출 → 인덱스", x: 20, y: 160, w: 750, h: 44, color: "red", hidden: true },
+        { id: "esc", kind: "box", label: "자동 이스케이프 < → &lt;", x: 20, y: 230, w: 370, h: 44, color: "green", hidden: true },
+        { id: "miss", kind: "box", label: "없는 변수 → 빈 문자열", x: 410, y: 230, w: 360, h: 44, color: "orange", hidden: true },
+      ],
+      links: [],
+    },
+    steps: [
+      { title: "네 가지 문법", text: "<b>{{ }}</b> 출력, <b>{% %}</b> 태그, <b>|</b> 필터, <b>{# #}</b> 주석 — DTL 문법은 이게 전부예요.",
+        do: [{ hl: "var tag flt cmt" }] },
+      { title: "점 조회", text: "{{ order.total }}의 점은 <b>딕셔너리 키 → 속성 → 메서드(인자 없이 호출) → 리스트 인덱스</b> 순서로 찾아요.",
+        do: [{ show: "dot" }, { hl: "dot var" }] },
+      { title: "자동 이스케이프", text: "변수 출력은 &lt;·&gt;·&amp; 등을 <b>자동 이스케이프</b>해 XSS를 막아요.",
+        do: [{ show: "esc" }, { hl: "esc" }] },
+      { title: "없는 변수", text: "존재하지 않는 변수·속성은 <b>오류 없이 빈 문자열</b>이 돼요. 오타를 놓치기 쉬우니 주의해요.",
+        do: [{ show: "miss" }, { hl: "miss" }] },
+      { title: "주석", text: "한 줄은 <b>{# #}</b>, 여러 줄은 <b>{% comment %}…{% endcomment %}</b>. HTML 주석과 달리 응답에 나가지 않아요.",
+        do: [{ hl: "cmt" }] },
+    ],
+    explain: [
+      "<b>DTL의 문법 요소</b>: Django Template Language는 의도적으로 <b>단순하게</b> 설계됐어요 — 프로그래머가 아닌 디자이너도 템플릿을 고칠 수 있고, 템플릿에 비즈니스 로직이 스며들지 않게 하려는 철학이에요. 요소는 네 가지: (1) <b>변수</b> {{ order.title }} — 컨텍스트 값을 출력, (2) <b>태그</b> {% if %}, {% for %}, {% url %}, {% block %} — 로직·제어·다른 템플릿 참조(4-3, 4-5), (3) <b>필터</b> {{ order.created_at|date:\"Y-m-d\" }} — 출력 전 값 변환(4-4), (4) <b>주석</b>. 파이썬 코드를 직접 실행할 수 없고, 함수에 인자를 넘겨 호출할 수도 없어요(그래서 필요한 값은 뷰나 모델 메서드·프로퍼티에서 준비해요).",
+      "<b>변수와 점 조회</b>: 변수 이름은 영문·숫자·밑줄이고, <b>점(.)</b>으로 안쪽 값에 접근해요. {{ order.customer.name }}에서 Django는 각 점마다 순서대로 시도해요 — (1) <b>딕셔너리 키</b> order['customer'], (2) <b>속성</b> order.customer, (3) <b>리스트 인덱스</b> items.0, 그리고 결과가 호출 가능하면 <b>인자 없이 호출</b>(order.get_total → order.get_total()). 그래서 {{ order.items.count }}처럼 메서드를 쓸 수 있지만 쿼리가 실행될 수 있고, 인자가 필요한 메서드는 못 불러요. 데이터를 바꾸는 메서드(delete 등)는 alters_data = True로 템플릿 호출이 막혀 있어요. <b>존재하지 않는 변수</b>는 예외 대신 빈 문자열(string_if_invalid)이 되므로 {{ oder.total }} 같은 오타가 조용히 빈칸이 돼요 — 템플릿 테스트나 개발 중 string_if_invalid = 'INVALID[%s]'로 잡아요.",
+      "<b>자동 이스케이프와 주석</b>: 변수 출력은 기본적으로 <b>HTML 이스케이프</b>돼요 — &lt; → &amp;lt;, &gt; → &amp;gt;, ' → &amp;#x27;, \" → &amp;quot;, &amp; → &amp;amp;. 사용자가 이름에 &lt;script&gt;를 넣어도 문자 그대로 보일 뿐 실행되지 않아 <b>XSS</b>를 막아요. 신뢰할 수 있는 HTML(관리자가 쓴 공지)을 그대로 출력하려면 |safe 필터나 {% autoescape off %}를 쓰는데, 사용자 입력에 쓰면 그대로 XSS 구멍이에요 — 사용자 HTML은 bleach·nh3로 정제한 뒤에만. 파이썬 코드에서 안전한 HTML을 만들 땐 format_html('&lt;b&gt;{}&lt;/b&gt;', name)(인자는 이스케이프)을 써요. 주석: <b>{# 한 줄 #}</b>, <b>{% comment \"이유\" %}…{% endcomment %}</b>(여러 줄 — 코드 블록 임시 비활성화). HTML 주석 &lt;!-- --&gt;은 브라우저로 그대로 전송돼 소스 보기로 보이니, 내부 메모는 반드시 템플릿 주석으로 써요. JS에 데이터를 넘길 땐 {{ data|json_script:\"order-data\" }}를 써요(안전한 JSON 삽입).",
+    ],
+    points: [
+      "<b>{{ 변수 }} · {% 태그 %} · |필터 · {# 주석 #}</b> — 의도적으로 단순, 파이썬 실행 X",
+      "점 조회: <b>dict 키 → 속성 → 인덱스</b>, 호출 가능하면 <b>인자 없이 호출</b>",
+      "없는 변수 → <b>빈 문자열</b>(오타 주의, string_if_invalid로 디버깅)",
+      "<b>자동 이스케이프</b>로 XSS 방지, |safe는 신뢰된 HTML만, format_html",
+      "<b>{# #} · {% comment %}</b>는 응답에 안 나감 (HTML 주석은 노출), JS엔 <b>json_script</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "공지사항 본문을 {{ notice.body|safe }}로 출력하는데 본문을 사용자도 쓸 수 있다면 XSS 구멍이에요. 저장할 때 nh3·bleach로 허용 태그만 남겨 정제하고, 가능하면 마크다운으로 받아 서버에서 안전하게 HTML로 변환하세요." },
+      { tag: "React", text: "Django 템플릿 페이지에 React 위젯을 붙일 때 <script>const data = {{ data|safe }}</script>처럼 넣으면 이스케이프 문제가 생겨요. {{ data|json_script:\"init-data\" }}로 넣고 JS에서 JSON.parse(document.getElementById('init-data').textContent)로 읽으세요." },
+    ],
+    tables: [{
+      title: "DTL 문법 요약",
+      head: ["문법", "용도", "예"],
+      rows: [
+        ["{{ }}", "변수 출력", "{{ order.title }}"],
+        ["{% %}", "태그 (로직)", "{% if user.is_staff %}"],
+        ["|", "필터 (변환)", "{{ price|floatformat:0 }}"],
+        ["{# #}", "한 줄 주석", "{# TODO #}"],
+        ["{% comment %}", "여러 줄 주석", "{% comment %}…{% endcomment %}"],
+      ],
+    }],
+    terms: [
+      ["변수 태그", "{{ }}로 컨텍스트 값을 출력하는 문법"],
+      ["점 조회", "점으로 키·속성·인덱스·메서드를 찾는 규칙"],
+      ["자동 이스케이프", "출력 시 HTML 특수 문자를 안전하게 바꾸는 기능"],
+      ["XSS", "악성 스크립트를 페이지에 삽입하는 공격"],
+      ["json_script", "데이터를 안전하게 JSON 스크립트 태그로 넣는 필터"],
+    ],
+  },
+
+  /* ---------- 4-3 조건과 반복 ---------- */
+  {
+    id: "control", file: "ch4/03-control.html",
+    title: "조건과 반복 ({% if %} · {% for %})",
+    summary: "{% if %}는 and·or·not·비교·in 연산자로 조건을 분기하고, {% for %}는 리스트·쿼리셋을 반복하며 forloop 변수(counter·first·last)와 {% empty %}를 제공한다. 템플릿의 조건과 반복은 표시용으로만 쓰고, 복잡한 조건은 뷰·모델 프로퍼티로 옮긴다. 반복 안의 관계 접근은 N+1 쿼리를 만든다",
+    analogy: {
+      icon: "🚥", title: "표시판의 갈림길과 줄 세우기",
+      text: [
+        "<b>{% if %}</b>는 '로그인한 손님에게만 마이페이지 링크' 같은 <b>갈림길</b>이에요.",
+        "<b>{% for %}</b>는 주문 목록을 <b>한 줄씩 줄 세워</b> 보여 주는 거예요. 목록이 비면 '주문이 없어요' 안내판(empty)을 세워요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "if", kind: "box", label: "{% if user.is_authenticated %} … {% else %} … {% endif %}", x: 20, y: 25, w: 750, h: 44, color: "green" },
+        { id: "ops", kind: "box", label: "and · or · not · == · > · in · elif", x: 20, y: 85, w: 370, h: 44, color: "green", hidden: true },
+        { id: "for", kind: "box", label: "{% for o in orders %} … {% empty %} … {% endfor %}", x: 20, y: 150, w: 750, h: 44, color: "blue", hidden: true },
+        { id: "loop", kind: "box", label: "forloop.counter · first · last · parentloop", x: 20, y: 210, w: 370, h: 44, color: "orange", hidden: true },
+        { id: "n1", kind: "box", label: "반복 안 o.customer.name → N+1 주의", x: 410, y: 210, w: 360, h: 44, color: "red", hidden: true },
+        { id: "rule", kind: "box", label: "복잡한 조건은 뷰 · 모델 프로퍼티로", x: 410, y: 85, w: 360, h: 44, color: "purple", hidden: true },
+        { id: "with", kind: "box", label: "{% with total=order.get_total %} · {% cycle %}", x: 20, y: 270, w: 750, h: 40, color: "purple", hidden: true },
+      ],
+      links: [],
+    },
+    steps: [
+      { title: "{% if %}", text: "조건이 참이면 블록을 출력해요. <b>elif·else</b>로 분기하고 <b>{% endif %}</b>로 닫아요.",
+        do: [{ hl: "if" }] },
+      { title: "연산자", text: "<b>and·or·not</b>, 비교(==, !=, &lt;, &gt;=), <b>in</b>을 쓸 수 있어요. 괄호는 없어요.",
+        do: [{ show: "ops rule" }, { hl: "ops rule" }] },
+      { title: "{% for %}", text: "리스트·쿼리셋을 반복하고, 비어 있으면 <b>{% empty %}</b> 블록을 출력해요.",
+        do: [{ show: "for" }, { hl: "for" }] },
+      { title: "forloop", text: "<b>forloop.counter</b>(1부터), counter0, first, last, revcounter, parentloop로 위치를 알 수 있어요.",
+        do: [{ show: "loop" }, { hl: "loop" }] },
+      { title: "N+1 주의", text: "반복 안에서 <b>관계를 따라가면</b> 행마다 쿼리가 나가요. 뷰에서 select_related로 미리 가져와요.",
+        do: [{ show: "n1 with" }, { hl: "n1" }] },
+    ],
+    explain: [
+      "<b>{% if %}</b>: {% if order.status == 'paid' %}결제 완료{% elif order.status == 'pending' %}결제 대기{% else %}취소{% endif %}. 조건은 파이썬과 비슷한 <b>truthiness</b>로 판단해요(빈 리스트·빈 쿼리셋·0·None·빈 문자열은 거짓, Python 책 1-4). 연산자: <b>and, or, not</b>, ==, !=, &lt;, &gt;, &lt;=, &gt;=, <b>in</b>, not in, is, is not. 우선순위는 파이썬과 같지만 <b>괄호를 쓸 수 없어서</b> 복잡한 조건은 읽기 어려워요 — {% if user.is_staff or order.user == user and not order.locked %} 같은 조건은 모델 프로퍼티(order.can_edit_by(user)는 인자가 필요하니 뷰에서 계산해 can_edit로 넘기기)로 옮겨요. 필터와 결합: {% if items|length &gt; 3 %}. 권한 확인은 {% if perms.orders.change_order %}(10장)도 쓸 수 있지만, <b>템플릿에서 숨기는 것은 보안이 아니에요</b> — 뷰에서 반드시 검사해요.",
+      "<b>{% for %}</b>: {% for order in orders %}…{% empty %}&lt;p&gt;주문이 없어요&lt;/p&gt;{% endfor %}. <b>{% empty %}</b>는 목록이 비었을 때 출력돼 별도의 if 검사가 필요 없어요. 역순은 {% for o in orders reversed %}, 딕셔너리는 {% for key, value in data.items %}, 튜플 언패킹 {% for name, score in pairs %}. <b>forloop 변수</b>: forloop.counter(1부터), counter0(0부터), revcounter(남은 개수), <b>first</b>, <b>last</b>(마지막에 쉼표 안 붙이기), parentloop(중첩 반복의 바깥). 보조 태그: {% cycle 'odd' 'even' %}(번갈아 출력 — 줄무늬 행), {% ifchanged order.date %}(값이 바뀔 때만 출력 — 날짜별 그룹 헤더), {% regroup orders by status as groups %}(그룹핑), {% with total=order.get_total %}(비싼 값을 한 번만 계산해 재사용). 템플릿 for에는 break·continue가 없으니 필요한 데이터만 뷰에서 걸러 넘겨요.",
+      "<b>성능과 원칙</b>: 템플릿 반복에서 가장 흔한 문제는 <b>N+1 쿼리</b>예요. {% for o in orders %}{{ o.customer.name }} — {{ o.items.count }}{% endfor %}는 주문 20건이면 customer 조회 20번 + count 20번 = 41개 쿼리가 나가요. 해결은 템플릿이 아니라 <b>뷰의 쿼리셋</b>에서 — select_related('customer')(1:1·N:1 JOIN), prefetch_related('items')(1:N 별도 쿼리 1회), annotate(item_count=Count('items'))로 개수를 미리 계산해 {{ o.item_count }}로 출력(8장). 또 {{ orders|length }}는 쿼리셋 전체를 평가하고 {{ orders.count }}는 COUNT 쿼리를 날리니, 이미 반복할 거라면 length가 낫고 반복하지 않을 거면 count가 나아요. 원칙: 템플릿의 if·for는 '<b>무엇을 어떻게 보여 줄지</b>'만 결정하고, '무엇을 가져올지·누가 볼 수 있는지'는 뷰가 결정해요. Debug Toolbar(13장)로 페이지별 쿼리 수를 확인하는 습관을 들이세요.",
+    ],
+    points: [
+      "<b>{% if %} · elif · else · endif</b>, truthiness, and · or · not · in (<b>괄호 없음</b>)",
+      "복잡한 조건은 <b>뷰 · 모델 프로퍼티</b>로, 템플릿 숨김은 보안 아님",
+      "<b>{% for %} · {% empty %}</b> · reversed · items, break · continue 없음",
+      "<b>forloop.counter · first · last</b> · parentloop, cycle · ifchanged · regroup · with",
+      "반복 속 관계 접근 = <b>N+1</b> → 뷰에서 <b>select_related · prefetch_related · annotate</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "주문 목록 템플릿에서 {{ order.items.count }}를 행마다 출력하고 있다면 뷰의 쿼리셋에 .annotate(item_count=Count('items'))를 추가하고 템플릿을 {{ order.item_count }}로 바꾸세요. 20개 행 기준 쿼리 21개가 1개로 줄어요." },
+      { tag: "React", text: "React의 {items.length === 0 ? <Empty/> : items.map(...)} 패턴이 DTL에선 {% for %} … {% empty %}로 한 번에 표현돼요. map의 index는 forloop.counter0, 마지막 원소 구분은 forloop.last에 대응해요." },
+    ],
+    tables: [{
+      title: "forloop 변수",
+      head: ["변수", "의미"],
+      rows: [
+        ["forloop.counter", "현재 순번 (1부터)"],
+        ["forloop.counter0", "현재 순번 (0부터)"],
+        ["forloop.revcounter", "남은 개수 (끝에서 1)"],
+        ["forloop.first · last", "첫 번째 · 마지막 여부"],
+        ["forloop.parentloop", "바깥 반복의 forloop"],
+      ],
+    }],
+    terms: [
+      ["{% if %}", "조건에 따라 블록을 출력하는 템플릿 태그"],
+      ["{% for %}", "목록을 반복 출력하는 템플릿 태그"],
+      ["{% empty %}", "반복 대상이 비었을 때 출력하는 블록"],
+      ["forloop", "반복 중 위치 정보를 담은 템플릿 변수"],
+      ["N+1 쿼리", "목록 1번 + 항목마다 N번 쿼리가 실행되는 문제"],
+    ],
+  },
+
+  /* ---------- 4-4 필터와 커스텀 필터 ---------- */
+  {
+    id: "filters", file: "ch4/04-filters.html",
+    title: "필터와 커스텀 필터",
+    summary: "필터는 {{ 값|필터:인자 }} 형태로 출력 전에 값을 변환하며 연결해 쓸 수 있다. date·default·length·truncatechars·floatformat·linebreaks·safe 같은 내장 필터가 있고, 앱의 templatetags 모듈에서 @register.filter로 커스텀 필터를 만든다. 필터는 순수한 변환만 하고 HTML을 반환할 땐 이스케이프에 주의한다",
+    analogy: {
+      icon: "🎨", title: "사진 필터",
+      text: [
+        "사진 앱의 <b>필터</b>는 원본은 그대로 두고 <b>보이는 모습만</b> 바꿔요. 흑백 → 밝게처럼 여러 개를 이어 붙일 수도 있어요.",
+        "템플릿 필터도 값을 '<b>2026-11-13 형식으로</b>', '<b>30자로 줄여서</b>'처럼 출력 직전에 바꿔요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "val", kind: "box", label: "order.created_at", x: 20, y: 40, w: 200, h: 50, color: "blue" },
+        { id: "f1", kind: "box", label: "|date:\"Y-m-d\"", x: 280, y: 40, w: 200, h: 50, color: "orange" },
+        { id: "out", kind: "box", label: "2026-11-13", x: 540, y: 40, w: 230, h: 50, color: "green" },
+        { id: "chain", kind: "box", label: "{{ memo|default:\"-\"|truncatechars:30 }} (연결)", x: 20, y: 125, w: 750, h: 44, color: "purple", hidden: true },
+        { id: "built", kind: "box", label: "length · floatformat · intcomma · linebreaks · slugify", x: 20, y: 185, w: 750, h: 44, color: "orange", hidden: true },
+        { id: "cust", kind: "box", label: "templatetags/order_extras.py · @register.filter", x: 20, y: 250, w: 480, h: 44, color: "green", hidden: true },
+        { id: "load", kind: "box", label: "{% load order_extras %}", x: 520, y: 250, w: 250, h: 44, color: "blue", hidden: true },
+      ],
+      links: [{ from: "val", to: "f1" }, { from: "f1", to: "out" }, { id: "ll", from: "cust", to: "load", hidden: true }],
+    },
+    steps: [
+      { title: "값 변환", text: "<b>{{ 값|필터:인자 }}</b> — 원래 값은 그대로 두고 출력할 모습만 바꿔요.",
+        do: [{ move: { path: "val f1 out", label: "변환", color: "orange" } }] },
+      { title: "연결", text: "필터는 <b>왼쪽부터 차례로</b> 적용돼요. default로 빈 값을 처리하고 truncatechars로 자르는 식이에요.",
+        do: [{ show: "chain" }, { hl: "chain" }] },
+      { title: "내장 필터", text: "<b>date·default·length·truncatechars·floatformat·linebreaks·safe·urlencode</b> 등 60여 개가 있어요. 숫자 콤마는 humanize의 intcomma.",
+        do: [{ show: "built" }, { hl: "built" }] },
+      { title: "커스텀 필터", text: "앱에 <b>templatetags/</b> 패키지를 만들고 <b>@register.filter</b>로 함수를 등록해요.",
+        do: [{ show: "cust ll load" }, { hl: "cust" }] },
+      { title: "불러오기", text: "템플릿 맨 위에서 <b>{% load 모듈명 %}</b>으로 불러와 써요. 수정 후엔 서버 재시작이 필요해요.",
+        do: [{ hl: "load" }] },
+    ],
+    explain: [
+      "<b>필터 문법</b>: {{ value|filter }} 또는 인자가 있으면 {{ value|filter:\"arg\" }}(인자는 하나만, 콜론 뒤). <b>연결</b>하면 왼쪽부터 적용돼요 — {{ memo|default:\"메모 없음\"|truncatechars:30 }}. 필터는 {% if %}·{% with %} 안에서도 써요({% if items|length &gt; 0 %}). 필터는 <b>값을 바꾸지 않고 출력용 새 값</b>을 만들 뿐이에요. 날짜·숫자 형식처럼 '<b>보여 주는 방법</b>'은 필터의 영역이고, '어떤 값을 보여 줄지'(계산·조회)는 뷰·모델의 영역이에요. 필터가 실패하면 대개 빈 문자열이나 원래 값을 출력해 페이지가 깨지지 않게 설계돼 있어요.",
+      "<b>자주 쓰는 내장 필터</b>: 문자열 — <b>default</b>(거짓이면 대체), default_if_none, <b>truncatechars</b>·truncatewords(줄이기 + …), upper·lower·title·capfirst, <b>linebreaks</b>·linebreaksbr(줄바꿈을 &lt;p&gt;·&lt;br&gt;로 — 이스케이프 후 변환이라 안전), striptags, slugify, urlencode, <b>escapejs</b>, json_script(4-2). 숫자 — <b>floatformat</b>(\"0\", \"2\", \"-2\"), add, divisibleby, filesizeformat(1.2 MB), django.contrib.humanize의 <b>intcomma</b>(1,234,567)·naturaltime(3분 전)·naturalday(오늘·어제). 날짜 — <b>date</b>:\"Y년 n월 j일\"(PHP 형식 문자, settings.DATE_FORMAT·현지화 11장), time, timesince·timeuntil. 목록 — <b>length</b>, first, last, join:\", \", slice:\":5\", dictsort, random, pluralize(영문 복수형). 안전 — <b>safe</b>(이스케이프 생략 — 신뢰된 값만), escape, force_escape. 전체 목록은 공식 문서 'Built-in template tags and filters'에 있어요.",
+      "<b>커스텀 필터</b>: (1) 앱 안에 <b>templatetags/</b> 디렉터리와 __init__.py를 만들고 order_extras.py를 둬요(앱이 INSTALLED_APPS에 있어야 함). (2) from django import template; register = template.Library(); <b>@register.filter</b> def won(value): return f\"{value:,}원\" — 인자가 있으면 def mask(value, keep=4): …(템플릿에선 {{ phone|mask:3 }}). (3) 템플릿에서 <b>{% load order_extras %}</b> 후 {{ order.total|won }}. 주의: (1) 필터는 <b>부수 효과 없는 순수 변환</b>으로 — DB 조회·외부 호출 금지(반복문 안에서 행마다 실행됨), (2) 예외를 일으키지 말고 잘못된 입력엔 원래 값이나 빈 값 반환, (3) <b>HTML을 반환할 땐</b> 입력을 이스케이프한 뒤 mark_safe하거나 format_html을 쓰고 @register.filter(is_safe=True)·needs_autoescape 옵션을 이해하고 써요 — 사용자 입력을 그대로 mark_safe하면 XSS. (4) 템플릿 태그 모듈을 추가·수정하면 개발 서버를 재시작해야 인식돼요. 여러 앱에서 쓰는 필터는 core 앱의 templatetags에 모아요.",
+    ],
+    points: [
+      "<b>{{ 값|필터:인자 }}</b>, 연결은 <b>왼쪽부터</b>, if · with 안에서도",
+      "필터 = <b>보여 주는 방법</b>, 계산 · 조회는 뷰 · 모델",
+      "<b>default · truncatechars · linebreaks · floatformat · date · length · join</b>, humanize <b>intcomma · naturaltime</b>",
+      "커스텀: <b>templatetags/</b> + <b>register.filter</b> → <b>{% load %}</b> (재시작 필요)",
+      "순수 변환 · DB 조회 금지 · 예외 X, HTML 반환은 <b>format_html</b> · 이스케이프 주의",
+    ],
+    practice: [
+      { tag: "Django", text: "가격을 {{ order.total }}원으로만 출력하면 1234567원처럼 읽기 어려워요. INSTALLED_APPS에 django.contrib.humanize를 추가하고 {% load humanize %} 후 {{ order.total|intcomma }}원으로 쓰거나, 통화 형식이 여러 곳에 반복되면 won 커스텀 필터로 통일하세요." },
+      { tag: "실무", text: "관리 화면에 고객 전화번호를 그대로 노출하지 말고 mask 커스텀 필터(010-****-5678)를 만들어 쓰면 화면 캡처·어깨너머 노출을 줄일 수 있어요. 단, 진짜 접근 제어는 뷰의 권한 검사로 해야 해요." },
+    ],
+    tables: [{
+      title: "자주 쓰는 필터",
+      head: ["필터", "예", "결과"],
+      rows: [
+        ["default", "{{ memo|default:\"-\" }}", "빈 값이면 -"],
+        ["date", "{{ d|date:\"Y-m-d\" }}", "2026-11-13"],
+        ["truncatechars", "{{ title|truncatechars:10 }}", "앞 9자 + …"],
+        ["floatformat", "{{ 3.14159|floatformat:2 }}", "3.14"],
+        ["intcomma (humanize)", "{{ 1234567|intcomma }}", "1,234,567"],
+        ["length · join", "{{ tags|join:\", \" }}", "a, b, c"],
+      ],
+    }],
+    terms: [
+      ["필터", "출력 전에 값을 변환하는 템플릿 기능"],
+      ["templatetags", "커스텀 태그·필터를 두는 앱 내 패키지"],
+      ["register.filter", "함수를 템플릿 필터로 등록하는 데코레이터"],
+      ["{% load %}", "커스텀 태그·필터 라이브러리를 불러오는 태그"],
+      ["humanize", "숫자·날짜를 읽기 쉽게 바꾸는 Django 내장 앱"],
+    ],
+  },
+
+  /* ---------- 4-5 태그와 커스텀 태그 ---------- */
+  {
+    id: "tags", file: "ch4/05-tags.html",
+    title: "태그와 커스텀 태그",
+    summary: "태그는 {% %}로 로직·제어·외부 참조를 수행한다. url·csrf_token·include·static·with·now 같은 내장 태그가 있고, simple_tag(값 반환)와 inclusion_tag(작은 템플릿 렌더링)로 커스텀 태그를 만든다. 재사용 UI 조각은 include나 inclusion_tag로, 복잡한 로직은 뷰로 둔다",
+    analogy: {
+      icon: "🧩", title: "양식에 붙이는 스티커 도장",
+      text: [
+        "필터가 값의 <b>모양을 바꾸는 펜</b>이라면, 태그는 '<b>여기에 주소 도장</b>', '<b>여기에 보안 봉인</b>'처럼 일을 하는 <b>도장</b>이에요.",
+        "자주 쓰는 도장(장바구니 미니 위젯)은 <b>직접 만들어</b> 어느 양식에나 찍을 수 있어요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "b1", kind: "box", label: "{% url %} · {% csrf_token %} · {% static %}", x: 20, y: 25, w: 370, h: 44, color: "blue" },
+        { id: "b2", kind: "box", label: "{% include \"_card.html\" with o=order %}", x: 410, y: 25, w: 360, h: 44, color: "blue" },
+        { id: "b3", kind: "box", label: "{% with %} · {% now %} · {% spaceless %} · {% verbatim %}", x: 20, y: 85, w: 750, h: 44, color: "orange", hidden: true },
+        { id: "st", kind: "box", label: "@register.simple_tag → 값 반환", x: 20, y: 160, w: 370, h: 44, color: "green", hidden: true },
+        { id: "it", kind: "box", label: "@register.inclusion_tag(\"_cart.html\")", x: 410, y: 160, w: 360, h: 44, color: "green", hidden: true },
+        { id: "use", kind: "box", label: "{% load shop_tags %} {% cart_widget %}", x: 20, y: 225, w: 750, h: 44, color: "purple", hidden: true },
+        { id: "rule", kind: "box", label: "재사용 UI 조각용 · 무거운 로직은 뷰로", x: 20, y: 285, w: 750, h: 32, color: "red", hidden: true },
+      ],
+      links: [],
+    },
+    steps: [
+      { title: "내장 태그", text: "<b>{% url %}</b>(주소), <b>{% csrf_token %}</b>(폼 보안), <b>{% static %}</b>(정적 파일)이 가장 많이 써요.",
+        do: [{ hl: "b1" }] },
+      { title: "include", text: "<b>{% include %}</b>로 다른 템플릿 조각을 끼워 넣고 <b>with</b>로 값을 넘겨요. 카드·행 같은 반복 UI에 써요.",
+        do: [{ hl: "b2" }] },
+      { title: "그 밖의 태그", text: "<b>with</b>(임시 변수), <b>now</b>(현재 시각), spaceless, <b>verbatim</b>(Vue·JS 문법 보호) 등이 있어요.",
+        do: [{ show: "b3" }, { hl: "b3" }] },
+      { title: "커스텀 태그", text: "<b>simple_tag</b>는 값을 반환하고, <b>inclusion_tag</b>는 작은 템플릿을 렌더링해 끼워 넣어요.",
+        do: [{ show: "st it" }, { hl: "st it" }] },
+      { title: "사용 · 원칙", text: "<b>{% load %}</b> 후 사용해요. 재사용 UI 조각용으로 쓰고 무거운 쿼리·로직은 뷰에 둬요.",
+        do: [{ show: "use rule" }, { hl: "use rule" }] },
+    ],
+    explain: [
+      "<b>자주 쓰는 내장 태그</b>: 제어 — if·for(4-3), <b>block·extends</b>(4-6). 참조 — <b>{% url 'orders:detail' order.pk %}</b>(2-7), <b>{% static 'css/app.css' %}</b>(4-7, {% load static %} 필요), <b>{% include 'orders/_row.html' with order=o only %}</b>(조각 끼워 넣기 — only를 붙이면 넘긴 값만 보임, 반복문 안 include는 성능 비용이 있음). 보안 — <b>{% csrf_token %}</b>(POST 폼마다 필수, 5장). 기타 — <b>{% with total=order.get_total %}</b>(비싼 값 재사용), {% now \"Y\" %}(현재 연도 — 저작권 표시), {% firstof a b \"기본\" %}, {% spaceless %}(태그 사이 공백 제거), <b>{% verbatim %}</b>(Vue·Alpine의 {{ }} 문법을 DTL이 해석하지 않게), {% lorem %}(더미 텍스트), {% debug %}, {% querystring page=2 %}(5.1+ — 현재 쿼리 문자열을 유지하며 일부만 변경, 3-8 페이지네이션에 유용), {% translate %}·{% blocktranslate %}(11장).",
+      "<b>커스텀 태그 만들기</b>: 필터와 같은 templatetags 모듈에서 만들어요(4-4). (1) <b>simple_tag</b> — 인자를 여러 개 받아 <b>값(문자열)을 반환</b>: @register.simple_tag(takes_context=True) def query_transform(context, **kwargs): request = context['request']; q = request.GET.copy(); q.update(kwargs); return q.urlencode() → {% query_transform page=2 %}. {% my_tag arg as var %}로 변수에 담을 수 있고, 반환값은 자동 이스케이프돼요(HTML이면 format_html). (2) <b>inclusion_tag</b> — 데이터를 준비해 <b>작은 템플릿을 렌더링</b>: @register.inclusion_tag('shop/_cart_widget.html', takes_context=True) def cart_widget(context): return {'count': context['request'].session.get('cart_count', 0)} → {% cart_widget %}. 사이드바·위젯·메뉴처럼 '데이터 + 조각 템플릿' 묶음에 좋아요. (3) 완전히 새로운 문법(블록 태그)은 Node·parser로 만드는 고급 방식이 있지만 거의 필요 없어요.",
+      "<b>include · inclusion_tag · 뷰의 선택</b>: 화면 조각을 재사용하는 방법은 세 가지예요. <b>include</b> — 이미 컨텍스트에 있는 데이터를 다른 템플릿 조각으로 표시(목록 행, 카드). <b>inclusion_tag</b> — 조각에 필요한 데이터를 태그가 스스로 준비(어느 페이지에서나 같은 위젯). <b>컨텍스트 프로세서</b>(4-1) — 모든 페이지에 공통 값. 원칙: (1) 커스텀 태그 안에서 DB 쿼리를 하면 페이지에 그 태그가 쓰일 때마다 실행되니 캐시하거나 뷰에서 준비해요, (2) 태그는 '표시를 돕는 도구'로 — 권한 판정·상태 변경·결제 로직을 넣지 않아요, (3) 이름은 앱 접두사로 충돌을 피하고(shop_tags), 태그·필터 라이브러리마다 문서화해요. HTMX를 쓰면 조각 템플릿(_row.html)을 include로도, 부분 응답으로도 재사용할 수 있어 같은 조각을 두 번 쓰지 않아도 돼요.",
+    ],
+    points: [
+      "태그 = <b>{% %}</b>로 로직 · 제어 · 참조, 필터와 달리 '일을 함'",
+      "<b>url · static · csrf_token · include(with · only) · with · now · verbatim</b> · querystring(5.1+)",
+      "<b>simple_tag</b>: 값 반환 (as 변수, takes_context)",
+      "<b>inclusion_tag</b>: 데이터 준비 + 작은 템플릿 렌더링 (위젯)",
+      "<b>include vs inclusion_tag vs 컨텍스트 프로세서</b>, 태그 안 쿼리 · 비즈니스 로직 금지",
+    ],
+    practice: [
+      { tag: "Django", text: "검색·정렬이 있는 목록의 페이지 링크는 Django 5.1+라면 {% querystring page=page_obj.next_page_number %}로 기존 쿼리 문자열을 유지할 수 있어요. 이전 버전이면 같은 기능의 simple_tag(query_transform)를 만들어 core/templatetags에 두세요." },
+      { tag: "React", text: "Django 템플릿 안에 Vue나 Alpine.js의 {{ count }} 문법을 쓰면 DTL이 먼저 해석해 빈 문자열로 바꿔 버려요. 그 부분을 {% verbatim %}…{% endverbatim %}로 감싸면 그대로 브라우저에 전달돼요." },
+    ],
+    tables: [{
+      title: "재사용 방법 비교",
+      head: ["방법", "데이터", "용도"],
+      rows: [
+        ["{% include %}", "현재 컨텍스트 (with로 전달)", "목록 행 · 카드 조각"],
+        ["simple_tag", "인자 → 값 반환", "URL · 문자열 계산"],
+        ["inclusion_tag", "태그가 직접 준비", "사이드바 · 위젯"],
+        ["컨텍스트 프로세서", "모든 템플릿에 자동", "사이트 공통 값"],
+      ],
+    }],
+    terms: [
+      ["템플릿 태그", "{% %}로 로직과 제어를 수행하는 문법"],
+      ["include", "다른 템플릿을 끼워 넣는 태그"],
+      ["simple_tag", "값을 반환하는 커스텀 태그"],
+      ["inclusion_tag", "작은 템플릿을 렌더링하는 커스텀 태그"],
+      ["verbatim", "내부 문법을 해석하지 않고 그대로 출력하는 태그"],
+    ],
+  },
+
+  /* ---------- 4-6 템플릿 상속 ---------- */
+  {
+    id: "inheritance", file: "ch4/06-inheritance.html",
+    title: "템플릿 상속",
+    summary: "base.html에 공통 골격(head·헤더·푸터)과 {% block %} 자리를 정의하고, 자식 템플릿은 {% extends %}로 상속해 필요한 블록만 채운다. {{ block.super }}로 부모 내용을 이어 쓰고, 보통 base → 섹션 → 페이지의 3단계 구조를 쓴다. extends는 첫 태그여야 하고 블록 이름은 고유해야 한다",
+    analogy: {
+      icon: "🏠", title: "모델하우스 평면도",
+      text: [
+        "모든 집이 같은 <b>뼈대(벽·지붕·현관)</b>를 갖고, 집마다 <b>방 안 인테리어</b>만 다르게 꾸미는 것과 같아요.",
+        "base.html이 뼈대, 각 페이지는 '<b>거실(content) 칸만 이렇게</b>'라고 채워 넣어요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "base", kind: "zone", label: "base.html", x: 20, y: 20, w: 360, h: 220, color: "blue" },
+        { id: "head", kind: "box", label: "{% block title %}", x: 40, y: 60, w: 320, h: 36, color: "purple" },
+        { id: "nav", kind: "box", label: "헤더 · 메뉴 (공통)", x: 40, y: 105, w: 320, h: 36, color: "blue" },
+        { id: "content", kind: "box", label: "{% block content %}", x: 40, y: 150, w: 320, h: 36, color: "orange" },
+        { id: "foot", kind: "box", label: "푸터 · {% block scripts %}", x: 40, y: 195, w: 320, h: 32, color: "blue" },
+        { id: "child", kind: "box", label: "{% extends \"base.html\" %}", x: 430, y: 60, w: 340, h: 44, color: "green", hidden: true },
+        { id: "fill", kind: "box", label: "{% block content %} 주문 목록 {% endblock %}", x: 430, y: 150, w: 340, h: 44, color: "green", hidden: true },
+        { id: "sup", kind: "box", label: "{{ block.super }} · base → 섹션 → 페이지 3단계", x: 20, y: 265, w: 750, h: 44, color: "red", hidden: true },
+      ],
+      links: [{ id: "lf", from: "fill", to: "content", hidden: true }],
+    },
+    steps: [
+      { title: "부모 골격", text: "<b>base.html</b>에 HTML 뼈대와 공통 헤더·푸터, 그리고 바뀔 자리 <b>{% block 이름 %}</b>을 정의해요.",
+        do: [{ hl: "head content foot" }] },
+      { title: "상속", text: "자식 템플릿의 <b>첫 태그</b>로 <b>{% extends \"base.html\" %}</b>를 써요.",
+        do: [{ show: "child" }, { hl: "child" }] },
+      { title: "블록 채우기", text: "자식은 <b>바꾸고 싶은 블록만</b> 정의해요. 나머지는 부모 내용이 그대로 쓰여요.",
+        do: [{ show: "fill lf" }, { move: { path: "fill content", label: "덮어쓰기", color: "green" } }] },
+      { title: "block.super", text: "<b>{{ block.super }}</b>로 부모 블록 내용을 유지한 채 덧붙여요(스크립트·CSS 추가에 유용).",
+        do: [{ show: "sup" }, { hl: "sup" }] },
+      { title: "3단계 구조", text: "<b>base.html → orders/base_orders.html → orders/list.html</b>처럼 사이트 → 섹션 → 페이지로 나눠요.",
+        do: [{ hl: "base child" }] },
+    ],
+    explain: [
+      "<b>상속의 구조</b>: 템플릿 상속은 DTL에서 가장 강력하고 중요한 기능이에요. 모든 페이지에 반복되는 HTML 골격 — &lt;!doctype&gt;, &lt;head&gt;의 메타·CSS, 헤더·내비게이션, 푸터, 공통 JS — 을 <b>base.html</b> 하나에 두고, 페이지마다 달라질 부분을 <b>{% block 이름 %}기본 내용{% endblock %}</b>으로 표시해요(예: title, meta_description, extra_css, content, scripts). 자식 템플릿은 <b>{% extends \"base.html\" %}</b>로 시작해 바꿀 블록만 다시 정의해요. 렌더링 시 엔진은 자식의 블록으로 부모의 같은 이름 블록을 교체한 결과를 만들어요. 그래서 메뉴를 고칠 때 base.html 한 곳만 바꾸면 전 페이지에 반영돼요(DRY).",
+      "<b>규칙과 기능</b>: (1) <b>{% extends %}는 템플릿의 첫 번째 태그</b>여야 해요(앞에 다른 태그가 오면 오류 또는 무시). 변수로 부모를 정할 수도 있어요({% extends base_template %} — 로그인 여부별 레이아웃). (2) 자식 템플릿에서 <b>블록 밖의 내용은 출력되지 않아요</b> — 모든 출력은 블록 안에. (3) <b>블록 이름은 한 템플릿에서 고유</b>해야 해요. (4) <b>{{ block.super }}</b> — 부모 블록의 내용을 그대로 출력하고 덧붙이기: {% block scripts %}{{ block.super }}&lt;script src=\"{% static 'js/chart.js' %}\"&gt;&lt;/script&gt;{% endblock %}. (5) {% endblock content %}처럼 닫는 태그에 이름을 적으면 긴 템플릿에서 읽기 쉬워요. (6) {% load %}는 상속되지 않아 자식에서도 각각 load해야 해요. (7) 블록 안에 블록을 중첩할 수 있어요.",
+      "<b>권장 구조</b>: Django 문서가 권하는 <b>3단계 상속</b> — (1) <b>base.html</b>: 사이트 전체 골격, (2) <b>base_섹션.html</b>(orders/base_orders.html): 섹션별 서브 메뉴·레이아웃(사이드바 유무), (3) <b>페이지 템플릿</b>(orders/order_list.html): 실제 내용. 반복되는 작은 조각은 상속이 아니라 <b>include</b>(_pagination.html, _messages.html, _form_field.html — 밑줄 접두사 관례, 4-5)로 분리해요. 상속(골격 공유)과 include(조각 재사용)를 함께 쓰는 게 일반적이에요. 프로젝트 공용 base.html은 settings TEMPLATES의 DIRS(templates/)에 두고, 앱 템플릿은 {% extends \"base.html\" %}로 참조해요. 페이지별 &lt;title&gt;·메타 설명 블록을 base에 마련해 두면 SEO에도 좋아요. React SPA와 섞을 땐 base.html에 &lt;div id=\"root\"&gt;와 번들 스크립트 블록만 두는 구조가 돼요.",
+    ],
+    points: [
+      "<b>base.html</b>에 골격 + <b>{% block 이름 %}</b> 자리, 자식은 <b>바꿀 블록만</b> 정의 (DRY)",
+      "<b>{% extends %}는 첫 태그</b>, 자식의 블록 밖 내용은 출력 X",
+      "블록 이름 고유, <b>{{ block.super }}</b>로 부모 내용 유지 + 추가",
+      "{% load %}는 상속 X, {% endblock 이름 %}로 가독성",
+      "<b>base → 섹션 → 페이지</b> 3단계, 작은 조각은 <b>include(_조각.html)</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "base.html에 {% block extra_css %}{% endblock %}와 {% block scripts %}{% endblock %}를 미리 만들어 두면, 차트가 필요한 페이지만 {% block scripts %}{{ block.super }}<script …chart.js>{% endblock %}로 라이브러리를 추가할 수 있어요. 모든 페이지가 무거운 JS를 받지 않아요." },
+      { tag: "React", text: "React 레이아웃 컴포넌트(<Layout>{children}</Layout>)가 Django의 base.html + {% block content %}와 같은 역할이에요. 차이는 React는 여러 '구멍'을 props로 넘기고, Django는 이름 있는 block을 여러 개 둔다는 점이에요." },
+    ],
+    tables: [{
+      title: "상속 관련 태그",
+      head: ["태그", "역할"],
+      rows: [
+        ["{% extends \"base.html\" %}", "부모 템플릿 지정 (첫 태그)"],
+        ["{% block 이름 %}…{% endblock %}", "교체 가능한 영역"],
+        ["{{ block.super }}", "부모 블록 내용 출력"],
+        ["{% include \"_조각.html\" %}", "조각 끼워 넣기 (상속 아님)"],
+      ],
+    }],
+    terms: [
+      ["템플릿 상속", "부모 골격을 물려받아 일부 블록만 바꾸는 방식"],
+      ["extends", "부모 템플릿을 지정하는 태그"],
+      ["block", "자식이 덮어쓸 수 있는 템플릿 영역"],
+      ["block.super", "부모 블록의 원래 내용"],
+      ["base.html", "사이트 공통 골격을 담는 관례적 부모 템플릿"],
+    ],
+  },
+
+  /* ---------- 4-7 정적 파일 ---------- */
+  {
+    id: "static", file: "ch4/07-static.html",
+    title: "정적 파일 (static)",
+    summary: "CSS·JS·이미지 같은 정적 파일은 각 앱의 static/앱이름/과 STATICFILES_DIRS에 두고 {% static %} 태그로 URL을 만든다. 개발 중엔 runserver가 서빙하고, 운영에선 collectstatic으로 STATIC_ROOT에 모아 Nginx·WhiteNoise·S3+CDN이 서빙한다. ManifestStaticFilesStorage로 파일명에 해시를 붙여 캐시를 무효화한다",
+    analogy: {
+      icon: "📦", title: "매장 진열품을 물류창고로",
+      text: [
+        "각 매장(앱)이 자기 진열품(CSS·JS·이미지)을 따로 보관하다가, 개장 전에 <b>중앙 물류창고(STATIC_ROOT)로 한꺼번에 모아요</b>(collectstatic).",
+        "손님에겐 Django가 아니라 <b>창고 직원(Nginx·CDN)</b>이 빠르게 내줘요. 요리사(Django)는 요리에만 집중해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "a1", kind: "box", label: "orders/static/orders/app.js", x: 20, y: 25, w: 300, h: 40, color: "blue" },
+        { id: "a2", kind: "box", label: "STATICFILES_DIRS: static/css/base.css", x: 20, y: 75, w: 300, h: 40, color: "blue" },
+        { id: "a3", kind: "box", label: "admin · 서드파티 앱 static", x: 20, y: 125, w: 300, h: 40, color: "blue" },
+        { id: "col", kind: "box", label: "collectstatic", x: 360, y: 75, w: 150, h: 40, color: "purple", hidden: true },
+        { id: "root", kind: "box", label: "STATIC_ROOT (staticfiles/)", x: 550, y: 75, w: 220, h: 40, color: "orange", hidden: true },
+        { id: "serve", kind: "box", label: "Nginx · WhiteNoise · CDN", x: 550, y: 140, w: 220, h: 44, color: "green", hidden: true },
+        { id: "tag", kind: "box", label: "{% static \"orders/app.js\" %} → /static/orders/app.3f9a1c.js", x: 20, y: 215, w: 750, h: 44, color: "red", hidden: true },
+        { id: "dev", kind: "box", label: "개발: runserver가 자동 서빙 (DEBUG=True)", x: 20, y: 275, w: 750, h: 36, color: "purple", hidden: true },
+      ],
+      links: [{ id: "l1", from: "a1", to: "col", hidden: true }, { id: "l2", from: "a2", to: "col", hidden: true }, { id: "l3", from: "a3", to: "col", hidden: true }, { id: "l4", from: "col", to: "root", hidden: true }, { id: "l5", from: "root", to: "serve", hidden: true }],
+    },
+    steps: [
+      { title: "파일 위치", text: "앱 전용은 <b>앱/static/앱이름/</b>, 프로젝트 공용은 <b>STATICFILES_DIRS</b>에 둬요. Admin 같은 앱도 자기 static을 가져요.",
+        do: [{ hl: "a1 a2 a3" }] },
+      { title: "템플릿에서", text: "<b>{% load static %}</b> 후 <b>{% static '경로' %}</b>로 URL을 만들어요. 경로를 하드코딩하지 않아요.",
+        do: [{ show: "tag" }, { hl: "tag" }] },
+      { title: "개발 중", text: "DEBUG=True면 <b>runserver</b>가 여러 위치의 정적 파일을 찾아 자동으로 서빙해요.",
+        do: [{ show: "dev" }, { hl: "dev" }] },
+      { title: "collectstatic", text: "배포 때 <b>collectstatic</b>이 모든 위치의 파일을 <b>STATIC_ROOT 한 폴더</b>로 모아요.",
+        do: [{ show: "col root l1 l2 l3 l4" }, { move: [{ path: "a1 col root", label: "", color: "purple" }, { path: "a2 col", label: "", color: "purple" }, { path: "a3 col", label: "", color: "purple" }] }] },
+      { title: "운영 서빙", text: "모은 파일은 <b>Nginx·WhiteNoise·S3+CloudFront</b>가 서빙하고, 파일명 <b>해시</b>로 캐시를 깨요.",
+        do: [{ show: "serve l5" }, { move: { path: "root serve", label: "배포", color: "green" } }] },
+    ],
+    explain: [
+      "<b>정적 파일의 위치</b>: 정적 파일은 서버가 가공하지 않고 그대로 보내는 파일 — CSS, JavaScript, 아이콘·로고 이미지, 폰트 — 이에요(사용자가 올린 파일은 '미디어', 4-8). django.contrib.staticfiles 앱이 관리하며 '<b>찾는 곳</b>'이 여러 군데예요: (1) 각 앱의 <b>앱/static/</b>(AppDirectoriesFinder) — 템플릿처럼 <b>앱/static/앱이름/</b>으로 한 단계 더 넣어 이름 충돌을 피해요(첫 일치 규칙), (2) <b>STATICFILES_DIRS</b>(FileSystemFinder) — 프로젝트 공용 폴더(BASE_DIR / 'static'), (3) Admin·DRF·debug toolbar 같은 앱의 static. 템플릿에서는 <b>{% load static %}</b> 후 &lt;link href=\"{% static 'css/base.css' %}\"&gt; — <b>STATIC_URL</b>(기본 'static/')을 앞에 붙인 URL을 만들어 주고, 운영에서 해시 파일명·CDN 주소로 바뀌어도 템플릿을 고칠 필요가 없어요. 파이썬 코드에선 from django.templatetags.static import static.",
+      "<b>개발과 collectstatic</b>: 개발 중(DEBUG=True + runserver)에는 staticfiles 앱이 요청마다 찾는 곳들을 뒤져 <b>자동으로 서빙</b>해요(편하지만 느리고 운영용이 아님). 운영에선 Django 앱 서버가 정적 파일을 서빙하지 않는 게 원칙이에요 — 그래서 배포 때 <b>python manage.py collectstatic</b>을 실행해 모든 찾는 곳의 파일을 <b>STATIC_ROOT</b>(예: BASE_DIR / 'staticfiles') 한 폴더로 복사하고, 그 폴더를 웹 서버가 직접 서빙해요. STATIC_ROOT는 STATICFILES_DIRS와 다른 폴더여야 하고 Git에 커밋하지 않아요. Docker에선 이미지 빌드 단계에서 collectstatic을 실행해 결과를 이미지에 포함하는 게 일반적이에요(빌드 시 SECRET_KEY 등 설정이 필요하면 빌드용 더미 값).",
+      "<b>운영 서빙과 캐시</b>: 서빙 방법 — (1) <b>Nginx</b>: location /static/ { alias /app/staticfiles/; } — 가장 전통적, (2) <b>WhiteNoise</b>: 미들웨어로 앱 서버가 정적 파일을 효율적으로 서빙(압축·캐시 헤더 포함, Nginx 없는 PaaS·컨테이너에 간편, 16장), (3) <b>S3 + CloudFront</b>: django-storages로 collectstatic 결과를 S3에 올리고 CDN으로 서빙(트래픽이 크거나 여러 서버일 때). <b>캐시 무효화</b>: 브라우저·CDN이 CSS를 오래 캐시하면 배포 후에도 옛 파일이 보여요. STORAGES['staticfiles']를 <b>ManifestStaticFilesStorage</b>(또는 WhiteNoise의 CompressedManifestStaticFilesStorage)로 설정하면 collectstatic이 파일명에 내용 해시를 붙이고(app.3f9a1c.js) {% static %}이 그 이름을 출력해요 — 내용이 바뀌면 이름도 바뀌니 '1년 캐시'를 안전하게 걸 수 있어요. React·Vite 빌드 결과물을 Django가 서빙할 땐 빌드 폴더를 STATICFILES_DIRS에 넣거나 django-vite를 써요.",
+    ],
+    points: [
+      "정적 파일 = CSS · JS · 아이콘 · 폰트 (사용자 업로드는 미디어)",
+      "찾는 곳: <b>앱/static/앱이름/</b> · <b>STATICFILES_DIRS</b> · 서드파티 앱",
+      "<b>{% load static %} · {% static '경로' %}</b> → STATIC_URL 붙은 URL",
+      "개발은 runserver 자동, 운영은 <b>collectstatic → STATIC_ROOT</b>(커밋 X)",
+      "<b>Nginx · WhiteNoise · S3 + CloudFront</b>, <b>Manifest 저장소</b>로 해시 파일명 · 장기 캐시",
+    ],
+    practice: [
+      { tag: "AWS", text: "여러 ECS 태스크가 같은 정적 파일을 서빙하면 버전이 섞일 수 있어요. 배포 파이프라인에서 collectstatic을 S3로 실행(django-storages + ManifestStaticFilesStorage)하고 CloudFront로 서빙하면, 해시 파일명 덕분에 새 버전과 옛 버전 파일이 공존해 롤링 배포 중에도 깨지지 않아요." },
+      { tag: "React", text: "Vite로 빌드한 React 번들을 Django 템플릿에서 쓰려면 build.outDir을 Django의 STATICFILES_DIRS 안으로 두고, 해시가 붙은 파일명은 Vite의 manifest.json을 읽는 django-vite 같은 도구로 {% vite_asset %} 태그에 연결하세요." },
+    ],
+    tables: [{
+      title: "정적 파일 설정",
+      head: ["설정", "의미"],
+      rows: [
+        ["STATIC_URL", "정적 파일 URL 접두사 (static/)"],
+        ["STATICFILES_DIRS", "프로젝트 공용 정적 파일 폴더"],
+        ["STATIC_ROOT", "collectstatic이 모으는 폴더"],
+        ["STORAGES['staticfiles']", "저장 방식 (Manifest · S3)"],
+        ["앱/static/앱이름/", "앱 전용 정적 파일"],
+      ],
+    }],
+    terms: [
+      ["정적 파일", "CSS·JS·이미지처럼 가공 없이 전달하는 파일"],
+      ["collectstatic", "정적 파일을 STATIC_ROOT로 모으는 명령"],
+      ["STATIC_ROOT", "운영 서빙용으로 정적 파일을 모으는 폴더"],
+      ["ManifestStaticFilesStorage", "파일명에 해시를 붙이는 정적 파일 저장소"],
+      ["WhiteNoise", "파이썬 앱이 정적 파일을 효율적으로 서빙하게 하는 라이브러리"],
+    ],
+  },
+
+  /* ---------- 4-8 미디어 ---------- */
+  {
+    id: "media", file: "ch4/08-media.html",
+    title: "미디어 파일 (업로드)",
+    summary: "미디어는 사용자가 업로드한 파일로 FileField·ImageField에 저장되며 MEDIA_ROOT(파일)와 MEDIA_URL(주소)로 관리한다. 개발 중엔 static() 헬퍼로 URL을 연결하고, 운영에선 S3 같은 외부 저장소와 django-storages를 쓴다. 파일 크기·형식 검증, 파일명 정리, 비공개 파일 접근 제어가 필수다",
+    analogy: {
+      icon: "📮", title: "손님이 맡기는 물건 보관소",
+      text: [
+        "정적 파일이 가게가 직접 준비한 <b>진열품</b>이라면, 미디어는 손님이 <b>맡기는 물건</b>(프로필 사진, 영수증 PDF)이에요.",
+        "손님 물건은 <b>무엇이 들어 있는지 검사</b>하고, 남이 함부로 꺼내 가지 못하게 <b>보관 규칙</b>을 정해야 해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "up", kind: "box", label: "<form enctype=\"multipart/form-data\">", x: 20, y: 30, w: 330, h: 44, color: "blue" },
+        { id: "field", kind: "box", label: "ImageField(upload_to=\"avatars/%Y/%m/\")", x: 410, y: 30, w: 360, h: 44, color: "green" },
+        { id: "db", kind: "box", label: "DB엔 경로 문자열만", x: 410, y: 100, w: 360, h: 44, color: "purple", hidden: true },
+        { id: "root", kind: "box", label: "MEDIA_ROOT/avatars/2026/11/a.jpg", x: 20, y: 100, w: 330, h: 44, color: "orange", hidden: true },
+        { id: "url", kind: "box", label: "{{ user.avatar.url }} → MEDIA_URL", x: 20, y: 170, w: 330, h: 44, color: "orange", hidden: true },
+        { id: "s3", kind: "box", label: "운영: django-storages + S3 · 서명 URL", x: 410, y: 170, w: 360, h: 44, color: "red", hidden: true },
+        { id: "sec", kind: "box", label: "크기 · 형식 검증 · 파일명 정리 · 비공개 접근 제어", x: 20, y: 250, w: 750, h: 44, color: "red", hidden: true },
+      ],
+      links: [{ from: "up", to: "field" }, { id: "l1", from: "field", to: "db", hidden: true }, { id: "l2", from: "field", to: "root", hidden: true }],
+    },
+    steps: [
+      { title: "업로드 폼", text: "파일 업로드 폼은 <b>method=\"post\"</b>와 <b>enctype=\"multipart/form-data\"</b>가 필요하고, 뷰에선 request.FILES로 받아요.",
+        do: [{ move: { path: "up field", label: "파일", color: "blue" } }] },
+      { title: "저장 구조", text: "<b>파일은 MEDIA_ROOT 아래 디스크·저장소</b>에, <b>DB엔 상대 경로 문자열</b>만 저장돼요.",
+        do: [{ show: "db root l1 l2" }, { hl: "db root" }] },
+      { title: "URL", text: "템플릿에선 <b>{{ obj.file.url }}</b>로 MEDIA_URL이 붙은 주소를 얻어요. 개발 중엔 urls.py에 static() 헬퍼를 추가해요.",
+        do: [{ show: "url" }, { hl: "url" }] },
+      { title: "운영 저장소", text: "서버가 여러 대거나 컨테이너면 로컬 디스크가 사라져요. <b>django-storages + S3</b>와 <b>서명 URL</b>을 써요.",
+        do: [{ show: "s3" }, { hl: "s3" }] },
+      { title: "보안", text: "<b>크기·형식 검증</b>, 파일명 정리, 실행 가능한 파일 차단, <b>비공개 파일 접근 제어</b>가 필수예요.",
+        do: [{ show: "sec" }, { hl: "sec" }] },
+    ],
+    explain: [
+      "<b>미디어 파일과 설정</b>: 미디어는 <b>사용자가 업로드한 파일</b>이에요 — 프로필 사진, 상품 이미지, 첨부 PDF, 엑셀. 정적 파일(개발자가 배포 시 포함)과 달리 운영 중에 계속 늘어나고, 내용을 신뢰할 수 없어요. 설정: <b>MEDIA_ROOT</b>(파일을 저장할 로컬 경로 — BASE_DIR / 'media', Git 제외), <b>MEDIA_URL</b>('media/' — 브라우저 접근 URL 접두사), STORAGES['default'](저장 백엔드). 모델: avatar = models.ImageField(upload_to='avatars/%Y/%m/', blank=True)(ImageField는 Pillow 필요 — 이미지 검증·width/height), FileField(upload_to=함수)로 경로를 동적으로(사용자 ID·UUID 파일명). <b>DB에는 파일 자체가 아니라 저장소 기준 상대 경로 문자열</b>만 들어가고, obj.avatar.url(주소)·.path(로컬 경로)·.size·.open()으로 접근해요.",
+      "<b>업로드 흐름과 개발 서빙</b>: (1) 템플릿 폼에 <b>method=\"post\" enctype=\"multipart/form-data\"</b>(빠지면 파일이 전송되지 않는 흔한 실수)와 {% csrf_token %}. (2) 뷰에서 폼에 request.FILES를 넘김 — form = ProfileForm(request.POST, request.FILES, instance=profile), CBV(CreateView·UpdateView)는 자동. (3) save() 시 저장소가 upload_to 경로에 저장하고, 이름이 겹치면 임의 문자열을 붙여요. 큰 파일은 FILE_UPLOAD_MAX_MEMORY_SIZE(기본 2.5MB)를 넘으면 임시 파일로 처리되고, 요청 본문 전체 크기는 DATA_UPLOAD_MAX_MEMORY_SIZE·Nginx client_max_body_size가 제한해요. <b>개발 중 서빙</b>: runserver는 미디어를 자동 서빙하지 않으므로 루트 urls.py에 if settings.DEBUG: urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)를 추가해요(DEBUG에서만 동작 — 운영용 아님). 모델 객체를 지워도 파일은 자동 삭제되지 않으니 정리 작업이 필요해요(django-cleanup 등).",
+      "<b>운영 저장소와 보안</b>: 컨테이너·오토스케일링 환경에선 로컬 디스크가 재시작 시 사라지고 서버 간에 공유되지 않아요. 그래서 <b>django-storages + S3</b>(STORAGES = {'default': {'BACKEND': 'storages.backends.s3.S3Storage', 'OPTIONS': {…}}})로 외부 객체 저장소에 두고, 공개 파일은 CloudFront로, <b>비공개 파일</b>(영수증·신분증·계약서)은 버킷을 비공개로 두고 <b>만료 시간이 있는 서명 URL</b>(querystring_auth)로 제공하거나, 권한을 검사하는 Django 뷰를 거쳐 내려줘요(Nginx X-Accel-Redirect 패턴). 보안 체크리스트: (1) <b>크기 제한</b>(폼 검증 + 서버 설정), (2) <b>형식 검증</b> — 확장자뿐 아니라 내용(ImageField는 Pillow로 열어 검증, FileExtensionValidator, python-magic), (3) <b>파일명 정리</b> — 사용자 파일명을 그대로 쓰지 말고 UUID로(경로 탈출·덮어쓰기 방지), (4) HTML·SVG·스크립트 업로드는 같은 도메인에서 실행되면 XSS이니 별도 도메인·Content-Disposition: attachment, (5) 이미지 썸네일은 업로드 시 생성(Pillow, sorl-thumbnail) 또는 이미지 CDN.",
+    ],
+    points: [
+      "미디어 = <b>사용자 업로드</b>, <b>MEDIA_ROOT</b>(경로) · <b>MEDIA_URL</b>(주소)",
+      "<b>FileField · ImageField(upload_to)</b>, DB엔 <b>경로 문자열만</b>, obj.file.url",
+      "폼에 <b>enctype=\"multipart/form-data\"</b>, 뷰는 <b>request.FILES</b>, 개발 서빙은 static() 헬퍼",
+      "운영: <b>django-storages + S3</b>, 비공개는 <b>서명 URL</b> · 권한 뷰",
+      "보안: <b>크기 · 내용 검증 · UUID 파일명</b> · HTML/SVG 주의 · 파일 정리",
+    ],
+    practice: [
+      { tag: "AWS", text: "영수증 PDF처럼 민감한 업로드는 S3 버킷을 퍼블릭 차단으로 두고 django-storages의 querystring_auth=True, querystring_expire=300으로 5분짜리 서명 URL을 발급하세요. 링크가 유출돼도 금방 만료되고, 발급 전에 Django 뷰에서 권한을 검사할 수 있어요." },
+      { tag: "Django", text: "upload_to='uploads/'에 사용자 파일명을 그대로 저장하면 같은 이름 덮어쓰기 시도, 한글·공백 경로 문제, 파일명으로 개인정보 노출이 생겨요. def upload_path(instance, filename): return f'receipts/{instance.user_id}/{uuid4().hex}{Path(filename).suffix.lower()}' 같은 함수를 쓰세요." },
+    ],
+    tables: [{
+      title: "정적 파일 vs 미디어 파일",
+      head: ["항목", "정적 (static)", "미디어 (media)"],
+      rows: [
+        ["만드는 사람", "개발자 (배포에 포함)", "사용자 (운영 중 업로드)"],
+        ["설정", "STATIC_URL · STATIC_ROOT", "MEDIA_URL · MEDIA_ROOT"],
+        ["배포", "collectstatic", "업로드 시 저장"],
+        ["신뢰", "신뢰", "신뢰 불가 → 검증 필수"],
+        ["운영 저장", "Nginx · WhiteNoise · S3", "S3 등 외부 저장소"],
+      ],
+    }],
+    terms: [
+      ["미디어 파일", "사용자가 업로드한 파일"],
+      ["MEDIA_ROOT", "업로드 파일을 저장하는 로컬 경로"],
+      ["FileField", "파일 경로를 저장하는 모델 필드"],
+      ["django-storages", "S3 등 외부 저장소를 Django 저장소로 쓰게 하는 패키지"],
+      ["서명 URL", "만료 시간과 서명이 포함된 임시 접근 URL"],
+    ],
+  },
+];

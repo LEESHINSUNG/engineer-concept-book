@@ -1,0 +1,226 @@
+/* 챕터 16. 배포 */
+window.BOOK.chapters.find((c) => c.id === "ch16").concepts = [
+  /* ---------- 16-1 배포 ---------- */
+  {
+    id: "deployment", file: "ch16/01-deployment.html",
+    title: "Django 배포 구성",
+    summary: "운영 Django는 runserver가 아니라 Gunicorn(WSGI)이나 Uvicorn(ASGI) 같은 애플리케이션 서버로 실행하고, 앞에 Nginx·ALB 같은 리버스 프록시가 HTTPS·정적 파일·버퍼링을 맡는다. 설정은 환경 변수로 주입하고, 배포 파이프라인은 테스트 → 이미지 빌드(collectstatic 포함) → migrate(1회) → 롤링 교체 → 헬스 체크 순서로 진행한다. 배포 대상은 PaaS·VM·컨테이너(ECS) 중 팀 규모와 운영 역량에 맞게 고른다",
+    analogy: {
+      icon: "🏬", title: "가게 정식 개업",
+      text: [
+        "runserver는 <b>집 부엌에서 시험 삼아 요리</b>하는 것이고, 운영 배포는 <b>정식 매장을 여는 것</b>이에요.",
+        "입구 안내(리버스 프록시), <b>여러 명의 요리사</b>(워커), 재료 창고(DB·S3), 개업 절차(배포 파이프라인)가 필요해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "user", kind: "device", icon: "💻", label: "사용자", x: 60, y: 60, size: 52 },
+        { id: "lb", kind: "box", label: "ALB · Nginx (HTTPS 종료)", x: 130, y: 38, w: 220, h: 44, color: "purple" },
+        { id: "app", kind: "box", label: "Gunicorn · Uvicorn 워커 × N", x: 390, y: 38, w: 240, h: 44, color: "green" },
+        { id: "db", kind: "box", label: "RDS", x: 670, y: 20, w: 100, h: 36, color: "orange" },
+        { id: "redis", kind: "box", label: "Redis", x: 670, y: 64, w: 100, h: 36, color: "orange" },
+        { id: "env", kind: "box", label: "환경 변수 · Secrets Manager → settings", x: 390, y: 115, w: 380, h: 40, color: "red", hidden: true },
+        { id: "worker", kind: "box", label: "Celery worker · beat", x: 130, y: 115, w: 220, h: 40, color: "green", hidden: true },
+        { id: "p1", kind: "box", label: "테스트", x: 20, y: 200, w: 130, h: 40, color: "blue", hidden: true },
+        { id: "p2", kind: "box", label: "이미지 빌드", x: 170, y: 200, w: 140, h: 40, color: "blue", hidden: true },
+        { id: "p3", kind: "box", label: "migrate (1회)", x: 330, y: 200, w: 140, h: 40, color: "blue", hidden: true },
+        { id: "p4", kind: "box", label: "롤링 교체", x: 490, y: 200, w: 130, h: 40, color: "blue", hidden: true },
+        { id: "p5", kind: "box", label: "헬스 체크", x: 640, y: 200, w: 130, h: 40, color: "blue", hidden: true },
+        { id: "where", kind: "box", label: "PaaS(Render · App Runner) · VM(EC2) · 컨테이너(ECS Fargate)", x: 20, y: 268, w: 750, h: 40, color: "purple", hidden: true },
+      ],
+      links: [{ from: "user", to: "lb" }, { from: "lb", to: "app" }, { from: "app", to: "db" }, { from: "app", to: "redis" }, { id: "k1", from: "p1", to: "p2", hidden: true }, { id: "k2", from: "p2", to: "p3", hidden: true }, { id: "k3", from: "p3", to: "p4", hidden: true }, { id: "k4", from: "p4", to: "p5", hidden: true }],
+    },
+    steps: [
+      { title: "요청 경로", text: "사용자 요청은 <b>리버스 프록시</b>(ALB·Nginx)를 거쳐 <b>애플리케이션 서버 워커</b>로, 워커는 DB·Redis를 써요.",
+        do: [{ move: { path: "user lb app db", label: "HTTPS", color: "purple" } }] },
+      { title: "앱 서버", text: "runserver 대신 <b>Gunicorn</b>(WSGI)·<b>Uvicorn</b>(ASGI) 워커 여러 개로 실행해요.",
+        do: [{ hl: "app" }] },
+      { title: "설정 · 워커", text: "설정은 <b>환경 변수·Secrets Manager</b>로 주입하고, Celery 워커·beat는 별도 프로세스로 띄워요.",
+        do: [{ show: "env worker" }, { hl: "env worker" }] },
+      { title: "배포 파이프라인", text: "<b>테스트 → 이미지 빌드(collectstatic) → migrate 1회 → 롤링 교체 → 헬스 체크</b> 순서예요.",
+        do: [{ show: "p1 p2 p3 p4 p5 k1 k2 k3 k4" }, { move: { path: "p1 p2 p3 p4 p5", label: "배포", color: "blue" } }] },
+      { title: "배포 대상", text: "<b>PaaS·VM·컨테이너</b> 중 팀 규모와 운영 역량에 맞게 골라요.",
+        do: [{ show: "where" }, { hl: "where" }] },
+    ],
+    explain: [
+      "<b>운영 구성 요소</b>: (1) <b>애플리케이션 서버</b> — runserver는 개발용(단일 프로세스, 보안·성능 검증 안 됨 — 공식 문서도 운영 사용 금지)이에요. 운영은 <b>Gunicorn</b>(WSGI — gunicorn config.wsgi:application -w 4 — 워커 수는 보통 CPU × 2 + 1에서 시작해 측정으로 조정, --timeout, --max-requests로 메모리 누수 완화)이나 ASGI가 필요하면 <b>Uvicorn</b>(gunicorn -k uvicorn.workers.UvicornWorker — 12-1). (2) <b>리버스 프록시·로드 밸런서</b> — Nginx·AWS ALB가 <b>HTTPS 종료</b>(인증서 — ACM), 느린 클라이언트 버퍼링, 요청 크기 제한, 여러 앱 인스턴스로 분산, 정적 파일 서빙(또는 WhiteNoise·CDN — 16-3)을 맡아요. 프록시 뒤에서는 Django가 원래 프로토콜·호스트를 알 수 있게 SECURE_PROXY_SSL_HEADER·USE_X_FORWARDED_HOST를 설정해요(16-2). (3) <b>데이터 계층</b> — 관리형 DB(RDS — 7장), Redis(캐시·Celery 브로커 — 12장), S3(미디어 — 4-8). (4) <b>백그라운드</b> — Celery worker·beat를 웹과 별도 프로세스로.",
+      "<b>설정과 빌드</b>: 12-factor 원칙대로 <b>코드는 하나, 설정은 환경 변수</b>로 — SECRET_KEY, DEBUG, DATABASE_URL, ALLOWED_HOSTS, REDIS_URL 등을 django-environ으로 읽고, 비밀 값은 AWS Secrets Manager·SSM Parameter Store에서 ECS 태스크 정의의 secrets로 주입해요(2-2). 설정 파일은 settings/base.py·dev.py·prod.py로 나누거나 환경 변수만으로 분기해요. <b>Docker 이미지</b>: python:3.x-slim 기반, 의존성 먼저 설치(레이어 캐시), 코드 복사, <b>collectstatic을 빌드 단계에서</b> 실행(이미지에 포함 — 4-7), root가 아닌 사용자로 실행, 헬스 체크 엔드포인트(/health/ — DB 연결 확인은 가볍게). 이미지는 ECR에 커밋 해시 태그로 올려 어떤 코드가 배포됐는지 추적해요(Linux·AWS 책 참고).",
+      "<b>배포 절차와 대상</b>: 파이프라인(GitHub Actions·CodePipeline): (1) <b>테스트</b>(14장 — 운영과 같은 DB, makemigrations --check, check --deploy), (2) <b>이미지 빌드·푸시</b>, (3) <b>migrate를 한 번만</b> — 배포 전 일회성 태스크로(여러 컨테이너가 동시에 실행하지 않게 — 7-5), 롤링 배포 중엔 옛 코드와 새 코드가 함께 돌므로 마이그레이션은 하위 호환(expand → contract — 7-6), (4) <b>롤링 교체</b> — 새 태스크가 헬스 체크를 통과하면 옛 태스크를 내림(ECS 배포 서킷 브레이커로 실패 시 자동 롤백), (5) 배포 후 Sentry 오류율·응답 시간 확인. <b>배포 대상 선택</b>: PaaS(Render, Railway, Fly.io, AWS App Runner·Elastic Beanstalk, Heroku) — 가장 빠르고 운영 부담이 적음, 소규모·MVP에. VM(EC2 + Nginx + Gunicorn + systemd) — 단순하지만 OS 패치·스케일링을 직접. <b>컨테이너(ECS Fargate·Kubernetes)</b> — 재현성·스케일링·무중단 배포가 좋고 팀 표준이 되기 쉬움, 대신 설정 지식 필요. 어떤 대상이든 체크리스트(16-2)는 같아요.",
+    ],
+    points: [
+      "운영은 <b>Gunicorn(WSGI) · Uvicorn(ASGI)</b> 워커 × N (runserver 금지), timeout · max-requests",
+      "<b>리버스 프록시 · ALB</b>: HTTPS 종료 · 버퍼링 · 분산 → SECURE_PROXY_SSL_HEADER",
+      "설정은 <b>환경 변수 · Secrets Manager</b>, 이미지 빌드에서 <b>collectstatic</b> · 비 root · /health/",
+      "파이프라인: <b>테스트 → 빌드 → migrate 1회 → 롤링 교체 → 헬스 체크</b> · 자동 롤백 · 배포 후 지표",
+      "대상: <b>PaaS</b>(빠름) · <b>VM</b>(단순) · <b>컨테이너 ECS</b>(재현 · 확장) — 체크리스트는 동일",
+    ],
+    practice: [
+      { tag: "AWS", text: "ECS Fargate 기준으로 web(gunicorn)·worker(celery)·beat 세 서비스를 같은 ECR 이미지로 띄우고, GitHub Actions에서 테스트 → 이미지 푸시 → aws ecs run-task로 migrate 일회성 실행 → 서비스 업데이트 순서로 배포하세요. ALB 대상 그룹의 헬스 체크 경로를 /health/로 두고 배포 서킷 브레이커를 켜면 실패한 배포가 자동으로 롤백돼요." },
+      { tag: "Django", text: "gunicorn의 기본 timeout(30초)에 걸려 'WORKER TIMEOUT' 로그가 보인다면 timeout을 늘리기 전에 그 요청이 왜 오래 걸리는지(쿼리·외부 API·대용량 생성)를 silk·로그로 확인하고, 오래 걸리는 일은 Celery로 넘기세요(12-2)." },
+    ],
+    tables: [{
+      title: "배포 대상 비교",
+      head: ["대상", "장점", "단점"],
+      rows: [
+        ["PaaS (Render · App Runner)", "빠른 시작 · 운영 부담 적음", "세부 제어 제한 · 비용 증가 가능"],
+        ["VM (EC2 + Nginx + Gunicorn)", "구조 단순 · 자유도 높음", "OS 관리 · 스케일링 직접"],
+        ["컨테이너 (ECS Fargate)", "재현성 · 오토스케일 · 롤링 배포", "설정 학습 필요"],
+        ["Kubernetes (EKS)", "대규모 · 표준화", "운영 복잡도 큼"],
+      ],
+    }],
+    terms: [
+      ["Gunicorn", "파이썬 WSGI 애플리케이션 서버"],
+      ["리버스 프록시", "클라이언트 요청을 받아 내부 서버로 전달하는 서버"],
+      ["12-factor app", "설정을 환경 변수로 분리하는 등 클라우드 앱 설계 원칙"],
+      ["롤링 배포", "인스턴스를 순차적으로 새 버전으로 교체하는 배포"],
+      ["헬스 체크", "인스턴스가 정상인지 주기적으로 확인하는 요청"],
+    ],
+  },
+
+  /* ---------- 16-2 운영 체크리스트 ---------- */
+  {
+    id: "production-checklist", file: "ch16/02-production-checklist.html",
+    title: "운영 체크리스트 (check --deploy)",
+    summary: "운영 전에 python manage.py check --deploy로 보안 설정을 점검한다. DEBUG=False, 비밀 SECRET_KEY, ALLOWED_HOSTS·CSRF_TRUSTED_ORIGINS, HTTPS(SECURE_SSL_REDIRECT·SECURE_PROXY_SSL_HEADER·HSTS), 쿠키 Secure, 정적·미디어 서빙, DB 연결·백업, 로깅·오류 모니터링, Admin 보호, 의존성 업데이트를 확인한다. 체크리스트는 CI에 넣어 자동으로 지킨다",
+    analogy: {
+      icon: "✈️", title: "이륙 전 점검표",
+      text: [
+        "조종사는 숙련자여도 <b>이륙 전 점검표</b>를 한 줄씩 확인해요. 한 항목만 빠져도 사고가 나니까요.",
+        "Django도 <b>DEBUG 끄기, 비밀 키, 허용 도메인, HTTPS, 백업</b> 같은 항목을 매 배포마다 확인해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "cmd", kind: "box", label: "python manage.py check --deploy", x: 20, y: 25, w: 750, h: 40, color: "purple" },
+        { id: "c1", kind: "box", label: "DEBUG=False · SECRET_KEY 비밀 · 교체 가능", x: 20, y: 85, w: 370, h: 40, color: "red", hidden: true },
+        { id: "c2", kind: "box", label: "ALLOWED_HOSTS · CSRF_TRUSTED_ORIGINS", x: 410, y: 85, w: 360, h: 40, color: "red", hidden: true },
+        { id: "c3", kind: "box", label: "HTTPS 강제 · 프록시 헤더 · HSTS", x: 20, y: 140, w: 370, h: 40, color: "orange", hidden: true },
+        { id: "c4", kind: "box", label: "쿠키: SESSION · CSRF _COOKIE_SECURE", x: 410, y: 140, w: 360, h: 40, color: "orange", hidden: true },
+        { id: "c5", kind: "box", label: "정적 · 미디어 · DB 연결 · 백업 · 캐시", x: 20, y: 195, w: 370, h: 40, color: "blue", hidden: true },
+        { id: "c6", kind: "box", label: "로깅 · Sentry · Admin 보호 · 의존성", x: 410, y: 195, w: 360, h: 40, color: "blue", hidden: true },
+        { id: "ci", kind: "box", label: "CI에서 check --deploy --fail-level WARNING → 실패 시 배포 중단", x: 20, y: 260, w: 750, h: 40, color: "green", hidden: true },
+      ],
+      links: [],
+    },
+    steps: [
+      { title: "자동 점검", text: "<b>check --deploy</b>가 운영 설정의 흔한 실수(DEBUG, HTTPS, 쿠키 등)를 경고로 알려 줘요.",
+        do: [{ hl: "cmd" }] },
+      { title: "핵심 보안", text: "<b>DEBUG=False</b>, 유출되지 않은 <b>SECRET_KEY</b>, 정확한 <b>ALLOWED_HOSTS·CSRF_TRUSTED_ORIGINS</b>.",
+        do: [{ show: "c1 c2" }, { hl: "c1 c2" }] },
+      { title: "HTTPS", text: "<b>SSL 리다이렉트·프록시 헤더·HSTS</b>와 <b>Secure 쿠키</b>로 전 구간 HTTPS를 강제해요.",
+        do: [{ show: "c3 c4" }, { hl: "c3 c4" }] },
+      { title: "운영 기반", text: "정적·미디어 서빙, DB 연결·<b>백업</b>, 캐시, <b>로깅·Sentry</b>, Admin 보호, 의존성 업데이트.",
+        do: [{ show: "c5 c6" }, { hl: "c5 c6" }] },
+      { title: "자동화", text: "체크리스트는 <b>CI</b>에 넣어 사람이 잊어도 배포가 막히게 해요.",
+        do: [{ show: "ci" }, { hl: "ci" }] },
+    ],
+    explain: [
+      "<b>check --deploy와 핵심 보안 설정</b>: <b>python manage.py check --deploy</b>는 운영 설정 파일을 로드한 상태에서 보안 관련 실수를 경고로 보여 줘요(security.W0xx). 핵심 항목 — (1) <b>DEBUG = False</b>(13-4 — 오류 페이지로 설정·코드 노출, 메모리 누수), DEBUG=False면 404·500 템플릿(3-7)과 ALLOWED_HOSTS가 반드시 필요해요. (2) <b>SECRET_KEY</b> — 세션·CSRF·비밀번호 재설정 토큰 서명에 쓰이니 길고 무작위이며 <b>코드 저장소에 없어야</b> 해요(환경 변수·Secrets Manager). 유출되면 즉시 교체하고, 교체 시 기존 세션이 끊기지 않게 SECRET_KEY_FALLBACKS(4.1+)로 이전 키를 잠시 허용. (3) <b>ALLOWED_HOSTS</b> — 실제 도메인만(['shop.example.com']) — '*'는 Host 헤더 공격(비밀번호 재설정 링크 위조)에 노출, ALB 헬스 체크가 IP로 들어오면 400이 나니 헬스 체크 경로를 미들웨어에서 처리하거나 호스트 헤더를 지정. (4) <b>CSRF_TRUSTED_ORIGINS</b> — HTTPS 출처 목록(5-4).",
+      "<b>HTTPS와 쿠키</b>: (1) <b>SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')</b> — ALB·Nginx에서 HTTPS를 끝내고 Django엔 HTTP로 전달되므로, 프록시가 붙인 헤더로 원래 HTTPS였음을 알게 해요(프록시가 이 헤더를 항상 덮어쓸 때만 안전). 빠지면 request.is_secure()가 False라 리다이렉트 무한 루프나 http 링크(OAuth 콜백 — 10-6)가 생겨요. (2) <b>SECURE_SSL_REDIRECT = True</b>(HTTP → HTTPS — ALB 리스너에서 해도 됨). (3) <b>HSTS</b> — SECURE_HSTS_SECONDS(처음엔 짧게 시작해 문제 없으면 1년으로), SECURE_HSTS_INCLUDE_SUBDOMAINS, SECURE_HSTS_PRELOAD — 브라우저가 이후 HTTP 접속 자체를 시도하지 않게(되돌리기 어려우니 신중히). (4) <b>SESSION_COOKIE_SECURE · CSRF_COOKIE_SECURE = True</b>(HTTPS에서만 쿠키 전송), SESSION_COOKIE_HTTPONLY(기본 True), SameSite. (5) 기타 헤더 — X_FRAME_OPTIONS = 'DENY', SECURE_CONTENT_TYPE_NOSNIFF, SECURE_REFERRER_POLICY, CSP(django-csp, Django 6.0의 CSP 지원은 버전별 문서 확인), 업로드 크기 제한(DATA_UPLOAD_MAX_MEMORY_SIZE).",
+      "<b>운영 기반 체크리스트</b>: (1) <b>정적·미디어</b> — collectstatic + WhiteNoise·CDN(16-3), 미디어는 S3 + 비공개 서명 URL(4-8). (2) <b>DB</b> — CONN_MAX_AGE·풀·연결 수 계산(7-1), <b>자동 백업과 복구 리허설</b>(백업은 복구해 봐야 백업), 마이그레이션 절차(7-6). (3) <b>캐시·세션 저장소</b> — 공유되는 Redis(12-4). (4) <b>로깅·모니터링</b> — JSON 로그 → CloudWatch, Sentry(13장), 헬스 체크·지표 알람(5xx 비율, 지연, CPU, DB 연결, 큐 길이). (5) <b>Admin 보호</b> — URL 변경, IP 제한·2FA·로그인 제한(9-1). (6) <b>이메일</b> — SES·도메인 인증(10-6), ADMINS·SERVER_EMAIL. (7) <b>의존성</b> — Django LTS 버전 사용·보안 릴리스 추적(공식 보안 공지), pip-audit·Dependabot. (8) <b>성능</b> — 워커 수·timeout, N+1 점검(8-8), 캐시. (9) <b>개인정보</b> — 로그 마스킹(13-3), 백업 암호화, 데이터 보존 정책. 이 항목들을 문서로만 두지 말고 <b>CI</b>(check --deploy --fail-level WARNING, makemigrations --check, pip-audit, 테스트)와 IaC(Terraform·CDK)로 코드화하면 사람이 잊어도 지켜져요.",
+    ],
+    points: [
+      "<b>check --deploy</b>로 자동 점검, CI에서 --fail-level로 배포 차단",
+      "<b>DEBUG=False</b>(404 · 500 템플릿) · <b>SECRET_KEY 비밀</b>(SECRET_KEY_FALLBACKS로 교체) · <b>ALLOWED_HOSTS</b>('*' 금지) · CSRF_TRUSTED_ORIGINS",
+      "HTTPS: <b>SECURE_PROXY_SSL_HEADER</b> · SSL_REDIRECT · <b>HSTS</b>(짧게 시작) · <b>Secure 쿠키</b> · 보안 헤더 · CSP",
+      "운영 기반: 정적 · 미디어 · DB 풀 · <b>백업 + 복구 리허설</b> · Redis · 로깅 · Sentry · 알람",
+      "Admin 보호 · 이메일 인증 · <b>LTS · 보안 릴리스 · pip-audit</b> · 개인정보, <b>CI · IaC로 코드화</b>",
+    ],
+    practice: [
+      { tag: "AWS", text: "ALB 뒤의 Django에서 로그인 후 무한 리다이렉트나 Google 로그인 redirect_uri_mismatch가 나면 SECURE_PROXY_SSL_HEADER가 빠졌을 가능성이 커요. ALB는 X-Forwarded-Proto를 붙여 주니 settings에 ('HTTP_X_FORWARDED_PROTO', 'https')를 넣고, ECS 보안 그룹이 ALB에서 온 트래픽만 받게 해 헤더 위조 경로를 막으세요." },
+      { tag: "실무", text: "배포 파이프라인에 python manage.py check --deploy --fail-level WARNING, makemigrations --check, pip-audit 세 줄을 추가하면 'DEBUG가 켜진 채 배포', '마이그레이션 누락', '취약한 패키지'를 사람이 아니라 CI가 막아 줘요. 분기마다 RDS 스냅샷 복구 리허설도 일정에 넣으세요." },
+    ],
+    tables: [{
+      title: "운영 필수 설정",
+      head: ["설정", "운영 값"],
+      rows: [
+        ["DEBUG", "False"],
+        ["SECRET_KEY", "환경 변수 · 길고 무작위"],
+        ["ALLOWED_HOSTS", "실제 도메인 목록"],
+        ["SECURE_PROXY_SSL_HEADER", "('HTTP_X_FORWARDED_PROTO', 'https')"],
+        ["SECURE_SSL_REDIRECT", "True (또는 ALB에서)"],
+        ["SECURE_HSTS_SECONDS", "짧게 시작 → 31536000"],
+        ["SESSION/CSRF_COOKIE_SECURE", "True"],
+      ],
+    }],
+    terms: [
+      ["check --deploy", "운영 보안 설정을 점검하는 관리 명령"],
+      ["HSTS", "브라우저가 HTTPS로만 접속하도록 강제하는 헤더"],
+      ["ALLOWED_HOSTS", "응답을 허용할 호스트 이름 목록"],
+      ["SECURE_PROXY_SSL_HEADER", "프록시 헤더로 원래 HTTPS 여부를 판단하는 설정"],
+      ["SECRET_KEY_FALLBACKS", "키 교체 시 이전 키를 잠시 허용하는 설정"],
+    ],
+  },
+
+  /* ---------- 16-3 WhiteNoise ---------- */
+  {
+    id: "whitenoise", file: "ch16/03-whitenoise.html",
+    title: "WhiteNoise",
+    summary: "WhiteNoise는 Django 앱이 정적 파일을 효율적으로 직접 서빙하게 하는 미들웨어로, Nginx 없이 PaaS·컨테이너에서 정적 파일을 배포할 때 쓴다. SecurityMiddleware 바로 아래에 두고, STORAGES의 staticfiles를 CompressedManifestStaticFilesStorage로 설정하면 collectstatic 시 gzip·Brotli 압축과 해시 파일명을 만들어 장기 캐시 헤더를 붙인다. CDN을 앞에 두면 더 좋고, 사용자 업로드(미디어)는 서빙하지 않는다",
+    analogy: {
+      icon: "📦", title: "매장 안 셀프 진열대",
+      text: [
+        "별도 창고 직원(Nginx) 없이도 <b>매장 입구 진열대</b>에서 손님이 정적 파일을 바로 가져가게 하는 거예요.",
+        "물건은 미리 <b>압축 포장</b>하고 <b>버전 스티커</b>(해시)를 붙여 둬서, 손님은 '<b>1년 동안 다시 안 사러 와도 되는</b>' 상태로 가져가요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "br", kind: "device", icon: "💻", label: "브라우저 · CDN", x: 70, y: 60, size: 52 },
+        { id: "sec", kind: "box", label: "SecurityMiddleware", x: 170, y: 20, w: 220, h: 36, color: "purple" },
+        { id: "wn", kind: "box", label: "WhiteNoiseMiddleware", x: 170, y: 64, w: 220, h: 36, color: "green" },
+        { id: "rest", kind: "box", label: "나머지 미들웨어 · 뷰", x: 170, y: 108, w: 220, h: 36, color: "blue" },
+        { id: "files", kind: "box", label: "STATIC_ROOT: app.3f9a1c.css · .gz · .br", x: 440, y: 64, w: 330, h: 36, color: "orange", hidden: true },
+        { id: "store", kind: "box", label: "STORAGES staticfiles: CompressedManifestStaticFilesStorage", x: 20, y: 180, w: 750, h: 40, color: "purple", hidden: true },
+        { id: "cache", kind: "box", label: "Cache-Control: max-age=1년, immutable · CloudFront 앞단", x: 20, y: 235, w: 750, h: 36, color: "green", hidden: true },
+        { id: "no", kind: "box", label: "미디어(업로드)는 X → S3", x: 440, y: 120, w: 330, h: 36, color: "red", hidden: true },
+      ],
+      links: [{ from: "br", to: "sec" }, { from: "sec", to: "wn" }, { from: "wn", to: "rest" }, { id: "l1", from: "wn", to: "files", hidden: true }],
+    },
+    steps: [
+      { title: "미들웨어 위치", text: "<b>SecurityMiddleware 바로 아래</b>에 두면 정적 파일 요청을 다른 미들웨어·뷰보다 먼저 처리해요.",
+        do: [{ move: { path: "br sec wn", label: "/static/", color: "green" } }] },
+      { title: "직접 서빙", text: "/static/ 요청이면 <b>STATIC_ROOT의 파일</b>을 바로 돌려주고, 뷰까지 가지 않아요.",
+        do: [{ show: "files l1" }, { move: { path: "wn files", label: "", color: "orange" } }] },
+      { title: "압축 · 해시", text: "<b>CompressedManifestStaticFilesStorage</b>가 collectstatic 때 <b>gzip·Brotli</b> 파일과 <b>해시 파일명</b>을 만들어요.",
+        do: [{ show: "store" }, { hl: "store files" }] },
+      { title: "장기 캐시", text: "해시가 붙은 파일엔 <b>1년 캐시</b> 헤더를 붙여요. 앞에 <b>CDN</b>을 두면 서버 부하가 거의 없어요.",
+        do: [{ show: "cache" }, { hl: "cache" }] },
+      { title: "미디어는 별도", text: "WhiteNoise는 <b>배포 시 고정된 정적 파일</b>용이에요. 사용자 업로드는 <b>S3</b>에서 서빙해요.",
+        do: [{ show: "no" }, { hl: "no" }] },
+    ],
+    explain: [
+      "<b>왜 WhiteNoise인가</b>: 운영에서 Django는 정적 파일을 서빙하지 않는 게 원칙이고(DEBUG=False면 runserver도 서빙 안 함 — 4-7), 전통적으로 Nginx가 STATIC_ROOT를 서빙했어요. 그런데 PaaS(Render·Heroku)나 ECS 컨테이너처럼 <b>Nginx를 따로 두지 않는 구성</b>에선 정적 파일을 서빙할 곳이 없어요. <b>WhiteNoise</b>는 파이썬 앱 안에서 정적 파일을 <b>효율적으로</b> 서빙하는 라이브러리예요 — 파일을 시작 시 목록화해 빠르게 찾고, 미리 압축된 파일을 선택해 보내고(Accept-Encoding에 따라 Brotli·gzip), 적절한 캐시 헤더를 붙여요. '앱이 정적 파일을 서빙하면 느리다'는 걱정은, 해시 파일명 + 장기 캐시 + CDN 조합이면 실제 요청이 거의 앱까지 오지 않아 문제가 되지 않아요.",
+      "<b>설정</b>: pip install whitenoise(Brotli 압축은 whitenoise[brotli]) → MIDDLEWARE = ['django.middleware.security.SecurityMiddleware', <b>'whitenoise.middleware.WhiteNoiseMiddleware'</b>, 'django.contrib.sessions.middleware.SessionMiddleware', …] — <b>SecurityMiddleware 바로 다음</b>, 다른 모든 미들웨어보다 위(세션·인증 등 불필요한 처리를 건너뛰고, 압축 미들웨어보다 위). → STATIC_ROOT = BASE_DIR / 'staticfiles'; STATIC_URL = 'static/' → <b>STORAGES</b> = {'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'}(또는 S3 — 미디어), 'staticfiles': {'BACKEND': '<b>whitenoise.storage.CompressedManifestStaticFilesStorage</b>'}} → 빌드 단계에서 collectstatic. 결과: app.css가 app.3f9a1c.css·app.3f9a1c.css.gz·.br로 생성되고, {% static 'app.css' %}는 해시 이름을 출력해요(manifest). 해시 파일에는 <b>Cache-Control: max-age=315360000, public, immutable</b> 같은 장기 캐시가 붙어요. 개발 중에도 같은 경로로 테스트하려면 INSTALLED_APPS 맨 위에 'whitenoise.runserver_nostatic'. 옵션: WHITENOISE_MAX_AGE, WHITENOISE_KEEP_ONLY_HASHED_FILES, WHITENOISE_ROOT(루트의 favicon.ico·robots.txt).",
+      "<b>운영 팁과 한계</b>: (1) <b>CDN 앞단</b> — CloudFront의 오리진을 ALB(또는 앱 도메인)로 두고 /static/* 동작에 긴 캐시 정책을 걸면, 정적 파일은 CDN 엣지에서 응답되고 앱에는 첫 요청만 와요. 해시 파일명이라 무효화가 필요 없어요. (2) <b>Manifest 오류</b> — 템플릿·CSS가 참조하는 파일이 없으면 collectstatic이나 렌더링에서 'Missing staticfiles manifest entry' 오류가 나요. CI에서 collectstatic을 실행해 미리 잡고, CSS 안의 url() 참조 경로도 확인해요. (3) <b>미디어는 대상이 아니에요</b> — WhiteNoise는 시작 시 파일 목록을 만들기 때문에 운영 중 업로드되는 파일을 서빙하지 못하고, 그래서도 안 돼요(권한 검사 필요) → S3 + 서명 URL(4-8). (4) 정적 파일이 아주 많거나 트래픽이 크면 collectstatic 결과를 S3에 올리고 CloudFront로 직접 서빙하는 방식(django-storages — 4-7)도 선택지예요. (5) React 빌드 결과(Vite 번들)도 STATICFILES_DIRS에 넣으면 같은 방식으로 압축·해시·캐시돼요. 이 장으로 Django 로드맵의 모든 토픽을 다뤘어요 — 프로젝트에 적용할 땐 체크리스트(16-2)부터 하나씩 확인해 보세요.",
+    ],
+    points: [
+      "WhiteNoise = 앱이 <b>정적 파일을 효율적으로 직접 서빙</b> (Nginx 없는 PaaS · 컨테이너)",
+      "미들웨어는 <b>SecurityMiddleware 바로 아래</b>, STATIC_ROOT + 빌드 단계 <b>collectstatic</b>",
+      "<b>CompressedManifestStaticFilesStorage</b>: gzip · <b>Brotli</b> 압축 + <b>해시 파일명</b>",
+      "해시 파일은 <b>1년 immutable 캐시</b>, <b>CloudFront 앞단</b>이면 무효화 불필요",
+      "Manifest 누락 오류는 CI에서, <b>미디어(업로드)는 X → S3</b>, 대규모는 S3 + CDN 직접 서빙",
+    ],
+    practice: [
+      { tag: "AWS", text: "ECS + ALB 구성에 Nginx 컨테이너를 따로 두지 않는다면 WhiteNoise로 정적 파일을 서빙하고, CloudFront 배포의 /static/* 동작을 ALB 오리진 + CachingOptimized 정책으로 설정하세요. 해시 파일명 덕분에 배포 후 캐시 무효화 없이도 새 CSS·JS가 바로 반영돼요." },
+      { tag: "React", text: "Vite로 빌드한 React 번들을 Django가 서빙하는 구조라면 빌드 결과 폴더를 STATICFILES_DIRS에 넣고 collectstatic을 실행하세요. WhiteNoise가 Brotli 압축과 장기 캐시를 자동으로 적용해 별도 웹 서버 없이도 번들 전송 크기와 재방문 로딩 시간이 크게 줄어요." },
+    ],
+    tables: [{
+      title: "정적 파일 서빙 방식 비교",
+      head: ["방식", "적합한 경우", "특징"],
+      rows: [
+        ["Nginx (alias)", "VM · Nginx가 이미 있는 구성", "전통적 · 설정 필요"],
+        ["WhiteNoise", "PaaS · 컨테이너 · 단순 구성", "앱 내장 · 압축 · 해시 · 캐시"],
+        ["WhiteNoise + CDN", "트래픽이 있는 운영 서비스", "엣지 캐시 · 앱 부하 최소"],
+        ["S3 + CloudFront (django-storages)", "대규모 · 여러 앱 공유", "앱과 완전 분리"],
+      ],
+    }],
+    terms: [
+      ["WhiteNoise", "Django 앱이 정적 파일을 효율적으로 서빙하게 하는 라이브러리"],
+      ["CompressedManifestStaticFilesStorage", "압축과 해시 파일명을 만드는 WhiteNoise 저장소"],
+      ["Brotli", "gzip보다 압축률이 높은 웹 압축 형식"],
+      ["immutable", "파일이 바뀌지 않음을 알려 재검증을 생략하게 하는 캐시 지시어"],
+      ["CDN", "사용자 가까운 엣지 서버에서 콘텐츠를 제공하는 네트워크"],
+    ],
+  },
+];

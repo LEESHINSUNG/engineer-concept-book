@@ -1,0 +1,507 @@
+/* 챕터 14. 모바일·데스크톱 앱 */
+window.BOOK.chapters.find((c) => c.id === "ch14").concepts = [
+  /* ---------- 14-1 모바일 앱 선택지 ---------- */
+  {
+    id: "mobile-apps", file: "ch14/01-mobile-apps.html",
+    title: "모바일 앱 만드는 방법",
+    summary: "네이티브(Swift·Kotlin), 크로스 플랫폼(React Native·Flutter), 하이브리드(Ionic·Capacitor), PWA. 비용·성능·기기 기능의 균형으로 고른다",
+    analogy: {
+      icon: "🗣️", title: "해외 진출 방법",
+      text: [
+        "<b>네이티브</b>는 나라마다 현지인을 고용하는 것(가장 자연스럽지만 두 배 비용). <b>크로스 플랫폼</b>은 두 언어를 다 하는 통역사 한 명.",
+        "<b>하이브리드</b>는 웹사이트를 앱 상자에 넣어 가는 것, <b>PWA</b>는 상자 없이 웹 그대로 가는 것이에요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "nat", kind: "box", label: "네이티브: Swift(iOS) · Kotlin(Android)", x: 20, y: 30, w: 370, h: 54, color: "blue" },
+        { id: "cross", kind: "box", label: "크로스 플랫폼: React Native · Flutter", x: 410, y: 30, w: 370, h: 54, color: "green" },
+        { id: "hyb", kind: "box", label: "하이브리드: Ionic · Capacitor (WebView)", x: 20, y: 110, w: 370, h: 54, color: "orange" },
+        { id: "pwa", kind: "box", label: "PWA: 웹 + 설치·오프라인", x: 410, y: 110, w: 370, h: 54, color: "purple" },
+        { id: "axis", kind: "box", label: "← 웹 기술 재사용·비용 낮음  |  성능·기기 기능·네이티브 감각 →", x: 20, y: 210, w: 760, h: 44, color: "gray", hidden: true },
+        { id: "store", kind: "box", label: "스토어 심사 · 서명 · 푸시(APNs·FCM) · OTA 업데이트", x: 120, y: 290, w: 560, h: 44, color: "red", hidden: true },
+      ],
+      links: [],
+    },
+    steps: [
+      { title: "네이티브", text: "iOS는 <b>Swift·SwiftUI</b>, Android는 <b>Kotlin·Jetpack Compose</b>. 최고의 성능과 최신 기기 기능, 하지만 <b>두 개의 코드베이스와 팀</b>이 필요해요.",
+        do: [{ hl: "nat" }] },
+      { title: "크로스 플랫폼", text: "<b>React Native</b>(JS·React로 네이티브 UI), <b>Flutter</b>(Dart로 자체 렌더링). 코드 하나로 iOS·Android를 만들고 성능도 대부분 충분해요.",
+        do: [{ hl: "cross" }] },
+      { title: "하이브리드와 PWA", text: "<b>Ionic·Capacitor</b>는 웹 앱을 WebView에 넣고 네이티브 기능을 플러그인으로 연결해요. <b>PWA</b>는 스토어 없이 웹만으로. 웹 팀이 가장 빨리 시작할 수 있어요.",
+        do: [{ hl: "hyb pwa" }] },
+      { title: "트레이드오프", text: "왼쪽으로 갈수록 <b>웹 기술 재사용·개발 비용</b>이 유리하고, 오른쪽으로 갈수록 <b>성능·기기 기능·네이티브 감각</b>이 유리해요.",
+        do: [{ show: "axis" }, { hl: "axis" }] },
+      { title: "앱만의 일", text: "어떤 방식이든 <b>스토어 심사·인증서 서명·푸시 알림(APNs·FCM)·버전 업데이트</b> 같은 앱 고유의 운영 작업이 따라와요.",
+        do: [{ show: "store" }, { hl: "store" }] },
+    ],
+    explain: [
+      "<b>선택지</b>: ① <b>네이티브</b> — iOS(Swift, SwiftUI·UIKit, Xcode), Android(Kotlin, Jetpack Compose, Android Studio). 최고 성능·최신 OS 기능·플랫폼다운 UX, 비용은 두 배. ② <b>크로스 플랫폼</b> — <b>React Native</b>(React로 실제 네이티브 컴포넌트 렌더), <b>Flutter</b>(Dart, 자체 렌더링 엔진으로 픽셀 단위 일관된 UI), Kotlin Multiplatform(로직 공유 + 네이티브 UI 또는 Compose Multiplatform), .NET MAUI. ③ <b>하이브리드</b> — Ionic + <b>Capacitor</b>(웹 앱 + WebView + 네이티브 플러그인). ④ <b>PWA</b> — 설치형 웹 앱(11장).",
+      "<b>판단 기준</b>: 팀 기술(웹·React 팀이면 React Native·Capacitor, 새로 뽑는다면 Flutter도), 성능·애니메이션 요구(게임·고성능 그래픽은 네이티브·게임 엔진), 기기 기능(블루투스·NFC·백그라운드 위치·HealthKit — 크로스 플랫폼도 대부분 가능하지만 네이티브 모듈 작업 필요), 웹과의 코드 공유, 디자인 일관성(브랜드 동일 UI는 Flutter, OS다운 UI는 네이티브·RN), 출시 속도·예산, 장기 유지보수 인력.",
+      "<b>앱 운영의 공통 과제</b>: Apple App Store·Google Play 계정·심사(가이드라인 위반 반려), 코드 서명·인증서·프로비저닝, 앱 아이콘·스크린숏·개인정보 처리 표시, 푸시 알림(APNs·FCM), 딥 링크(Universal Links·App Links), 인앱 결제 규정, 버전 관리와 강제 업데이트, 크래시 리포팅(Crashlytics·Sentry), CI/CD(Fastlane, EAS Build, Codemagic). JS 기반 앱은 스토어 정책 범위 안에서 OTA 업데이트(코드 푸시)도 가능해요.",
+    ],
+    points: [
+      "<b>네이티브</b> · <b>크로스 플랫폼</b> · <b>하이브리드</b> · <b>PWA</b>",
+      "RN = React로 <b>네이티브 컴포넌트</b>, Flutter = <b>자체 렌더링</b>",
+      "웹 재사용·비용 ↔ <b>성능·기기 기능·네이티브 감각</b>",
+      "기준: <b>팀 기술 · 성능 · 기기 기능 · 예산 · 유지보수</b>",
+      "앱 운영: <b>스토어 심사 · 서명 · 푸시 · 업데이트</b>",
+    ],
+    practice: [
+      { tag: "React", text: "React 웹 팀이 고객용 앱을 처음 만든다면 '웹 화면 대부분 + 카메라·푸시 정도'면 Capacitor로 기존 React 앱을 감싸는 게 가장 빠르고, 목록 스크롤·제스처 등 네이티브 감각이 중요하면 React Native(Expo)로 새로 만드는 게 좋아요. 비즈니스 로직·API 타입은 공용 패키지로 웹과 공유하세요." },
+      { tag: "Django", text: "모바일 앱 백엔드로 DRF를 쓸 때는 브라우저용 세션·CSRF 대신 토큰 인증(JWT 등)과 리프레시 토큰을 쓰고, 앱 버전별 API 호환성을 위해 /api/v1/처럼 버전을 두세요. 스토어 심사·사용자 업데이트 지연 때문에 옛 앱 버전이 몇 달씩 남아 있어요." },
+    ],
+    tables: [{
+      title: "모바일 개발 방식 비교",
+      head: ["방식", "언어", "UI 렌더링", "코드 공유", "강점"],
+      rows: [
+        ["네이티브", "Swift · Kotlin", "OS 네이티브", "✗", "성능·최신 기능"],
+        ["React Native", "JS · TS (React)", "네이티브 컴포넌트", "iOS·Android (+웹 일부)", "React 팀 재사용"],
+        ["Flutter", "Dart", "자체 엔진 (Impeller)", "모바일·웹·데스크톱", "일관된 UI·성능"],
+        ["Ionic · Capacitor", "HTML · CSS · JS", "WebView", "웹 코드 거의 그대로", "웹 팀 즉시 시작"],
+        ["PWA", "웹", "브라우저", "웹 그대로", "스토어 불필요"],
+      ],
+    }],
+    terms: [
+      ["네이티브 앱", "플랫폼 공식 언어·SDK로 만든 앱"],
+      ["크로스 플랫폼", "하나의 코드로 여러 OS 앱을 만드는 방식"],
+      ["하이브리드 앱", "웹 앱을 WebView에 넣어 만든 앱"],
+      ["WebView", "앱 안에 들어가는 브라우저 화면"],
+      ["APNs · FCM", "iOS · Android 푸시 알림 서비스"],
+      ["OTA 업데이트", "스토어 재심사 없이 JS 코드를 갱신하는 방식"],
+    ],
+  },
+
+  /* ---------- 14-2 React Native ---------- */
+  {
+    id: "react-native", file: "ch14/02-react-native.html",
+    title: "React Native",
+    summary: "React 컴포넌트로 iOS·Android의 진짜 네이티브 UI를 그린다. Expo로 시작하고, 새 아키텍처로 네이티브와 직접 통신한다",
+    analogy: {
+      icon: "🎭", title: "같은 대본, 다른 무대",
+      text: [
+        "React라는 <b>같은 대본</b>으로 iOS 극장과 Android 극장에서 공연해요. 무대 소품(버튼·목록)은 <b>각 극장의 진짜 소품</b>(네이티브 컴포넌트)을 써요.",
+        "그래서 웹 React 배우(개발자)가 대본은 그대로 읽되, <b>무대 규칙</b>(div 대신 View, CSS 일부만)은 새로 익혀야 해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "js", kind: "box", label: "React 컴포넌트 (View · Text)", x: 20, y: 140, w: 280, h: 70, color: "blue" },
+        { id: "eng", kind: "box", label: "Hermes + JSI", x: 330, y: 140, w: 200, h: 70, color: "purple" },
+        { id: "ios", kind: "box", label: "iOS UIView", x: 580, y: 80, w: 200, h: 50, color: "gray" },
+        { id: "and", kind: "box", label: "Android View", x: 580, y: 220, w: 200, h: 50, color: "green" },
+        { id: "expo", kind: "box", label: "Expo: 템플릿 · SDK 모듈 · EAS 빌드·배포 · OTA", x: 20, y: 20, w: 510, h: 50, color: "orange", hidden: true },
+        { id: "web", kind: "box", label: "웹과 공유: 로직 · 상태 · API 타입 (UI는 별도)", x: 20, y: 290, w: 510, h: 44, color: "red", hidden: true },
+      ],
+      links: [{ from: "js", to: "eng" }, { from: "eng", to: "ios" }, { from: "eng", to: "and" }],
+    },
+    steps: [
+      { title: "React로 네이티브 UI", text: "div·span 대신 <b>&lt;View&gt;·&lt;Text&gt;·&lt;Pressable&gt;·&lt;FlatList&gt;</b>를 쓰면 각 OS의 <b>실제 네이티브 뷰</b>로 그려져요. 훅·상태 관리 지식은 그대로 써요.",
+        do: [{ hl: "js" }] },
+      { title: "새 아키텍처", text: "예전엔 JS와 네이티브가 비동기 '브리지'로 JSON을 주고받아 느렸어요. 지금은 <b>JSI</b>로 <b>직접 호출</b>하고, Fabric 렌더러·TurboModules가 기본이에요.",
+        do: [{ move: [{ path: "js eng ios", label: "JSI", color: "purple" }, { path: "eng and", label: "JSI", color: "green", delay: 300 }] }] },
+      { title: "Expo로 시작", text: "공식 문서도 <b>Expo</b> 같은 프레임워크로 시작하길 권장해요. 파일 기반 라우팅(Expo Router), 카메라·알림 등 SDK, <b>EAS</b>로 클라우드 빌드·스토어 제출·OTA 업데이트.",
+        do: [{ show: "expo" }, { hl: "expo" }] },
+      { title: "스타일과 레이아웃", text: "StyleSheet로 CSS 비슷하게 쓰지만 <b>Flexbox 기본(column 방향)</b>, 단위 없는 숫자, 상속 거의 없음. NativeWind로 Tailwind 문법도 쓸 수 있어요.",
+        do: [{ note: { id: "n1", x: 430, y: 300, text: "기본 flexDirection: column", color: "blue" } }] },
+      { title: "웹과 공유", text: "UI는 따로 만들되 <b>비즈니스 로직·상태·API 클라이언트·타입</b>은 모노레포 공용 패키지로 웹과 공유해요. react-native-web으로 웹까지 하나로 가는 방법도 있어요.",
+        do: [{ clearNotes: true }, { show: "web" }, { hl: "web" }] },
+    ],
+    explain: [
+      "<b>React Native</b>(Meta, 2015)는 React로 iOS·Android 네이티브 앱을 만드는 프레임워크예요. 핵심 컴포넌트: View, Text, Image, ScrollView, <b>FlatList</b>·SectionList(가상화 목록), TextInput, Pressable, Modal, SafeAreaView. API: Platform(OS 분기, .ios.tsx·.android.tsx 파일), Dimensions·useWindowDimensions, Linking, AppState, Animated·Reanimated(UI 스레드 애니메이션), Gesture Handler. 사용 사례: Meta 앱 일부, Microsoft(Office 일부), Shopify, Discord, 많은 스타트업·기업 앱.",
+      "<b>아키텍처</b>: JS 엔진 <b>Hermes</b>(바이트코드 사전 컴파일로 빠른 시작), <b>새 아키텍처</b>(0.76부터 기본) — <b>JSI</b>(JS ↔ C++ 직접 호출, 직렬화 브리지 제거), <b>Fabric</b>(동시성 렌더링 지원 렌더러), <b>TurboModules</b>(지연 로드 네이티브 모듈), Codegen(타입 안전 인터페이스 생성). 네이티브 기능이 필요하면 Expo Modules API나 Turbo Native Module로 Swift·Kotlin 코드를 연결해요.",
+      "<b>Expo와 생태계</b>: React Native 공식 문서가 권장하는 프레임워크. create-expo-app, <b>Expo Router</b>(파일 기반 라우팅·딥 링크), Expo SDK(Camera, Notifications, SecureStore, Location, FileSystem 등), Expo Go·development build, <b>EAS Build</b>(클라우드 빌드 — Mac 없이 iOS 빌드), EAS Submit(스토어 제출), <b>EAS Update</b>(OTA JS 업데이트). 그 밖에 React Navigation, TanStack Query(그대로 사용), Zustand, NativeWind, React Native Paper·Tamagui(UI), Detox·Maestro(E2E 테스트). 웹 React와 다른 점: DOM·CSS 없음, 스타일 상속 거의 없음, 성능은 목록 가상화·리렌더 관리가 핵심.",
+    ],
+    points: [
+      "RN = React로 <b>진짜 네이티브 뷰</b> (View · Text · FlatList)",
+      "새 아키텍처: <b>JSI · Fabric · TurboModules</b> + <b>Hermes</b>",
+      "<b>Expo</b>로 시작: Router · SDK · <b>EAS 빌드·제출·OTA</b>",
+      "스타일은 StyleSheet, <b>Flexbox 기본 column</b>",
+      "웹과 <b>로직·상태·타입 공유</b>, UI는 별도",
+    ],
+    practice: [
+      { tag: "React", text: "웹 React 개발자가 RN에서 처음 겪는 문제: 긴 목록을 ScrollView + map으로 그리면 수천 개 아이템을 한 번에 렌더해 메모리·속도가 나빠져요. FlatList(또는 FlashList)를 쓰고 keyExtractor·getItemLayout을 지정하세요. 웹의 가상 스크롤과 같은 원리예요." },
+      { tag: "실무", text: "Mac이 없는 팀도 Expo의 EAS Build를 쓰면 iOS 앱을 클라우드에서 빌드하고 EAS Submit으로 App Store Connect에 올릴 수 있어요. 단, Apple Developer Program(유료) 가입과 심사용 테스트 계정·개인정보 처리방침 URL은 미리 준비해야 해요." },
+    ],
+    tables: [{
+      title: "웹 React ↔ React Native",
+      head: ["웹 (react-dom)", "React Native"],
+      rows: [
+        ["<div>", "<View>"],
+        ["<span> · <p>", "<Text> (글자는 반드시 Text 안에)"],
+        ["<img>", "<Image>"],
+        ["<button onClick>", "<Pressable onPress>"],
+        ["<input>", "<TextInput>"],
+        ["CSS 파일 · 클래스", "StyleSheet.create · style prop"],
+        ["React Router", "Expo Router · React Navigation"],
+      ],
+    }],
+    terms: [
+      ["React Native", "React로 네이티브 모바일 앱을 만드는 프레임워크"],
+      ["Expo", "React Native 앱 개발·빌드·배포 프레임워크"],
+      ["Hermes", "React Native용 경량 JS 엔진"],
+      ["JSI", "JS와 네이티브 코드를 직접 연결하는 인터페이스"],
+      ["FlatList", "가상화된 RN 목록 컴포넌트"],
+      ["EAS", "Expo의 클라우드 빌드·제출·업데이트 서비스"],
+    ],
+  },
+
+  /* ---------- 14-3 Flutter ---------- */
+  {
+    id: "flutter", file: "ch14/03-flutter.html",
+    title: "Flutter (모바일·데스크톱)",
+    summary: "Dart로 위젯 트리를 만들면 자체 렌더링 엔진이 모든 픽셀을 그린다. 하나의 코드로 iOS·Android·웹·Windows·macOS·Linux",
+    analogy: {
+      icon: "🎨", title: "자기 캔버스를 들고 다니는 화가",
+      text: [
+        "React Native는 각 나라의 <b>현지 소품</b>(네이티브 UI)을 빌려 써요. Flutter는 <b>자기 캔버스와 물감</b>(렌더링 엔진)을 들고 다니며 모든 걸 직접 그려요.",
+        "그래서 어느 나라(OS)에서든 <b>그림이 똑같이</b> 나와요. 대신 OS가 새 소품을 내놓으면 직접 다시 그려야 해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "dart", kind: "box", label: "Dart 위젯 트리: Scaffold → Column → Text · ElevatedButton", x: 20, y: 30, w: 760, h: 50, color: "blue" },
+        { id: "eng", kind: "box", label: "Flutter 엔진 (Impeller 렌더러) — 모든 픽셀을 직접 그림", x: 120, y: 120, w: 560, h: 54, color: "purple" },
+        { id: "m", kind: "box", label: "iOS · Android", x: 20, y: 230, w: 240, h: 50, color: "green" },
+        { id: "d", kind: "box", label: "Windows · macOS · Linux", x: 280, y: 230, w: 240, h: 50, color: "orange" },
+        { id: "w", kind: "box", label: "Web (Wasm)", x: 540, y: 230, w: 240, h: 50, color: "gray" },
+        { id: "hr", kind: "box", label: "Hot Reload: 저장 즉시 상태 유지한 채 반영", x: 160, y: 305, w: 480, h: 40, color: "red", hidden: true },
+      ],
+      links: [{ from: "dart", to: "eng" }, { from: "eng", to: "m" }, { from: "eng", to: "d" }, { from: "eng", to: "w" }],
+    },
+    steps: [
+      { title: "모든 것이 위젯", text: "Flutter UI는 <b>위젯 트리</b>예요. 레이아웃(Row·Column·Padding)·스타일·버튼 모두 위젯이고, Dart 코드로 선언적으로 조립해요.",
+        do: [{ hl: "dart" }] },
+      { title: "자체 렌더링", text: "네이티브 UI 부품을 쓰지 않고 <b>엔진(Impeller)이 화면 픽셀을 직접</b> 그려요. 플랫폼 간 모양이 완전히 같고 애니메이션이 부드러워요.",
+        do: [{ move: { path: "dart eng", label: "build", color: "purple" } }] },
+      { title: "모바일", text: "<b>iOS·Android</b>가 주력이에요. Material·Cupertino 위젯으로 각 OS 느낌도 낼 수 있고, AOT 컴파일로 네이티브 코드로 실행돼요.",
+        do: [{ move: { path: "eng m", label: "AOT", color: "green" } }] },
+      { title: "데스크톱과 웹", text: "같은 코드로 <b>Windows·macOS·Linux</b> 데스크톱 앱, 웹(WebAssembly)까지 빌드해요. 사내 도구·키오스크·임베디드 화면에도 쓰여요.",
+        do: [{ move: [{ path: "eng d", label: "desktop", color: "orange" }, { path: "eng w", label: "web", color: "gray", delay: 300 }] }] },
+      { title: "개발 경험", text: "<b>Hot Reload</b>로 저장하면 상태를 유지한 채 즉시 반영돼요. 대신 <b>Dart</b>를 새로 배워야 하고, 웹 생태계(npm)는 쓸 수 없어요.",
+        do: [{ show: "hr" }, { hl: "hr" }] },
+    ],
+    explain: [
+      "<b>Flutter</b>는 Google의 오픈소스 UI 툴킷으로 <b>Dart</b> 언어를 써요. 아키텍처: 프레임워크(Dart — 위젯, 렌더링, 애니메이션, 제스처) → 엔진(C++ — <b>Impeller</b> 렌더러(Skia 후속, 셰이더 사전 컴파일로 끊김 감소), 텍스트, Dart 런타임) → 임베더(플랫폼별). 개발 중엔 JIT + <b>Hot Reload</b>, 릴리스는 <b>AOT</b> 네이티브 컴파일. 대상: Android, iOS, 웹(CanvasKit·<b>WebAssembly</b>), Windows, macOS, Linux, 임베디드.",
+      "<b>위젯과 상태</b>: 모든 UI가 위젯 — StatelessWidget, <b>StatefulWidget</b>(setState), 레이아웃(Row, Column, Stack, Expanded, Padding, ListView.builder(가상화)), Material 3·Cupertino 위젯, 테마. 상태 관리: Provider, <b>Riverpod</b>, Bloc, GetX 등. 패키지 저장소 <b>pub.dev</b>(http·dio, go_router, firebase 플러그인), 플랫폼 기능은 플랫폼 채널·Pigeon·FFI로 네이티브 코드 호출. 사용 사례: Google Pay, BMW, Toyota 차량 인포테인먼트, 일본의 여러 금융·서비스 앱.",
+      "<b>데스크톱 Flutter</b>: Windows(Win32), macOS(Cocoa), Linux(GTK)에서 정식 지원. 창 관리·메뉴·트레이·파일 시스템은 플러그인(window_manager 등)으로, 데스크톱 관례(키보드 단축키, 마우스 호버, 크기 조절 레이아웃)를 신경 써야 해요. <b>장단점 정리</b>: 장점 — 완전히 일관된 UI, 뛰어난 애니메이션 성능, 하나의 코드로 6개 플랫폼, 빠른 개발. 단점 — Dart 학습, 앱 크기 다소 큼, 플랫폼 고유 UI·접근성·텍스트 입력의 미세한 차이, 웹 SEO에는 부적합(앱형 웹에 적합), 웹 팀의 npm·React 자산 재사용 불가.",
+    ],
+    points: [
+      "Flutter = Google · <b>Dart</b> · <b>모든 것이 위젯</b>",
+      "<b>자체 렌더링</b>(Impeller) → 모든 플랫폼에서 같은 모양",
+      "모바일 + <b>Windows·macOS·Linux</b> + 웹(Wasm)",
+      "<b>Hot Reload</b>, 릴리스는 <b>AOT</b> 네이티브",
+      "단점: <b>Dart 학습 · npm 생태계 못 씀 · 웹 SEO 부적합</b>",
+    ],
+    practice: [
+      { tag: "실무", text: "공장 현장 태블릿(Android)과 사무실 PC(Windows)에서 같은 점검·입고 화면을 써야 한다면 Flutter 하나로 두 플랫폼을 만드는 게 효율적이에요. 바코드 스캐너·프린터 같은 장비 연동은 플랫폼 채널로 네이티브 SDK를 붙이고, API는 Django REST를 그대로 써요." },
+      { tag: "React", text: "React 개발자가 Flutter를 볼 때 대응 관계: 컴포넌트 → 위젯, props → 생성자 인자, useState → StatefulWidget의 setState(또는 Riverpod), JSX 트리 → 위젯 생성자 중첩, CSS flex → Row·Column·Expanded, npm → pub.dev. 개념은 비슷하지만 언어(Dart)와 생태계가 완전히 달라요." },
+    ],
+    tables: [{
+      title: "React Native vs Flutter",
+      head: ["", "React Native", "Flutter"],
+      rows: [
+        ["언어", "JavaScript · TypeScript", "Dart"],
+        ["UI 렌더링", "OS 네이티브 컴포넌트", "자체 엔진이 직접 그림"],
+        ["플랫폼 모양", "OS마다 자연스럽게 다름", "모든 OS에서 동일"],
+        ["웹 팀 재사용", "React·npm 지식 그대로", "새로 학습"],
+        ["대상", "iOS·Android (+ 웹·데스크톱 일부)", "iOS·Android·웹·Windows·macOS·Linux"],
+        ["패키지", "npm", "pub.dev"],
+      ],
+    }],
+    terms: [
+      ["Flutter", "Google의 Dart 기반 멀티 플랫폼 UI 툴킷"],
+      ["Dart", "Flutter가 사용하는 Google의 언어"],
+      ["위젯", "Flutter UI를 이루는 모든 구성 요소"],
+      ["Impeller", "Flutter의 새 렌더링 엔진"],
+      ["Hot Reload", "상태를 유지한 채 코드 변경을 즉시 반영하는 기능"],
+      ["pub.dev", "Dart·Flutter 패키지 저장소"],
+    ],
+  },
+
+  /* ---------- 14-4 Ionic ---------- */
+  {
+    id: "ionic", file: "ch14/04-ionic.html",
+    title: "Ionic과 Capacitor",
+    summary: "웹 앱을 WebView에 담아 앱스토어에 내고, Capacitor 플러그인으로 카메라·푸시 같은 네이티브 기능을 쓴다",
+    analogy: {
+      icon: "📦", title: "웹사이트를 앱 상자에 포장",
+      text: [
+        "이미 만든 <b>웹사이트를 앱 모양 상자</b>(네이티브 껍데기)에 넣어 스토어 진열대에 올려요.",
+        "상자에는 <b>카메라·알림 버튼으로 연결되는 전선</b>(Capacitor 플러그인)이 달려 있어서 웹 코드가 기기 기능을 쓸 수 있어요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "web", kind: "box", label: "웹 앱 + Ionic UI", x: 20, y: 60, w: 300, h: 70, color: "blue" },
+        { id: "wv", kind: "box", label: "WebView", x: 360, y: 60, w: 260, h: 70, color: "gray" },
+        { id: "shell", kind: "box", label: "네이티브 앱 껍데기", x: 650, y: 60, w: 130, h: 70, color: "orange" },
+        { id: "cap", kind: "box", label: "Capacitor 플러그인: Camera · Push · Filesystem · Geolocation", x: 120, y: 190, w: 560, h: 50, color: "purple" },
+        { id: "store", kind: "box", label: "App Store · Google Play 배포 (+ 같은 코드로 웹·PWA)", x: 120, y: 280, w: 560, h: 44, color: "green", hidden: true },
+      ],
+      links: [{ from: "web", to: "wv" }, { from: "wv", to: "shell" }, { from: "wv", to: "cap", dashed: true }],
+    },
+    steps: [
+      { title: "Ionic UI", text: "<b>Ionic Framework</b>는 iOS·Android 느낌의 <b>모바일 UI 컴포넌트</b>(탭, 목록, 모달, 제스처)를 웹 컴포넌트로 제공해요. React·Vue·Angular 어디서든 써요.",
+        do: [{ hl: "web" }] },
+      { title: "WebView에 담기", text: "<b>Capacitor</b>가 웹 빌드 결과를 네이티브 앱의 <b>WebView</b> 안에 넣어 iOS·Android 프로젝트(Xcode·Android Studio)를 만들어요.",
+        do: [{ move: { path: "web wv shell", label: "npx cap sync", color: "orange" } }] },
+      { title: "네이티브 기능", text: "카메라·푸시·파일·위치·생체 인증은 <b>Capacitor 플러그인</b>을 JS로 호출해요. 없으면 Swift·Kotlin으로 직접 플러그인을 만들어요.",
+        do: [{ move: { path: "wv cap", label: "Camera.getPhoto()", color: "purple" } }] },
+      { title: "하나의 코드로 세 곳", text: "같은 코드로 <b>iOS 앱·Android 앱·웹(PWA)</b>을 모두 내요. 웹 팀이 가장 빨리 앱을 출시하는 방법이에요.",
+        do: [{ show: "store" }, { hl: "store" }] },
+      { title: "한계", text: "결국 브라우저 렌더링이라 <b>복잡한 애니메이션·대량 목록</b>은 네이티브보다 무거울 수 있고, 스토어는 '웹사이트를 감싼 것뿐인 앱'을 반려하기도 해요. 앱다운 기능을 갖추세요.",
+        do: [{ note: { id: "n1", x: 400, y: 20, text: "성능 · 스토어 심사 주의", color: "red" } }] },
+    ],
+    explain: [
+      "<b>Ionic</b>은 웹 기술로 모바일·데스크톱 앱을 만드는 오픈소스 툴킷이에요(OutSystems가 인수). 구성: <b>Ionic Framework</b>(웹 컴포넌트 기반 모바일 UI — ion-tabs, ion-list, ion-modal, 플랫폼별 iOS·Material 스타일 자동 적용, @ionic/react·@ionic/vue·@ionic/angular), <b>Capacitor</b>(네이티브 런타임 — 웹 앱을 iOS·Android 프로젝트로 감싸고 플러그인으로 네이티브 API 연결; 예전 Cordova의 후속). Ionic UI 없이 <b>Capacitor만</b> 기존 React·Vue 웹 앱에 붙여 쓰는 경우도 많아요.",
+      "<b>Capacitor 흐름</b>: npm i @capacitor/core @capacitor/cli → npx cap init → npx cap add ios / android → 웹 빌드 후 <b>npx cap sync</b>(웹 자산·플러그인을 네이티브 프로젝트로 복사) → Xcode·Android Studio에서 실행·서명·배포. 공식 플러그인: Camera, Push Notifications, Local Notifications, Filesystem, Preferences, Geolocation, Share, Haptics, App(딥 링크·생명주기), Browser, Status Bar, Keyboard. 커뮤니티 플러그인과 직접 만든 Swift·Kotlin 플러그인, 라이브 리로드 개발, Appflow(빌드·OTA — 서비스 정책은 확인 필요).",
+      "<b>적합과 한계</b>: 적합 — 웹 팀이 빠르게 앱을 내야 할 때, 사내·B2B 업무 앱, 폼·목록 중심 앱, 웹·앱 코드를 최대한 공유하고 싶을 때. 한계 — WebView 성능(복잡한 애니메이션·제스처·수천 개 목록은 가상화 필수), 네이티브 UI 감각 차이, iOS WKWebView의 웹 API 제약, 스토어 가이드라인(최소 기능 요구 — 단순 웹사이트 래퍼는 반려 가능). 성능·네이티브 감각이 중요해지면 React Native·Flutter를 검토해요.",
+    ],
+    points: [
+      "<b>Ionic Framework</b> = 모바일 UI 웹 컴포넌트 (React·Vue·Angular)",
+      "<b>Capacitor</b> = 웹 앱을 <b>WebView</b> 네이티브 앱으로",
+      "<b>플러그인</b>으로 카메라·푸시·파일·위치",
+      "한 코드로 <b>iOS · Android · 웹(PWA)</b>",
+      "한계: <b>WebView 성능 · 스토어 최소 기능 요구</b>",
+    ],
+    practice: [
+      { tag: "React", text: "이미 있는 Vite + React 업무 웹 앱을 앱으로 내야 한다면: npm i @capacitor/core @capacitor/cli @capacitor/ios @capacitor/android → npx cap init (webDir: 'dist') → npm run build → npx cap add ios/android → npx cap sync. 라우터는 BrowserRouter 그대로 쓸 수 있고, 카메라 촬영만 @capacitor/camera로 바꾸면 돼요." },
+      { tag: "Django", text: "Capacitor 앱의 WebView 출처는 capacitor://localhost(iOS)·https://localhost(Android)라서 Django API 호출은 교차 출처가 돼요. django-cors-headers의 CORS_ALLOWED_ORIGINS에 두 출처를 추가하고, 쿠키 세션보다 토큰 인증을 쓰는 게 안정적이에요." },
+    ],
+    tables: [{
+      title: "Capacitor vs Cordova vs React Native",
+      head: ["", "Capacitor", "Cordova", "React Native"],
+      rows: [
+        ["UI", "WebView (웹 그대로)", "WebView", "네이티브 컴포넌트"],
+        ["네이티브 프로젝트", "직접 소유·수정 (Xcode·AS)", "빌드 시 생성", "직접 소유"],
+        ["상태", "활발 (Ionic 팀)", "유지보수 위주", "활발 (Meta·커뮤니티)"],
+        ["웹 코드 재사용", "거의 그대로", "거의 그대로", "로직만"],
+      ],
+    }],
+    terms: [
+      ["Ionic", "웹 기술 기반 모바일 앱 툴킷"],
+      ["Capacitor", "웹 앱을 네이티브 앱으로 감싸는 런타임"],
+      ["Cordova", "Capacitor 이전의 하이브리드 앱 플랫폼"],
+      ["플러그인", "웹 코드에서 네이티브 기능을 호출하게 하는 모듈"],
+      ["npx cap sync", "웹 자산·플러그인을 네이티브 프로젝트에 반영하는 명령"],
+      ["WKWebView", "iOS의 WebView 구현"],
+    ],
+  },
+
+  /* ---------- 14-5 JS 데스크톱 앱 ---------- */
+  {
+    id: "desktop-apps", file: "ch14/05-desktop-apps.html",
+    title: "JavaScript로 데스크톱 앱 만들기",
+    summary: "웹 UI + 네이티브 기능(파일·트레이·알림·자동 업데이트)으로 Windows·macOS·Linux 앱을 한 번에. Electron과 Tauri가 대표",
+    analogy: {
+      icon: "🏠", title: "웹사이트에 집 주소 주기",
+      text: [
+        "웹 앱은 <b>임대 매장</b>(브라우저 탭)에서 장사해요. 데스크톱 앱은 <b>자기 건물</b>을 가져서 창고(파일 시스템)·간판(트레이 아이콘)·초인종(알림)을 직접 써요.",
+        "건물을 지을 때 <b>자재를 통째로 들고 오느냐</b>(Electron: 브라우저 내장) <b>동네 자재를 쓰느냐</b>(Tauri: OS WebView)가 큰 차이예요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "ui", kind: "box", label: "UI: React · Vue · Svelte (HTML/CSS/JS)", x: 20, y: 30, w: 760, h: 44, color: "blue" },
+        { id: "rt", kind: "box", label: "데스크톱 런타임 (Electron · Tauri)", x: 180, y: 110, w: 440, h: 54, color: "purple" },
+        { id: "f1", kind: "box", label: "파일 · 창 · 메뉴", x: 20, y: 210, w: 180, h: 44, color: "green" },
+        { id: "f2", kind: "box", label: "트레이 · 알림 · 단축키", x: 215, y: 210, w: 180, h: 44, color: "green" },
+        { id: "f3", kind: "box", label: "자동 업데이트 · 설치 파일", x: 410, y: 210, w: 180, h: 44, color: "green" },
+        { id: "f4", kind: "box", label: "OS API · 로컬 프로세스", x: 605, y: 210, w: 175, h: 44, color: "green" },
+        { id: "os", kind: "box", label: "Windows (.exe·.msi) · macOS (.dmg · 공증) · Linux", x: 120, y: 295, w: 560, h: 44, color: "gray", hidden: true },
+      ],
+      links: [{ from: "ui", to: "rt" }, { from: "rt", to: "f1" }, { from: "rt", to: "f2" }, { from: "rt", to: "f3" }, { from: "rt", to: "f4" }],
+    },
+    steps: [
+      { title: "왜 데스크톱 앱?", text: "<b>로컬 파일·폴더 대량 처리, 오프라인, 트레이 상주, 전역 단축키, 다른 프로그램 실행·연동</b>처럼 브라우저 샌드박스로는 어려운 일이 필요할 때예요.",
+        do: [{ hl: "f1 f2 f3 f4" }] },
+      { title: "웹 UI 재사용", text: "UI는 익숙한 <b>React·Vue·Svelte</b> 그대로. 웹 팀이 데스크톱 앱을 만들 수 있는 이유예요. VS Code, Slack, Figma 데스크톱, Notion 같은 앱이 이 방식이에요.",
+        do: [{ move: { path: "ui rt", label: "웹 UI", color: "blue" } }] },
+      { title: "런타임이 OS를 연결", text: "런타임(Electron·Tauri)이 <b>창·메뉴·파일·알림·업데이트</b> 같은 OS 기능을 UI 코드에 안전하게 열어 줘요.",
+        do: [{ move: [{ path: "rt f1", label: "파일", color: "green" }, { path: "rt f3", label: "업데이트", color: "green", delay: 300 }] }] },
+      { title: "배포", text: "OS별 <b>설치 파일</b>(Windows .exe·.msi, macOS .dmg, Linux AppImage·deb)을 만들고, <b>코드 서명·macOS 공증</b>을 해야 '알 수 없는 개발자' 경고가 사라져요.",
+        do: [{ show: "os" }, { hl: "os" }] },
+      { title: "선택", text: "성숙도·Node 생태계는 <b>Electron</b>, 작은 크기·적은 메모리·보안은 <b>Tauri</b>, 완전히 같은 UI의 고성능 그래픽은 <b>Flutter 데스크톱</b>도 선택지예요.",
+        do: [{ note: { id: "n1", x: 690, y: 168, text: "Electron · Tauri · Flutter", color: "purple" } }] },
+    ],
+    explain: [
+      "<b>JS 데스크톱 앱</b>은 웹 기술로 UI를 만들고 런타임이 OS 기능을 제공하는 방식이에요. 장점: 웹 개발 인력·코드 재사용, 하나의 코드로 Windows·macOS·Linux, 웹 앱과 UI 공유. 데스크톱이 필요한 이유: 로컬 파일 대량 처리, 오프라인 우선, 백그라운드 상주·트레이, 전역 단축키, 시스템 알림, 하드웨어·다른 프로세스 연동(프린터·시리얼·로컬 DB·CLI 실행), 자동 업데이트, 브라우저 탭에 묻히지 않는 독립 창.",
+      "<b>선택지</b>: <b>Electron</b>(Chromium + Node.js 번들 — 가장 성숙, 사례 VS Code·Slack·Discord·Figma 데스크톱·Notion·Obsidian), <b>Tauri</b>(Rust 백엔드 + OS 기본 WebView — 작은 설치 파일·적은 메모리·보안 중심, 2.0부터 모바일도), Neutralinojs·Wails(Go 백엔드)·Electrobun(Bun) 같은 경량 대안, <b>Flutter 데스크톱</b>(Dart, 자체 렌더링), React Native for Windows·macOS(Microsoft), 그리고 단순한 경우엔 <b>PWA 설치</b>(파일 시스템 접근 API로 일부 가능)로 충분할 수도 있어요.",
+      "<b>공통 과제</b>: 보안(웹 콘텐츠가 OS 권한을 가지므로 XSS가 곧 원격 코드 실행 — 원격 콘텐츠 로드 최소화, IPC 노출 최소화, CSP), 코드 서명(Windows Authenticode·EV 인증서, macOS Developer ID + 공증·Hardened Runtime), 자동 업데이트(서명된 업데이트 서버·GitHub Releases), 설치 파일 생성(electron-builder·Electron Forge, Tauri bundler), OS별 차이(메뉴 위치, 단축키 Ctrl·Cmd, 파일 경로, 고해상도 화면), 크래시 리포팅·로그.",
+    ],
+    points: [
+      "데스크톱 앱 = <b>웹 UI + OS 기능</b>(파일·트레이·알림·업데이트)",
+      "필요할 때: <b>로컬 파일 · 오프라인 · 상주 · 다른 프로그램 연동</b>",
+      "<b>Electron</b>(성숙·Node) vs <b>Tauri</b>(작음·Rust·보안)",
+      "배포: <b>설치 파일 + 코드 서명 + macOS 공증</b>",
+      "웹 콘텐츠가 OS 권한 → <b>XSS = 원격 코드 실행</b> 주의",
+    ],
+    practice: [
+      { tag: "실무", text: "사무실 PC의 대량 PDF·엑셀 파일을 규칙에 따라 이름 바꾸고 폴더로 정리하는 사내 도구는 브라우저로는 폴더 단위 처리가 번거로워요. Tauri나 Electron으로 폴더 선택 → 미리보기 → 일괄 처리 화면을 만들면 비개발자 동료도 설치해서 바로 쓸 수 있어요." },
+      { tag: "React", text: "데스크톱 앱의 UI를 Vite + React로 만들면 같은 코드를 웹 버전으로도 배포할 수 있어요. 파일 접근 같은 OS 기능은 platform.ts 같은 어댑터 한 곳에 모아 '데스크톱이면 Tauri·Electron API, 웹이면 업로드 폼'으로 분기하면 두 환경을 함께 유지하기 쉬워요." },
+    ],
+    tables: [{
+      title: "데스크톱 앱 기술 선택",
+      head: ["기술", "UI", "백엔드", "설치 크기", "강점"],
+      rows: [
+        ["Electron", "웹 (Chromium 번들)", "Node.js", "큼 (~100MB+)", "성숙·생태계·일관성"],
+        ["Tauri", "웹 (OS WebView)", "Rust", "작음 (수 MB)", "가벼움·보안"],
+        ["Flutter 데스크톱", "자체 렌더링", "Dart", "중간", "동일 UI·그래픽 성능"],
+        ["Wails", "웹 (OS WebView)", "Go", "작음", "Go 팀에 적합"],
+        ["PWA 설치", "웹 (브라우저)", "없음", "없음", "가장 단순"],
+      ],
+    }],
+    terms: [
+      ["데스크톱 앱", "OS에 설치해 실행하는 응용 프로그램"],
+      ["런타임", "앱 실행에 필요한 기반 환경"],
+      ["코드 서명", "앱 출처·무결성을 인증서로 증명하는 것"],
+      ["공증 (Notarization)", "macOS 앱을 Apple이 검사·승인하는 절차"],
+      ["트레이", "작업 표시줄·메뉴 막대의 상주 아이콘 영역"],
+      ["IPC", "프로세스 간 통신"],
+    ],
+  },
+
+  /* ---------- 14-6 Electron ---------- */
+  {
+    id: "electron", file: "ch14/06-electron.html",
+    title: "Electron",
+    summary: "Chromium과 Node.js를 함께 담은 런타임. 메인 프로세스가 OS를, 렌더러가 화면을 맡고 IPC로 안전하게 대화한다",
+    analogy: {
+      icon: "🏢", title: "본사와 매장",
+      text: [
+        "<b>메인 프로세스</b>는 본사예요. 창 열기·파일·메뉴 같은 권한 있는 일을 해요. <b>렌더러</b>는 매장(창)이라 손님(UI)만 응대해요.",
+        "매장이 본사 금고를 직접 열면 위험하니 <b>정해진 서류 창구</b>(preload + IPC)로만 요청해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "main", kind: "box", label: "메인 (Node.js): 창·파일·업데이트", x: 20, y: 120, w: 300, h: 80, color: "purple" },
+        { id: "pre", kind: "box", label: "preload: contextBridge", x: 360, y: 120, w: 200, h: 80, color: "orange" },
+        { id: "ren", kind: "box", label: "렌더러 (Chromium) UI", x: 600, y: 120, w: 180, h: 80, color: "blue" },
+        { id: "sec", kind: "box", label: "기본 보안: contextIsolation ✓ · sandbox ✓ · nodeIntegration ✗", x: 20, y: 30, w: 760, h: 44, color: "red" },
+        { id: "build", kind: "box", label: "Electron Forge · electron-builder → 설치 파일 · 자동 업데이트", x: 20, y: 270, w: 760, h: 50, color: "green", hidden: true },
+      ],
+      links: [{ from: "main", to: "pre" }, { from: "pre", to: "ren" }],
+    },
+    steps: [
+      { title: "두 종류의 프로세스", text: "<b>메인 프로세스</b>(Node.js, 하나)가 앱 생명주기·창·OS 기능을 맡고, 창마다 <b>렌더러 프로세스</b>(Chromium)가 웹 UI를 그려요.",
+        do: [{ hl: "main ren" }] },
+      { title: "IPC로 대화", text: "렌더러가 '파일 열어 줘'라고 하면 <b>IPC</b>(ipcRenderer.invoke → ipcMain.handle)로 메인에 요청하고 결과를 받아요.",
+        do: [{ move: { path: "ren pre main", label: "invoke('open-file')", color: "orange" } }] },
+      { title: "preload와 contextBridge", text: "<b>preload 스크립트</b>가 <b>contextBridge</b>로 window.api.openFile() 같은 <b>필요한 함수만</b> 렌더러에 노출해요. Node 전체를 열어 주면 안 돼요.",
+        do: [{ hl: "pre" }, { move: { path: "main pre ren", label: "결과", color: "green" } }] },
+      { title: "보안 기본값", text: "<b>contextIsolation·sandbox 켜기, nodeIntegration 끄기</b>, 원격 웹사이트 로드 최소화, CSP. 렌더러의 XSS가 곧 PC 장악이 될 수 있어요.",
+        do: [{ hl: "sec" }] },
+      { title: "패키징과 업데이트", text: "<b>Electron Forge·electron-builder</b>로 OS별 설치 파일을 만들고 코드 서명, autoUpdater로 <b>자동 업데이트</b>를 붙여요.",
+        do: [{ show: "build" }, { hl: "build" }] },
+    ],
+    explain: [
+      "<b>Electron</b>(GitHub, 2013 — 원래 Atom 에디터용, 현재 OpenJS 재단)은 <b>Chromium</b>과 <b>Node.js</b>를 하나로 묶은 데스크톱 앱 런타임이에요. 모든 OS에서 같은 Chromium으로 렌더링해 결과가 일관되고, npm 생태계 전체와 Node API를 쓸 수 있어요. 사례: VS Code, Slack, Discord, Figma 데스크톱, Notion, Obsidian, 1Password(일부), Postman. 단점: 앱마다 Chromium을 포함해 <b>설치 크기(~100MB 이상)·메모리 사용량</b>이 커요.",
+      "<b>프로세스 모델</b>: <b>메인 프로세스</b>(app 생명주기, BrowserWindow 생성, Menu·Tray·Notification·dialog·globalShortcut·autoUpdater·protocol, Node.js 전체), <b>렌더러 프로세스</b>(창마다, 웹 페이지 — 기본적으로 Node 접근 불가), <b>preload 스크립트</b>(렌더러에서 먼저 실행, <b>contextBridge.exposeInMainWorld</b>로 안전한 API만 노출), utility process(무거운 작업). 통신: ipcRenderer.invoke ↔ ipcMain.handle(요청·응답), send·on(단방향), MessagePort.",
+      "<b>보안 체크리스트</b>(공식 문서): contextIsolation: true, <b>sandbox: true</b>, nodeIntegration: false(기본값), 원격 콘텐츠 로드 시 엄격한 CSP·권한 요청 핸들러, IPC 핸들러에서 발신자(event.senderFrame) 검증과 인자 검증, shell.openExternal에 사용자 입력 URL 금지, webview 태그 사용 자제, Electron 최신 버전 유지(Chromium 보안 패치), ASAR 무결성·퓨즈 설정. 도구: <b>Electron Forge</b>(공식 툴체인, Vite 템플릿), <b>electron-builder</b>(설치 파일·자동 업데이트), electron-vite, 코드 서명·macOS 공증, update.electronjs.org·GitHub Releases 업데이트.",
+    ],
+    points: [
+      "Electron = <b>Chromium + Node.js</b>, 모든 OS 일관된 렌더링",
+      "<b>메인</b>(OS 기능) · <b>렌더러</b>(UI) · <b>preload</b>(다리)",
+      "통신은 <b>IPC</b>(invoke ↔ handle) + <b>contextBridge</b>",
+      "보안: <b>contextIsolation·sandbox ✓, nodeIntegration ✗</b>",
+      "단점: <b>큰 설치 크기·메모리</b>, Forge·builder로 배포",
+    ],
+    practice: [
+      { tag: "React", text: "preload.ts에서 contextBridge.exposeInMainWorld('api', { pickFolder: () => ipcRenderer.invoke('pick-folder') })로 함수 하나만 노출하고, main.ts의 ipcMain.handle('pick-folder', () => dialog.showOpenDialog({ properties: ['openDirectory'] }))로 처리하세요. React에서는 window.api.pickFolder()만 호출해요. ipcRenderer 자체를 노출하는 건 금지예요." },
+      { tag: "실무", text: "사내 배포용 Electron 앱도 Windows 코드 서명이 없으면 SmartScreen 경고로 동료들이 설치를 꺼려요. 회사 명의 코드 서명 인증서를 준비하고, 업데이트는 사내 서버나 S3의 latest.yml(electron-builder)로 제공하면 자동 업데이트까지 사내에서 완결돼요." },
+    ],
+    tables: [{
+      title: "Electron 프로세스 역할",
+      head: ["구성", "실행 환경", "역할", "Node 접근"],
+      rows: [
+        ["메인 프로세스", "Node.js", "창·메뉴·트레이·파일·업데이트", "○"],
+        ["preload", "렌더러 (격리된 컨텍스트)", "안전한 API만 노출", "제한적"],
+        ["렌더러 프로세스", "Chromium", "웹 UI (React 등)", "✗ (기본)"],
+        ["utility process", "Node.js", "무거운 백그라운드 작업", "○"],
+      ],
+    }],
+    terms: [
+      ["Electron", "Chromium과 Node.js 기반 데스크톱 앱 런타임"],
+      ["메인 프로세스", "앱 생명주기와 OS 기능을 담당하는 프로세스"],
+      ["렌더러 프로세스", "창의 웹 UI를 그리는 프로세스"],
+      ["preload 스크립트", "렌더러에 안전한 API를 연결하는 스크립트"],
+      ["contextBridge", "격리된 컨텍스트 사이로 API를 노출하는 Electron API"],
+      ["contextIsolation", "웹 페이지와 preload 컨텍스트를 분리하는 보안 설정"],
+    ],
+  },
+
+  /* ---------- 14-7 Tauri ---------- */
+  {
+    id: "tauri", file: "ch14/07-tauri.html",
+    title: "Tauri",
+    summary: "OS 기본 WebView + Rust 백엔드로 작고 빠르고 안전한 데스크톱(그리고 모바일) 앱. 권한(capabilities)으로 열어 줄 기능만 허용",
+    analogy: {
+      icon: "🏕️", title: "현지 숙소를 쓰는 여행",
+      text: [
+        "Electron은 <b>캠핑카(브라우저)를 통째로 끌고</b> 다니는 여행이에요. 어디서든 같지만 무거워요.",
+        "Tauri는 <b>현지 숙소(OS WebView)</b>를 빌려 써서 짐이 가벼워요. 대신 숙소마다 시설(렌더링 엔진)이 조금씩 달라요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "fe", kind: "box", label: "프론트엔드: React · Vue · Svelte (Vite)", x: 20, y: 40, w: 330, h: 60, color: "blue" },
+        { id: "wv", kind: "box", label: "OS WebView (WebView2 등)", x: 20, y: 140, w: 330, h: 60, color: "gray" },
+        { id: "rs", kind: "box", label: "Rust 코어: #[tauri::command] 함수", x: 450, y: 90, w: 330, h: 60, color: "orange" },
+        { id: "cap", kind: "box", label: "capabilities: 허용한 권한만", x: 450, y: 190, w: 330, h: 60, color: "red" },
+        { id: "size", kind: "box", label: "설치 파일 수 MB · 낮은 메모리 · 2.0부터 iOS·Android", x: 120, y: 290, w: 560, h: 44, color: "green", hidden: true },
+      ],
+      links: [{ from: "fe", to: "wv" }, { from: "fe", to: "rs" }, { from: "rs", to: "cap", dashed: true }],
+    },
+    steps: [
+      { title: "OS의 WebView", text: "Tauri는 브라우저를 포함하지 않고 <b>OS에 이미 있는 WebView</b>(Windows WebView2, macOS WKWebView, Linux WebKitGTK)로 UI를 그려요. 그래서 설치 파일이 <b>수 MB</b>예요.",
+        do: [{ hl: "wv" }] },
+      { title: "Rust 백엔드", text: "OS 기능·무거운 처리는 <b>Rust</b>로 작성해요. #[tauri::command] 함수를 프론트에서 <b>invoke('함수명', 인자)</b>로 호출해요.",
+        do: [{ move: { path: "fe rs", label: "invoke", color: "orange" } }] },
+      { title: "권한 시스템", text: "Tauri 2는 <b>capabilities</b> 파일로 '어떤 창이 어떤 기능(파일 읽기·특정 폴더·셸)을 쓸 수 있는지' 명시적으로 허용해요. 기본은 <b>모두 거부</b>예요.",
+        do: [{ hl: "cap" }, { move: { path: "rs cap", label: "허용 확인", color: "red" } }] },
+      { title: "플러그인", text: "파일 시스템·대화상자·알림·자동 업데이트·저장소·셸 등은 <b>공식 플러그인</b>으로 추가하고, JS와 Rust 양쪽 API를 제공해요.",
+        do: [{ hl: "fe rs" }] },
+      { title: "작고 가볍고 모바일까지", text: "<b>작은 크기·적은 메모리·보안 중심</b> 설계, 2.0부터 <b>iOS·Android</b>도 지원해요. 단점은 OS별 WebView 차이(특히 Linux)와 Rust 학습이에요.",
+        do: [{ show: "size" }, { hl: "size" }] },
+    ],
+    explain: [
+      "<b>Tauri</b>는 웹 프론트엔드 + <b>Rust</b> 코어로 데스크톱·모바일 앱을 만드는 프레임워크예요(2.0 정식, 2024). 핵심 차이는 브라우저 엔진을 번들하지 않고 <b>OS 시스템 WebView</b>를 쓰는 것: Windows <b>WebView2</b>(Edge Chromium 기반), macOS·iOS <b>WKWebView</b>(Safari WebKit), Linux <b>WebKitGTK</b>, Android System WebView. 결과: 설치 파일 수 MB, 낮은 메모리 사용, 빠른 시작. 대신 플랫폼마다 렌더링 엔진이 달라 CSS·웹 API 호환성 테스트가 필요해요.",
+      "<b>구조</b>: 프론트엔드(어떤 프레임워크든 — create-tauri-app이 Vite 템플릿 제공), <b>Rust 코어</b>(src-tauri/: main.rs·lib.rs, tauri.conf.json), <b>커맨드</b>(#[tauri::command] fn → 프론트에서 invoke, 직렬화는 serde, async 지원), 이벤트(emit·listen 양방향), 채널(스트리밍), 상태 관리(manage). <b>보안 모델</b>: capabilities(창별 권한 묶음) + permissions(플러그인 기능 단위 허용, 경로 범위 scope) — 기본 거부, CSP 자동 주입, 격리 패턴(isolation). 공식 플러그인: fs, dialog, notification, updater(서명된 업데이트), store, sql, http, shell, clipboard, global-shortcut, deep-link, os, process, window-state.",
+      "<b>Electron과 비교·선택</b>: Tauri — 작은 크기·메모리, 보안 기본값이 엄격, Rust 성능(대량 파일 처리·암호화·이미지 처리에 유리), 모바일 지원, 단점은 Rust 학습·플랫폼 WebView 차이·생태계 규모. Electron — 모든 OS 동일 Chromium, Node·npm 생태계 전체, 성숙한 사례·도구, 단점은 크기·메모리. Rust를 거의 쓰지 않고 JS 플러그인 API만으로도 많은 앱을 만들 수 있어요. 빌드: tauri build로 Windows(.msi·NSIS), macOS(.app·.dmg, 서명·공증), Linux(AppImage·deb·rpm), 자동 업데이트는 서명 키 필수.",
+    ],
+    points: [
+      "Tauri = <b>OS WebView + Rust 코어</b> → 설치 파일 <b>수 MB</b>",
+      "프론트에서 <b>invoke</b> → Rust <b>#[tauri::command]</b>",
+      "<b>capabilities·permissions</b>: 기본 거부, 필요한 것만 허용",
+      "공식 <b>플러그인</b>: fs · dialog · updater · notification",
+      "2.0부터 <b>iOS·Android</b>, 단점: <b>WebView 차이 · Rust 학습</b>",
+    ],
+    practice: [
+      { tag: "React", text: "Vite + React로 만든 화면에서 import { open } from '@tauri-apps/plugin-dialog'; import { readDir } from '@tauri-apps/plugin-fs'; 로 폴더를 고르고 파일 목록을 읽을 수 있어요. capabilities에 fs:allow-read-dir와 허용 경로 scope를 지정하지 않으면 권한 오류가 나는데, 이게 Tauri의 의도된 안전장치예요." },
+      { tag: "실무", text: "대량 파일 이름 변경·PDF 메타데이터 읽기·해시 계산처럼 CPU를 쓰는 처리는 Rust 커맨드로 작성하면 JS보다 훨씬 빠르고 UI가 멈추지 않아요. Windows 사내 PC는 WebView2가 기본 설치돼 있지만, 오래된 Windows 10 환경은 설치 파일에 WebView2 부트스트래퍼 포함 옵션을 켜 두세요." },
+    ],
+    tables: [{
+      title: "Electron vs Tauri",
+      head: ["", "Electron", "Tauri"],
+      rows: [
+        ["렌더링", "번들된 Chromium (모든 OS 동일)", "OS WebView (OS마다 다름)"],
+        ["백엔드", "Node.js", "Rust"],
+        ["설치 크기", "큼 (~100MB+)", "작음 (수 MB)"],
+        ["메모리", "많음", "적음"],
+        ["보안 기본값", "설정으로 강화", "기본 거부 권한 모델"],
+        ["모바일", "✗", "○ (2.0+)"],
+        ["생태계", "매우 큼 (npm 전체)", "성장 중 (플러그인)"],
+      ],
+    }],
+    terms: [
+      ["Tauri", "OS WebView와 Rust로 만드는 앱 프레임워크"],
+      ["WebView2", "Windows의 Edge(Chromium) 기반 WebView"],
+      ["커맨드", "프론트에서 invoke로 호출하는 Rust 함수"],
+      ["capabilities", "창별로 허용할 권한을 묶은 Tauri 설정"],
+      ["permissions", "플러그인 기능 단위의 허용 규칙"],
+      ["serde", "Rust 직렬화 라이브러리"],
+    ],
+  },
+];

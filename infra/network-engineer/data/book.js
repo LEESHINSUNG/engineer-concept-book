@@ -1,0 +1,21 @@
+window.BOOK = {
+  key: "network", category: "인프라 엔지니어", engineer: "네트워크 엔지니어", icon: "🌐",
+  intro: "roadmap.sh 네트워크 엔지니어 로드맵의 모든 토픽(194개)을 15개 챕터로 나눠, 풀스택 개발자가 '써보긴 했는데 원리는 애매한' 부분부터 채워 나갑니다.",
+  chapters: [
+    { id: "ch1", no: 1, title: "네트워크 기초", desc: "네트워크·인터넷이 뭔지, 데이터는 어떤 단위로 오가고 얼마나 빠른지" },
+    { id: "ch2", no: 2, title: "계층 모델", desc: "OSI 7계층, TCP/IP 모델, 캡슐화" },
+    { id: "ch3", no: 3, title: "네트워크 장비", desc: "허브·스위치·라우터·모뎀·AP·방화벽·로드밸런서·프록시·게이트웨이" },
+    { id: "ch4", no: 4, title: "주소 체계", desc: "IP·MAC·ARP, IPv4/IPv6, 서브넷·CIDR·VLSM, NAT" },
+    { id: "ch5", no: 5, title: "핵심 프로토콜", desc: "TCP·UDP·ICMP·DNS·DHCP·HTTP(S)·TLS·SSH·메일·NTP·SNMP" },
+    { id: "ch6", no: 6, title: "스위칭", desc: "VLAN, STP, MAC 주소 테이블, 링크 애그리게이션" },
+    { id: "ch7", no: 7, title: "라우팅", desc: "정적·동적 라우팅, RIP·OSPF·EIGRP·BGP, MPLS·VXLAN·SD-WAN" },
+    { id: "ch8", no: 8, title: "고가용성·트래픽 관리", desc: "HSRP·VRRP·GLBP, 페일오버, 로드밸런싱, QoS" },
+    { id: "ch9", no: 9, title: "네트워크 설계", desc: "설계 원칙, 2계층·3계층 구조, Spine-Leaf" },
+    { id: "ch10", no: 10, title: "네트워크 보안", desc: "공격 유형, 방화벽 종류, ACL·IDS/IPS, 제로 트러스트, VPN" },
+    { id: "ch11", no: 11, title: "무선 네트워크", desc: "Wi-Fi 표준·보안·설계, 블루투스·NFC·LoRaWAN·모바일·위성" },
+    { id: "ch12", no: 12, title: "클라우드 네트워킹", desc: "가상 네트워크, 보안 그룹, 클라우드 라우팅·VPN, AWS·Azure·GCP" },
+    { id: "ch13", no: 13, title: "네트워크 자동화", desc: "리눅스·셸·파이썬, Netmiko·NAPALM·Ansible·Terraform, NETCONF·YANG" },
+    { id: "ch14", no: 14, title: "트러블슈팅·모니터링", desc: "진단 명령어, Wireshark·Nmap, NetFlow, 관측성 도구" },
+    { id: "ch15", no: 15, title: "실습 환경·자격증", desc: "Packet Tracer·GNS3·EVE-NG, CCNA·CCNP·Network+·Security+" },
+  ],
+};

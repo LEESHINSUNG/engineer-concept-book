@@ -1,0 +1,436 @@
+/* 챕터 3. 문자열·파일·예외 */
+window.BOOK.chapters.find((c) => c.id === "ch3").concepts = [
+  /* ---------- 3-1 문자열 ---------- */
+  {
+    id: "strings", file: "ch3/01-strings.html",
+    title: "문자열 다루기",
+    summary: "str은 유니코드 문자의 불변 시퀀스다. 인덱싱·슬라이싱, split·join·strip·replace 같은 메서드, f-string 포매팅을 주로 쓴다. 파일·네트워크와 주고받을 땐 bytes로 인코딩·디코딩하며 UTF-8을 명시한다",
+    analogy: {
+      icon: "📿", title: "글자 구슬 목걸이",
+      text: [
+        "문자열은 <b>글자 구슬이 꿰인 목걸이</b>예요. 몇 번째 구슬인지(인덱스)로 하나를 고르거나, 구간(슬라이스)을 잘라 볼 수 있어요.",
+        "다만 이 목걸이는 <b>접착제로 고정</b>돼 있어서(불변) 구슬 하나만 바꿀 순 없고, 바꾸려면 <b>새 목걸이</b>를 만들어야 해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "s", kind: "box", label: "s = \"Hello, 파이썬\"", x: 20, y: 30, w: 260, h: 50, color: "blue" },
+        { id: "idx", kind: "box", label: "s[0] 'H' · s[-1] '썬' · s[7:] '파이썬'", x: 330, y: 30, w: 440, h: 50, color: "green" },
+        { id: "imm", kind: "box", label: "불변: s[0] = 'h' → TypeError", x: 20, y: 105, w: 360, h: 44, color: "red", hidden: true },
+        { id: "meth", kind: "box", label: "split · join · strip · replace · startswith", x: 400, y: 105, w: 370, h: 44, color: "orange", hidden: true },
+        { id: "fmt", kind: "box", label: "f\"{name}님 {total:,}원 {rate:.1%}\"", x: 20, y: 170, w: 750, h: 44, color: "purple", hidden: true },
+        { id: "str", kind: "box", label: "str (유니코드 문자)", x: 20, y: 250, w: 230, h: 50, color: "blue", hidden: true },
+        { id: "bytes", kind: "box", label: "bytes (0~255 바이트)", x: 540, y: 250, w: 230, h: 50, color: "orange", hidden: true },
+      ],
+      links: [{ from: "s", to: "idx" }, { id: "lb", from: "str", to: "bytes", hidden: true }],
+    },
+    steps: [
+      { title: "시퀀스", text: "문자열은 <b>문자의 시퀀스</b>라 인덱스(s[0], 음수는 뒤에서), <b>슬라이스</b>(s[시작:끝:간격]), len(), in, for 순회가 돼요.",
+        do: [{ hl: "s idx" }] },
+      { title: "불변", text: "문자열은 <b>불변</b>이라 한 글자만 바꿀 수 없어요. 모든 메서드는 <b>새 문자열</b>을 돌려줘요.",
+        do: [{ show: "imm" }, { hl: "imm" }] },
+      { title: "주요 메서드", text: "<b>split·join</b>(쪼개고 합치기), <b>strip</b>(공백 제거), <b>replace</b>, <b>lower·upper</b>, <b>startswith·endswith</b>, <b>find</b>.",
+        do: [{ show: "meth" }, { hl: "meth" }] },
+      { title: "f-string", text: "<b>f-string</b>으로 값을 넣고 형식을 지정해요 — 천 단위 쉼표, 소수점, 퍼센트, 정렬, 날짜, 디버그용 {x=}.",
+        do: [{ show: "fmt" }, { hl: "fmt" }] },
+      { title: "str과 bytes", text: "파일·네트워크는 <b>bytes</b>를 주고받아요. <b>encode('utf-8')</b>로 바이트로, <b>decode('utf-8')</b>로 문자열로 바꿔요.",
+        do: [{ show: "str bytes lb" }, { move: { path: "str bytes", label: "encode", color: "orange" } }, { move: { path: "bytes str", label: "decode", color: "blue", delay: 900 } }] },
+    ],
+    explain: [
+      "<b>시퀀스로서의 문자열</b>: str은 <b>유니코드 코드 포인트의 불변 시퀀스</b>예요. 리터럴은 '…', \"…\", 여러 줄 \"\"\"…\"\"\", 원시 문자열 <b>r'C:\\new'</b>(백슬래시를 이스케이프로 해석 안 함 — 정규식·윈도 경로에 필수)가 있어요. <b>인덱싱</b> s[0], s[-1](뒤에서 첫째), <b>슬라이싱</b> s[start:stop:step](stop 미포함, 범위를 넘어도 오류 없음, s[::-1]은 뒤집기), len(s), 'py' in s, for ch in s 가 모두 돼요. 한글 한 글자도 길이 1이에요(코드 포인트 단위 — 다만 이모지 조합·결합 문자는 여러 코드 포인트일 수 있음). <b>불변</b>이라 s[0] = 'h'는 TypeError — 모든 변경 메서드는 새 문자열을 반환하므로 s = s.upper()처럼 다시 대입해요. 루프에서 s += piece로 많이 이어 붙이면 비효율적이니 리스트에 모아 <b>''.join(parts)</b>를 써요.",
+      "<b>자주 쓰는 메서드</b>: 나누기·합치기 — <b>split()</b>(공백 기준, 연속 공백도 하나로), split(',', maxsplit=1), splitlines(), partition('='), <b>', '.join(items)</b>(문자열 리스트만 — 숫자는 map(str, …)). 정리 — <b>strip()</b>·lstrip·rstrip(공백·개행 제거, strip('/')처럼 문자 지정), removeprefix·removesuffix(3.9+, 접두·접미사 정확히 제거). 검색 — find(없으면 -1), index(없으면 ValueError), count, <b>startswith·endswith</b>(튜플로 여러 개: endswith(('.jpg', '.png'))). 변환 — <b>replace(old, new)</b>, lower·upper·title·<b>casefold</b>(대소문자 무시 비교), zfill(5), center·ljust. 판별 — isdigit·isalpha·isspace. 패턴이 복잡하면 정규식(3-2), 경로는 pathlib(3-3)을 써요.",
+      "<b>포매팅과 인코딩</b>: <b>f-string</b> f\"{name}\"이 표준이에요 — 형식 지정자 {total:,}(1,000), {pi:.2f}, {ratio:.1%}, {n:05d}, {s:>10}(오른쪽 정렬), {dt:%Y-%m-%d}, 디버그 <b>{x=}</b>(x=42 출력), 표현식 {price * qty}. 옛 방식 '%s' % x, '{}'.format(x)도 읽을 줄은 알아야 해요(logging은 지연 포매팅을 위해 logger.info('%s', x) 권장). <b>str vs bytes</b>: 파일·소켓·HTTP 본문의 실체는 <b>bytes</b>(b'…', 0~255 정수 시퀀스)예요. 문자열 → 바이트는 <b>s.encode('utf-8')</b>, 바이트 → 문자열은 <b>b.decode('utf-8')</b>. 인코딩이 맞지 않으면 UnicodeDecodeError(일본 레거시 CSV의 cp932/Shift_JIS, 한국 레거시 cp949) — errors='replace'로 버티기보다 원본 인코딩을 알아내서 지정하는 게 정답이에요. 비교 전 정규화가 필요하면 unicodedata.normalize('NFC', s)(macOS 파일명의 한글 자모 분리 문제).",
+    ],
+    points: [
+      "<b>유니코드 불변 시퀀스</b>: 인덱스 · <b>슬라이스 s[a:b:c]</b> · in · len",
+      "변경은 <b>새 문자열</b>, 많이 이을 땐 <b>''.join(list)</b>",
+      "<b>split · join · strip · replace · startswith</b> · removeprefix · casefold",
+      "<b>f-string</b> 형식 {x:,} {x:.2f} {x:.1%} {x=}, 원시 문자열 r''",
+      "<b>encode / decode('utf-8')</b>, 레거시 cp932 · cp949, NFC 정규화",
+    ],
+    practice: [
+      { tag: "Django", text: "검색어를 받을 때 q = request.GET.get('q', '').strip()으로 공백을 정리하고, 대소문자 무시 검색은 파이썬에서 lower()로 비교하기보다 ORM의 icontains·iexact를 쓰세요. 쿼리 문자열을 f-string으로 SQL에 끼워 넣는 건 SQL 인젝션이라 절대 금지예요." },
+      { tag: "실무", text: "일본 거래처에서 받은 CSV가 UnicodeDecodeError를 내면 대부분 cp932(Shift_JIS)예요. open(path, encoding='cp932')로 읽고, 내보낼 때 엑셀 호환이 필요하면 encoding='utf-8-sig'(BOM 포함)로 저장하세요." },
+    ],
+    tables: [{
+      title: "자주 쓰는 문자열 연산",
+      head: ["코드", "결과"],
+      rows: [
+        ["'a,b,,c'.split(',')", "['a', 'b', '', 'c']"],
+        ["'-'.join(['2026', '11', '12'])", "'2026-11-12'"],
+        ["'  hi\\n'.strip()", "'hi'"],
+        ["'report.csv'.removesuffix('.csv')", "'report'"],
+        ["f'{1234567:,}'", "'1,234,567'"],
+        ["'한글'.encode('utf-8')", "b'\\xed\\x95\\x9c…' (6바이트)"],
+      ],
+    }],
+    terms: [
+      ["슬라이싱", "s[시작:끝:간격]으로 부분을 잘라 내는 것"],
+      ["f-string", "f\"…{표현식:형식}…\" 문자열 포매팅"],
+      ["원시 문자열", "r'…' — 백슬래시를 그대로 두는 문자열"],
+      ["인코딩", "문자열을 바이트로 바꾸는 규칙 (UTF-8 등)"],
+      ["bytes", "0~255 바이트의 불변 시퀀스"],
+    ],
+  },
+
+  /* ---------- 3-2 정규 표현식 ---------- */
+  {
+    id: "regex", file: "ch3/02-regex.html",
+    title: "정규 표현식",
+    summary: "정규 표현식은 문자열 패턴을 기술하는 작은 언어다. re 모듈의 search·match·fullmatch·findall·sub·split과 그룹으로 검증·추출·치환을 한다. 패턴은 원시 문자열 r''로 쓰고, 반복 사용은 compile, 단순 작업은 문자열 메서드가 낫다",
+    analogy: {
+      icon: "🔍", title: "몽타주로 사람 찾기",
+      text: [
+        "특정 사람 이름을 모를 때 '<b>안경 쓰고, 키 170대, 빨간 모자</b>' 같은 <b>몽타주</b>로 찾잖아요.",
+        "정규식도 정확한 글자 대신 '<b>숫자 3개 - 숫자 4개</b>' 같은 <b>모양(패턴)</b>으로 문자열을 찾고, 찾은 부분을 꺼내거나 바꿔요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "pat", kind: "box", label: "r\"(\\d{3})-(\\d{4})-(\\d{4})\"", x: 20, y: 30, w: 330, h: 50, color: "orange" },
+        { id: "txt", kind: "box", label: "\"연락처: 010-1234-5678 입니다\"", x: 420, y: 30, w: 350, h: 50, color: "blue" },
+        { id: "m", kind: "box", label: "match 객체 · group(1) '010' · group(2) '1234'", x: 20, y: 120, w: 750, h: 44, color: "green", hidden: true },
+        { id: "syn", kind: "box", label: "\\d 숫자 · \\w 단어 · . 아무 문자 · + * ? {n} · ^ $", x: 20, y: 185, w: 750, h: 44, color: "purple", hidden: true },
+        { id: "fn", kind: "box", label: "search · fullmatch · findall · sub · split", x: 20, y: 250, w: 420, h: 44, color: "blue", hidden: true },
+        { id: "cmp", kind: "box", label: "re.compile · 플래그 re.I", x: 460, y: 250, w: 310, h: 44, color: "red", hidden: true },
+      ],
+      links: [{ from: "pat", to: "txt" }],
+    },
+    steps: [
+      { title: "패턴", text: "정규식은 <b>문자열의 모양</b>을 기술해요. \\d{3}은 '숫자 3개', 괄호 ( )는 꺼낼 <b>그룹</b>이에요. 패턴은 <b>r\"…\"</b>로 써요.",
+        do: [{ hl: "pat" }] },
+      { title: "찾기", text: "<b>re.search(패턴, 문자열)</b>은 처음 맞는 곳을 찾아 <b>match 객체</b>를 돌려주고, 없으면 None이에요.",
+        do: [{ show: "m" }, { move: { path: "pat txt", label: "search", color: "green" } }, { hl: "m" }] },
+      { title: "문법", text: "<b>\\d \\w \\s</b> 문자 종류, <b>.</b> 아무 문자, <b>+ * ? {n,m}</b> 반복, <b>^ $</b> 시작·끝, <b>[가-힣]</b> 문자 집합, <b>|</b> 또는.",
+        do: [{ show: "syn" }, { hl: "syn" }] },
+      { title: "함수들", text: "<b>fullmatch</b> 전체 검증, <b>findall</b> 모두 추출, <b>sub</b> 치환, <b>split</b> 패턴으로 쪼개기.",
+        do: [{ show: "fn" }, { hl: "fn" }] },
+      { title: "컴파일과 주의", text: "반복해서 쓰면 <b>re.compile</b>, 대소문자 무시는 <b>re.I</b>. 단순한 일은 문자열 메서드가 더 빠르고 읽기 쉬워요.",
+        do: [{ show: "cmp" }, { hl: "cmp" }] },
+    ],
+    explain: [
+      "<b>패턴 문법</b>: 문자 클래스 — <b>\\d</b>(숫자), <b>\\w</b>(단어 문자: 문자·숫자·_ — 파이썬 3에선 한글 포함), <b>\\s</b>(공백), 대문자 \\D \\W \\S는 반대, <b>.</b>(개행 외 아무 문자), <b>[abc]</b>·[a-z]·[가-힣]·[^0-9](부정). 반복 — <b>*</b>(0개 이상), <b>+</b>(1개 이상), <b>?</b>(0 또는 1), <b>{n}</b>·{n,m}; 기본은 <b>탐욕적</b>(최대한 길게)이라 <.*>는 태그 여러 개를 통째로 먹고, <b>*? +?</b>는 최소한으로 맞춰요. 위치 — <b>^</b>(시작), <b>$</b>(끝), \\b(단어 경계). 그룹 — <b>( )</b>(캡처), <b>(?P&lt;name&gt;…)</b>(이름 있는 그룹), (?:…)(캡처 없는 묶음), <b>|</b>(또는). 특수 문자 자체를 찾을 땐 \\. \\( 처럼 이스케이프하거나 re.escape(user_input)을 써요. 백슬래시가 많으니 패턴은 항상 <b>원시 문자열 r'…'</b>로 써요.",
+      "<b>re 모듈 함수</b>: <b>re.search(p, s)</b> — 어디서든 처음 일치 → Match 또는 None, <b>re.match</b> — 문자열 <b>시작</b>에서만, <b>re.fullmatch</b> — 문자열 <b>전체</b>가 일치해야(입력 검증에 적합 — search로 검증하면 'abc123xyz'도 통과하는 실수), <b>re.findall</b> — 모든 일치를 리스트로(그룹이 있으면 그룹 튜플), <b>re.finditer</b> — Match 이터레이터(위치 정보 필요·대용량), <b>re.sub(p, repl, s)</b> — 치환(repl에 \\1·\\g&lt;name&gt; 역참조, 함수도 가능), <b>re.split</b> — 패턴으로 분할. Match 객체: <b>m.group(0)</b>(전체), m.group(1)·m.group('name'), m.groups(), m.groupdict(), m.start()·end()·span(). 바다코끼리 연산자와 궁합이 좋아요: if (m := re.search(p, s)): print(m['year']).",
+      "<b>실무 사용법</b>: 같은 패턴을 반복해서 쓰면 모듈 수준에서 <b>PHONE_RE = re.compile(r'…')</b>로 컴파일해 두고 PHONE_RE.search(s)를 써요(re도 내부 캐시가 있지만 이름 있는 상수가 읽기 쉬움). 플래그: <b>re.I</b>(대소문자 무시), re.M(^ $가 줄마다), re.S(.이 개행 포함), <b>re.X</b>(공백·주석을 넣어 긴 패턴을 여러 줄로). 주의: (1) 단순 작업 — 접두사 확인, 고정 문자열 치환, 쉼표 분리 — 은 <b>문자열 메서드</b>가 더 빠르고 명확해요. (2) 이메일·URL·HTML을 정규식으로 완벽히 검증·파싱하려 하지 마세요 — email-validator, urllib.parse, BeautifulSoup·lxml 같은 전용 도구를 써요. (3) (a+)+ 같은 중첩 반복은 특정 입력에서 시간이 폭발하는 <b>ReDoS</b>를 일으켜요 — 사용자 입력에 쓰는 패턴은 단순하게, 입력 길이를 제한해요. (4) regex101.com 같은 도구로 테스트하고, 테스트 코드에 맞는 예·틀린 예를 남겨요.",
+    ],
+    points: [
+      "<b>\\d \\w \\s . [ ]</b> · 반복 <b>* + ? {n}</b> · <b>^ $</b> · 그룹 <b>( ) (?P&lt;n&gt;)</b>",
+      "패턴은 <b>r'…'</b>, 기본 <b>탐욕적</b> (최소는 *?)",
+      "<b>search</b>(어디서든) · <b>match</b>(시작) · <b>fullmatch</b>(전체, 검증용)",
+      "<b>findall · finditer · sub · split</b>, Match.group()",
+      "반복은 <b>compile</b>, 단순 작업은 문자열 메서드, <b>ReDoS</b> 주의",
+    ],
+    practice: [
+      { tag: "Django", text: "Django URL의 re_path(r'^articles/(?P<year>[0-9]{4})/$', …)와 RegexValidator(r'^\\d{3}-\\d{4}$')가 정규식을 써요. 단순 정수·슬러그 경로는 path('articles/<int:year>/', …) 변환기가 더 읽기 쉬워요." },
+      { tag: "실무", text: "로그 파일에서 에러 요청을 뽑을 때 LOG_RE = re.compile(r'(?P<ip>\\S+) .* \"(?P<method>\\w+) (?P<path>\\S+)[^\"]*\" (?P<status>5\\d\\d)')로 finditer하면 groupdict()로 딕셔너리를 바로 얻어 집계할 수 있어요." },
+    ],
+    tables: [{
+      title: "re 함수 선택",
+      head: ["함수", "용도", "반환"],
+      rows: [
+        ["re.search", "어디서든 처음 일치", "Match | None"],
+        ["re.fullmatch", "전체 형식 검증", "Match | None"],
+        ["re.findall", "모든 일치 추출", "list"],
+        ["re.finditer", "위치 포함 · 대용량", "Match 이터레이터"],
+        ["re.sub", "치환 (\\1 역참조)", "str"],
+        ["re.split", "패턴으로 분할", "list"],
+      ],
+    }],
+    terms: [
+      ["정규 표현식", "문자열 패턴을 기술하는 작은 언어"],
+      ["캡처 그룹", "괄호로 묶어 일치한 부분을 꺼내는 단위"],
+      ["탐욕적 매칭", "가능한 한 길게 일치시키는 기본 동작"],
+      ["Match 객체", "일치 결과와 그룹·위치 정보를 담은 객체"],
+      ["ReDoS", "복잡한 정규식에 악의적 입력을 넣어 처리 시간을 폭발시키는 공격"],
+    ],
+  },
+
+  /* ---------- 3-3 파일 처리 ---------- */
+  {
+    id: "files", file: "ch3/03-files.html",
+    title: "파일 처리",
+    summary: "open()으로 파일을 열어 읽고 쓰며, with 문으로 자동으로 닫는다. 모드(r·w·a·x·b)와 encoding을 명시하고, 큰 파일은 한 줄씩 순회한다. 경로는 pathlib.Path로 다루고 CSV·JSON은 전용 모듈을 쓴다",
+    analogy: {
+      icon: "📒", title: "도서관 책 대출",
+      text: [
+        "파일은 도서관 책처럼 <b>빌리고(open) → 읽거나 쓰고 → 반납(close)</b>해야 해요. 반납을 잊으면 다른 사람이 못 쓰고 자원이 새요.",
+        "<b>with</b> 문은 '<b>다 읽으면 자동 반납</b>' 서비스예요. 중간에 무슨 일이 생겨도 책은 반드시 돌아가요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "code", kind: "box", label: "with open(p, \"r\", encoding=\"utf-8\") as f:", x: 20, y: 30, w: 450, h: 50, color: "blue" },
+        { id: "file", kind: "device", icon: "📄", label: "data.txt", x: 680, y: 55, size: 50 },
+        { id: "modes", kind: "box", label: "r 읽기 · w 덮어쓰기 · a 추가 · x 새로 · b 바이너리", x: 20, y: 110, w: 750, h: 44, color: "orange", hidden: true },
+        { id: "read", kind: "box", label: "for line in f: (한 줄씩)", x: 20, y: 175, w: 360, h: 44, color: "green", hidden: true },
+        { id: "close", kind: "box", label: "블록 끝 → 자동 close", x: 410, y: 175, w: 360, h: 44, color: "purple", hidden: true },
+        { id: "path", kind: "box", label: "pathlib.Path: / 연결 · glob · read_text · exists", x: 20, y: 240, w: 750, h: 40, color: "blue", hidden: true },
+        { id: "fmt", kind: "box", label: "csv · json · tempfile · shutil", x: 20, y: 290, w: 750, h: 30, color: "red", hidden: true },
+      ],
+      links: [{ from: "code", to: "file" }],
+    },
+    steps: [
+      { title: "열기", text: "<b>open(경로, 모드, encoding=…)</b>은 파일 객체를 돌려줘요. 텍스트 파일은 <b>encoding='utf-8'</b>을 꼭 명시해요.",
+        do: [{ move: { path: "code file", label: "open", color: "blue" } }] },
+      { title: "모드", text: "<b>r</b> 읽기, <b>w</b> 덮어쓰기(기존 내용 삭제!), <b>a</b> 끝에 추가, <b>x</b> 새 파일만, <b>b</b> 바이너리(이미지·PDF).",
+        do: [{ show: "modes" }, { hl: "modes" }] },
+      { title: "읽기 · 쓰기", text: "큰 파일은 <b>for line in f</b>로 한 줄씩 읽어 메모리를 아껴요. 쓰기는 f.write(문자열) — 개행은 직접 넣어요.",
+        do: [{ show: "read" }, { move: { path: "file code", label: "line", color: "green" } }] },
+      { title: "with로 닫기", text: "<b>with</b> 블록이 끝나면 예외가 나도 <b>자동으로 close</b>돼요. 버퍼가 디스크에 기록되고 핸들이 반납돼요.",
+        do: [{ show: "close" }, { hl: "close" }] },
+      { title: "pathlib과 형식", text: "경로는 <b>Path</b>로(Path('data') / 'a.csv'), CSV는 <b>csv</b>, JSON은 <b>json</b> 모듈을 써요.",
+        do: [{ show: "path fmt" }, { hl: "path fmt" }] },
+    ],
+    explain: [
+      "<b>open과 모드</b>: <b>open(file, mode='r', encoding=None, newline=None)</b>은 파일 객체를 반환해요. 모드: <b>'r'</b> 읽기(없으면 FileNotFoundError), <b>'w'</b> 쓰기 — <b>기존 내용을 지우고</b> 새로 씀, <b>'a'</b> 끝에 추가(로그), <b>'x'</b> 배타적 생성(이미 있으면 FileExistsError — 덮어쓰기 사고 방지), '+' 읽기·쓰기 겸용, <b>'b'</b> 바이너리(rb·wb — 이미지·PDF·zip, bytes를 주고받고 encoding 없음), 't' 텍스트(기본). <b>encoding</b>을 생략하면 OS 기본값(윈도는 cp1252·cp932 등일 수 있음)이 쓰여 환경마다 결과가 달라지므로 텍스트 파일은 <b>encoding='utf-8'</b>을 항상 명시해요(3.15부터 기본 UTF-8 모드 예정 — 공식 문서 확인). 개행은 텍스트 모드에서 자동 변환되며, CSV는 newline=''로 열어요.",
+      "<b>읽기·쓰기 방법</b>: 읽기 — <b>f.read()</b>(전체를 한 문자열로, 큰 파일엔 위험), f.readline()(한 줄), f.readlines()(줄 리스트 — 역시 전체 로드), <b>for line in f:</b>(한 줄씩 지연 로드 — 수 GB 로그도 일정 메모리, 줄 끝 \\n 포함이라 line.rstrip('\\n')), 바이너리는 f.read(65536)처럼 청크 단위. 쓰기 — <b>f.write(s)</b>(개행 자동 아님), f.writelines(lines), print(..., file=f). 파일 객체는 버퍼링되므로 <b>close()</b>해야 디스크에 확실히 기록되고 파일 핸들이 반납돼요. <b>with open(...) as f:</b>를 쓰면 블록을 벗어날 때(정상·예외 모두) 자동으로 닫혀요(3-6). 여러 파일: with open(a) as src, open(b, 'w') as dst:. 안전한 저장은 임시 파일에 쓴 뒤 os.replace(tmp, path)로 원자적으로 교체해 중간 실패 시 반쪽 파일을 남기지 않아요.",
+      "<b>pathlib과 형식별 모듈</b>: 경로 문자열을 + 로 잇지 말고 <b>pathlib.Path</b>를 써요 — Path('data') / 'reports' / 'a.csv'(OS별 구분자 자동), p.exists(), p.is_file(), p.mkdir(parents=True, exist_ok=True), <b>p.glob('*.csv')</b>·rglob(5-5), p.stem·suffix·name·parent, <b>p.read_text(encoding='utf-8')</b>·write_text(작은 파일 한 번에), p.open(), p.unlink(), p.stat().st_size, Path.home(), Path(__file__).resolve().parent(현재 파일 기준 경로). 형식별: <b>csv</b> — csv.reader·DictReader·DictWriter(따옴표·쉼표 안의 쉼표 처리 — split(',')로 파싱 금지), <b>json</b> — json.load(f)·json.dump(obj, f, ensure_ascii=False, indent=2), 대용량 표는 pandas, 설정은 tomllib(3.11+, 읽기 전용), 임시 파일은 <b>tempfile</b>, 복사·이동·압축은 <b>shutil</b>(copy2, move, rmtree, make_archive). 사용자 입력으로 경로를 만들면 ../ 경로 탈출을 검사해요(resolve 후 기준 디렉터리 안인지 확인).",
+    ],
+    points: [
+      "<b>open(path, mode, encoding='utf-8')</b> — encoding 항상 명시",
+      "모드 <b>r · w(덮어씀!) · a · x · b</b>, CSV는 newline=''",
+      "큰 파일은 <b>for line in f</b>, read()는 전체 로드",
+      "<b>with</b>로 자동 close, 안전 저장은 임시 파일 + <b>os.replace</b>",
+      "<b>pathlib.Path</b>(/ · glob · read_text), <b>csv · json · shutil · tempfile</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "업로드 파일(request.FILES['f'])은 f.read()로 통째로 읽지 말고 for chunk in f.chunks(): 로 처리하세요. 저장 경로에 사용자 파일명을 그대로 쓰면 ../ 경로 탈출 위험이 있으니 FileField와 storage가 정한 이름(get_valid_name)을 쓰세요." },
+      { tag: "AWS", text: "Lambda에서 쓸 수 있는 디스크는 /tmp뿐이고 호출 간 남아 있을 수도 있어요. 큰 S3 객체는 /tmp에 내려받기보다 s3.get_object()['Body'].iter_lines()로 스트리밍 처리하면 메모리·디스크 한도를 피할 수 있어요." },
+    ],
+    tables: [{
+      title: "open 모드",
+      head: ["모드", "의미", "없을 때 · 있을 때"],
+      rows: [
+        ["r", "읽기", "오류 · 읽기"],
+        ["w", "쓰기", "생성 · 내용 삭제 후 쓰기"],
+        ["a", "추가", "생성 · 끝에 추가"],
+        ["x", "배타적 생성", "생성 · 오류"],
+        ["rb · wb", "바이너리 읽기 · 쓰기", "bytes 사용"],
+      ],
+    }],
+    terms: [
+      ["파일 객체", "open()이 반환하는 읽기·쓰기 인터페이스"],
+      ["인코딩", "텍스트를 바이트로 저장하는 규칙"],
+      ["버퍼링", "쓰기를 모았다가 한 번에 디스크에 기록하는 것"],
+      ["pathlib", "경로를 객체로 다루는 표준 모듈"],
+      ["원자적 교체", "임시 파일을 완성 후 한 번에 바꿔치기하는 저장 방식"],
+    ],
+  },
+
+  /* ---------- 3-4 에러 처리 ---------- */
+  {
+    id: "error-handling", file: "ch3/04-error-handling.html",
+    title: "에러 처리 (try · except)",
+    summary: "try 블록에서 예외가 나면 맞는 except가 처리한다. else는 예외가 없을 때, finally는 항상 실행된다. 구체적인 예외만 잡고, 처리할 수 없으면 다시 던지며, 잡은 예외는 로그로 남긴다. 파이썬은 '먼저 해 보고 실패를 처리'(EAFP)하는 스타일을 선호한다",
+    analogy: {
+      icon: "🥅", title: "서커스 안전망",
+      text: [
+        "곡예사(try 블록)가 묘기를 하다 떨어지면 <b>안전망(except)</b>이 받아 줘요. 안전망이 없으면 <b>무대 전체(프로그램)가 멈춰요</b>.",
+        "단, 아무거나 다 받는 그물을 치면 <b>떨어진 줄도 모르고</b> 넘어가요. <b>어떤 실수를 받을지</b> 정확히 정하는 게 중요해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "try", kind: "box", label: "try: 위험한 작업", x: 20, y: 130, w: 180, h: 50, color: "blue" },
+        { id: "exc", kind: "box", label: "except ValueError as e:", x: 280, y: 40, w: 250, h: 44, color: "red" },
+        { id: "els", kind: "box", label: "else: 성공 후 처리", x: 280, y: 130, w: 250, h: 44, color: "green" },
+        { id: "fin", kind: "box", label: "finally: 항상 정리", x: 600, y: 130, w: 180, h: 50, color: "purple" },
+        { id: "bad", kind: "box", label: "except Exception: pass ✗ (에러 삼키기)", x: 280, y: 220, w: 500, h: 44, color: "red", hidden: true },
+        { id: "eafp", kind: "box", label: "EAFP: 해 보고 실패 처리", x: 20, y: 280, w: 380, h: 36, color: "orange", hidden: true },
+        { id: "log", kind: "box", label: "logger.exception() · raise", x: 410, y: 280, w: 370, h: 36, color: "blue", hidden: true },
+      ],
+      links: [{ from: "try", to: "exc" }, { from: "try", to: "els" }, { from: "exc", to: "fin" }, { from: "els", to: "fin" }],
+    },
+    steps: [
+      { title: "예외 발생", text: "try 안에서 예외가 나면 즉시 남은 줄을 건너뛰고 <b>타입이 맞는 except</b>로 가요. as e로 예외 객체를 받아요.",
+        do: [{ move: { path: "try exc fin", label: "ValueError", color: "red" } }] },
+      { title: "else", text: "예외가 <b>없으면 else</b>가 실행돼요. 성공 후 처리를 try 밖 else에 두면 엉뚱한 예외를 잡는 범위가 줄어요.",
+        do: [{ move: { path: "try els fin", label: "성공", color: "green" } }] },
+      { title: "finally", text: "<b>finally</b>는 성공·실패·return 상관없이 <b>항상</b> 실행돼요. 자원 정리용이지만 보통 with가 더 깔끔해요.",
+        do: [{ hl: "fin" }] },
+      { title: "구체적으로 잡기", text: "<b>except Exception: pass</b>는 버그를 숨겨요. 처리할 수 있는 <b>구체적 예외</b>만 잡고, 나머지는 위로 올려요.",
+        do: [{ show: "bad" }, { hl: "bad exc" }] },
+      { title: "EAFP와 로깅", text: "파이썬은 미리 검사(LBYL)보다 <b>해 보고 처리(EAFP)</b>를 선호해요. 잡은 예외는 <b>logger.exception</b>으로 트레이스백까지 남겨요.",
+        do: [{ show: "eafp log" }, { hl: "eafp log" }] },
+    ],
+    explain: [
+      "<b>try 구조</b>: try: 블록 실행 중 예외가 발생하면 나머지를 건너뛰고 위에서부터 <b>타입이 맞는(그 클래스 또는 하위 클래스) 첫 except</b>로 가요. except (KeyError, IndexError) as e:처럼 여러 타입을 튜플로, <b>as e</b>로 예외 객체(메시지 str(e), e.args)를 받아요. 하위 클래스를 먼저, 상위 클래스를 나중에 써야 해요(Exception을 먼저 쓰면 아래 except는 영원히 안 걸림). <b>else:</b>는 try가 예외 없이 끝났을 때만 실행 — 성공 후 작업을 try 안에 넣으면 그 작업의 예외까지 잡혀 버리므로 분리해요. <b>finally:</b>는 정상·예외·return·break 모두에서 <b>항상</b> 실행돼 정리에 써요(파일·락·연결 — 다만 with가 더 깔끔, 3-6). 예외를 아무도 잡지 않으면 호출 스택을 거슬러 올라가 최상위에서 <b>트레이스백</b>을 출력하고 프로그램이 종료돼요.",
+      "<b>좋은 에러 처리 원칙</b>: (1) <b>구체적인 예외만</b> 잡기 — bare except:나 except Exception: pass는 오타·버그·KeyboardInterrupt(bare except의 경우)까지 삼켜 문제를 숨겨요. (2) <b>처리할 수 있을 때만</b> 잡기 — 기본값으로 대체, 재시도, 사용자에게 의미 있는 메시지. 할 수 없으면 잡지 말고 위로 보내거나, 로그를 남긴 뒤 <b>raise</b>(인자 없이 — 원래 트레이스백 유지)로 다시 던져요. (3) try 블록은 <b>작게</b> — 예외가 날 수 있는 줄만 감싸요. (4) 잡은 예외는 <b>logger.exception('주문 처리 실패 order_id=%s', oid)</b>로 트레이스백과 맥락을 함께 남겨요(print 금지). (5) 경계에서 처리 — 웹 요청·배치 작업·메시지 소비자 같은 최상위에서 한 번에 잡아 로그·응답 변환하고, 깊은 곳에서는 구체적인 것만.",
+      "<b>EAFP vs LBYL</b>: 파이썬은 '<b>허락보다 용서를 구하는 게 쉽다</b>'(EAFP — Easier to Ask Forgiveness than Permission) 스타일을 선호해요 — try: value = d[key] except KeyError: value = default. 반대는 '뛰기 전에 살펴보기'(LBYL — if key in d: …). EAFP의 장점: 검사와 사용 사이에 상태가 바뀌는 <b>경쟁 조건</b>을 피하고(if os.path.exists(p): open(p) 사이에 파일이 지워질 수 있음 → 그냥 open하고 FileNotFoundError 처리), 정상 경로가 깔끔해요. 단 예외가 자주 나는 경로라면 비용이 있고, 딕셔너리라면 d.get(key, default)처럼 더 간단한 API가 있으면 그걸 써요. 흔한 처리 패턴: int 변환 실패 → 기본값, 외부 API 타임아웃 → 재시도(지수 백오프), 파일 없음 → 생성, 중복 키(IntegrityError) → 기존 것 조회. contextlib.suppress(FileNotFoundError)는 '무시가 의도'임을 명시하는 깔끔한 방법이에요.",
+    ],
+    points: [
+      "<b>try → except(타입 일치) → else(성공 시) → finally(항상)</b>",
+      "하위 예외를 먼저, <b>as e</b>로 객체 받기, 튜플로 여러 개",
+      "<b>except Exception: pass 금지</b>, 처리 못 하면 <b>raise</b>로 재전파",
+      "try는 작게, <b>logger.exception</b>으로 트레이스백 기록",
+      "<b>EAFP</b>(해 보고 처리) 선호, 경쟁 조건 회피, contextlib.suppress",
+    ],
+    practice: [
+      { tag: "Django", text: "Order.objects.get(pk=pk)를 try/except Order.DoesNotExist로 감싸 404를 내는 대신 get_object_or_404를 쓰고, 중복 생성은 IntegrityError를 잡거나 get_or_create로 처리하세요. 트랜잭션 안에서 DB 예외를 잡고 계속 쿼리하면 TransactionManagementError가 나니 atomic 블록을 나눠야 해요." },
+      { tag: "React", text: "DRF에서 검증 실패는 serializers.ValidationError를 raise하면 400과 필드별 에러 JSON이 자동으로 만들어져요. React 폼은 그 구조({field: [messages]})를 그대로 받아 필드 아래에 표시하면 돼요. except로 잡아서 직접 문자열 응답을 만들지 마세요." },
+    ],
+    tables: [{
+      title: "try 블록 구성",
+      head: ["절", "실행 시점", "용도"],
+      rows: [
+        ["try", "먼저 실행", "예외가 날 수 있는 최소 코드"],
+        ["except T as e", "T 예외 발생 시", "복구 · 변환 · 로그"],
+        ["else", "예외 없을 때", "성공 후 처리"],
+        ["finally", "항상", "정리 (보통 with로 대체)"],
+      ],
+    }],
+    terms: [
+      ["예외", "실행 중 정상 흐름을 중단시키는 오류 객체"],
+      ["트레이스백", "예외가 발생한 호출 경로를 보여 주는 출력"],
+      ["EAFP", "먼저 시도하고 실패를 처리하는 파이썬 스타일"],
+      ["LBYL", "실행 전에 조건을 먼저 검사하는 스타일"],
+      ["재전파", "잡은 예외를 raise로 다시 던지는 것"],
+    ],
+  },
+
+  /* ---------- 3-5 예외 ---------- */
+  {
+    id: "exceptions", file: "ch3/05-exceptions.html",
+    title: "예외 계층과 사용자 정의 예외",
+    summary: "모든 예외는 BaseException 계층의 클래스이며, 일반 오류는 Exception 아래에 있다. raise로 예외를 던지고, Exception을 상속해 도메인 예외를 만든다. raise … from으로 원인을 연결하고, 3.11의 ExceptionGroup·except*로 여러 예외를 함께 다룬다",
+    analogy: {
+      icon: "🚨", title: "병원 응급 분류표",
+      text: [
+        "병원은 환자를 '<b>외상 → 골절 → 손목 골절</b>'처럼 계층으로 분류해요. 그래야 정형외과가 '골절' 환자를 한꺼번에 맡을 수 있어요.",
+        "예외도 <b>계층(클래스 상속)</b>이라 except LookupError는 KeyError와 IndexError를 모두 받아요. 우리 서비스만의 분류(<b>사용자 정의 예외</b>)도 만들 수 있어요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "base", kind: "box", label: "BaseException", x: 300, y: 20, w: 200, h: 40, color: "purple" },
+        { id: "sys", kind: "box", label: "KeyboardInterrupt · SystemExit", x: 20, y: 90, w: 280, h: 40, color: "red" },
+        { id: "exc", kind: "box", label: "Exception", x: 450, y: 90, w: 200, h: 40, color: "blue" },
+        { id: "look", kind: "box", label: "LookupError → KeyError · IndexError", x: 270, y: 175, w: 320, h: 40, color: "orange" },
+        { id: "val", kind: "box", label: "ValueError · OSError …", x: 610, y: 175, w: 170, h: 40, color: "orange" },
+        { id: "mine", kind: "box", label: "AppError → PaymentFailed", x: 20, y: 165, w: 230, h: 40, color: "green", hidden: true },
+        { id: "raise", kind: "box", label: "raise PaymentFailed(\"카드 거절\") from e", x: 20, y: 250, w: 460, h: 40, color: "red", hidden: true },
+        { id: "grp", kind: "box", label: "ExceptionGroup · except*", x: 500, y: 250, w: 280, h: 40, color: "purple", hidden: true },
+      ],
+      links: [{ from: "base", to: "sys" }, { from: "base", to: "exc" }, { from: "exc", to: "look" }, { from: "exc", to: "val" }, { id: "lm", from: "exc", to: "mine", hidden: true }],
+    },
+    steps: [
+      { title: "예외도 클래스", text: "예외는 <b>클래스 계층</b>이에요. 꼭대기는 <b>BaseException</b>, 일반 오류는 모두 <b>Exception</b> 아래예요.",
+        do: [{ hl: "base exc" }] },
+      { title: "잡지 말아야 할 것", text: "<b>KeyboardInterrupt·SystemExit</b>는 Exception 밖에 있어서 except Exception에 걸리지 않아요. Ctrl+C로 멈출 수 있게요.",
+        do: [{ hl: "sys" }] },
+      { title: "계층으로 잡기", text: "except <b>LookupError</b>는 KeyError·IndexError를 모두 잡아요. 상위 클래스로 묶어 처리할 수 있어요.",
+        do: [{ hl: "look val" }] },
+      { title: "사용자 정의 예외", text: "<b>class AppError(Exception)</b>를 기반으로 도메인 예외를 만들어 <b>raise</b>해요. <b>from e</b>로 원래 원인을 연결해요.",
+        do: [{ show: "mine lm raise" }, { hl: "mine raise" }] },
+      { title: "예외 그룹", text: "동시 작업에서 여러 예외가 함께 나면 <b>ExceptionGroup</b>으로 묶고 <b>except*</b>로 타입별로 처리해요(3.11+).",
+        do: [{ show: "grp" }, { hl: "grp" }] },
+    ],
+    explain: [
+      "<b>예외 계층</b>: 예외는 클래스이고 상속 계층을 이뤄요. 꼭대기 <b>BaseException</b> 아래에 <b>SystemExit</b>(sys.exit), <b>KeyboardInterrupt</b>(Ctrl+C), GeneratorExit와 <b>Exception</b>이 있어요. 프로그램 오류는 모두 Exception 아래 — <b>ValueError</b>(타입은 맞는데 값이 부적절: int('abc')), <b>TypeError</b>(타입이 맞지 않음: '1' + 1), <b>LookupError</b>(→ <b>KeyError</b>, <b>IndexError</b>), <b>AttributeError</b>, <b>NameError</b>, <b>ArithmeticError</b>(→ ZeroDivisionError), <b>OSError</b>(→ FileNotFoundError, PermissionError, ConnectionError, TimeoutError), ImportError(→ ModuleNotFoundError), RuntimeError(→ RecursionError, NotImplementedError), StopIteration(4-7), AssertionError. except는 하위 클래스까지 잡으므로 except OSError는 파일·네트워크 오류를 모두 받아요. 사용자 코드는 BaseException이 아니라 <b>Exception</b>을 기준으로 잡아요.",
+      "<b>raise와 사용자 정의 예외</b>: <b>raise ValueError('수량은 1 이상이어야 합니다')</b>로 예외를 던져요. 의미 있는 메시지(무엇이, 어떤 값이 잘못됐는지)를 넣어요. 서비스 고유의 오류는 <b>Exception을 상속</b>해 만들어요 — class AppError(Exception): \"\"\"앱 공통 기반\"\"\" / class PaymentFailed(AppError): def __init__(self, order_id, reason): super().__init__(f'{order_id}: {reason}'); self.order_id = order_id. 앱 공통 기반 예외를 두면 호출자는 except AppError로 우리 쪽 오류만 한꺼번에 처리할 수 있고, 라이브러리를 만들 때도 같은 원칙이에요. 이름은 ~Error로 끝내는 게 관례. 아직 구현 안 됨은 <b>NotImplementedError</b>, 잘못된 인자는 ValueError·TypeError처럼 <b>내장 예외를 먼저 재사용</b>하고 도메인 의미가 있을 때 새로 만들어요.",
+      "<b>예외 연결과 그룹</b>: 저수준 예외를 잡아 고수준 예외로 바꿀 땐 <b>raise PaymentFailed(oid, '카드 거절') from e</b> — 원인이 __cause__에 저장되어 트레이스백에 'The above exception was the direct cause…'로 두 예외가 모두 보여요(디버깅 핵심). except 안에서 다른 예외가 나면 자동으로 __context__로 연결되고, 원인을 숨기려면 from None. 3.11+ <b>add_note('order_id=42')</b>로 예외에 맥락을 덧붙일 수 있어요. <b>ExceptionGroup</b>(3.11+)은 여러 예외를 한 번에 담아요 — asyncio.TaskGroup(9장)에서 여러 작업이 동시에 실패할 때 생기고, <b>except* ValueError:</b>로 그룹 안의 해당 타입만 골라 처리해요. 예외는 '예외적 상황'용 — 정상 흐름 제어(값을 찾았는지 여부 등)에 남용하지 말고, 함수가 어떤 예외를 던지는지 독스트링 Raises:에 적어요(1-6).",
+    ],
+    points: [
+      "<b>BaseException</b> > SystemExit · KeyboardInterrupt · <b>Exception</b>",
+      "Exception > <b>ValueError · TypeError · LookupError(Key/Index) · OSError</b> …",
+      "except는 <b>하위 클래스까지</b> 잡음, 사용자 코드는 Exception 기준",
+      "<b>raise</b> + 의미 있는 메시지, <b>class AppError(Exception)</b> 기반 계층",
+      "<b>raise … from e</b>(원인 연결) · add_note · <b>ExceptionGroup · except*</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "서비스 계층에서 class OutOfStock(AppError)를 raise하고, DRF의 커스텀 exception_handler에서 AppError를 잡아 {'code': 'out_of_stock', 'message': …} 형식의 409 응답으로 바꾸면 뷰마다 try/except를 쓰지 않아도 돼요." },
+      { tag: "AWS", text: "boto3 오류는 대부분 botocore.exceptions.ClientError 하나로 오고, 실제 원인은 e.response['Error']['Code']('NoSuchKey', 'AccessDenied' 등)에 있어요. 코드별로 분기한 뒤 처리 못 하는 건 raise로 다시 던지고, 도메인 예외로 감쌀 땐 from e로 원인을 남기세요." },
+    ],
+    tables: [{
+      title: "자주 만나는 내장 예외",
+      head: ["예외", "언제"],
+      rows: [
+        ["ValueError", "타입은 맞지만 값이 부적절 (int('abc'))"],
+        ["TypeError", "타입이 맞지 않음 ('1' + 1)"],
+        ["KeyError · IndexError", "없는 키 · 범위 밖 인덱스"],
+        ["AttributeError", "없는 속성 (None.x)"],
+        ["FileNotFoundError", "파일 없음 (OSError 하위)"],
+        ["ZeroDivisionError", "0으로 나눔"],
+      ],
+    }],
+    terms: [
+      ["BaseException", "모든 예외의 최상위 클래스"],
+      ["Exception", "일반 프로그램 오류의 기반 클래스"],
+      ["사용자 정의 예외", "Exception을 상속해 만든 도메인 예외"],
+      ["예외 연결", "raise … from으로 원인 예외를 기록하는 것"],
+      ["ExceptionGroup", "여러 예외를 묶어 전달하는 예외 (3.11+)"],
+    ],
+  },
+
+  /* ---------- 3-6 컨텍스트 매니저 ---------- */
+  {
+    id: "context-managers", file: "ch3/06-context-managers.html",
+    title: "컨텍스트 매니저 (with)",
+    summary: "with 문은 블록에 들어갈 때 __enter__, 나올 때 __exit__를 호출해 자원 획득·해제를 보장한다. 파일·락·DB 트랜잭션·임시 설정에 쓰이며, 클래스로 만들거나 contextlib.contextmanager 데코레이터로 제너레이터 하나로 만들 수 있다",
+    analogy: {
+      icon: "🚪", title: "자동문 회의실",
+      text: [
+        "회의실에 <b>들어가면 불이 켜지고(enter)</b>, <b>나가면 자동으로 꺼지고 문이 잠겨요(exit)</b>. 화재 경보로 급히 나가도 똑같이요.",
+        "with 문은 이런 '<b>들어갈 때 준비, 나올 때 정리</b>'를 보장해요. 정리를 깜빡하는 실수가 사라져요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "with", kind: "box", label: "with lock:", x: 20, y: 130, w: 150, h: 50, color: "blue" },
+        { id: "enter", kind: "box", label: "__enter__: 획득", x: 230, y: 40, w: 180, h: 44, color: "green" },
+        { id: "body", kind: "box", label: "블록 실행", x: 230, y: 133, w: 180, h: 44, color: "orange" },
+        { id: "exit", kind: "box", label: "__exit__: 해제", x: 230, y: 226, w: 180, h: 44, color: "purple" },
+        { id: "err", kind: "box", label: "예외가 나도 exit 실행", x: 470, y: 133, w: 300, h: 44, color: "red", hidden: true },
+        { id: "uses", kind: "box", label: "open · Lock · atomic() · Session", x: 470, y: 40, w: 300, h: 44, color: "blue", hidden: true },
+        { id: "cl", kind: "box", label: "@contextmanager + yield", x: 470, y: 226, w: 300, h: 44, color: "green", hidden: true },
+      ],
+      links: [{ from: "with", to: "enter" }, { from: "enter", to: "body" }, { from: "body", to: "exit" }, { id: "le", from: "body", to: "err", hidden: true }],
+    },
+    steps: [
+      { title: "들어갈 때", text: "with 문은 객체의 <b>__enter__</b>를 호출해 자원을 준비하고, 그 반환값을 <b>as 변수</b>에 담아요.",
+        do: [{ move: { path: "with enter body", label: "enter", color: "green" } }] },
+      { title: "나올 때", text: "블록이 끝나면 <b>__exit__</b>가 호출돼 파일 닫기·락 해제·커밋 같은 정리를 해요.",
+        do: [{ move: { path: "body exit", label: "exit", color: "purple" } }] },
+      { title: "예외에도 안전", text: "블록에서 <b>예외가 나도 __exit__는 반드시</b> 실행돼요. try/finally를 대신하는 이유예요.",
+        do: [{ show: "err le" }, { hl: "err exit" }] },
+      { title: "어디에 쓰나", text: "파일 <b>open</b>, 스레드 <b>Lock</b>, Django <b>transaction.atomic()</b>, DB 세션, 임시 디렉터리, 시간 측정 등이에요.",
+        do: [{ show: "uses" }, { hl: "uses" }] },
+      { title: "직접 만들기", text: "클래스에 __enter__/__exit__를 구현하거나, <b>@contextmanager</b>로 yield 앞은 준비·뒤는 정리로 간단히 만들어요.",
+        do: [{ show: "cl" }, { hl: "cl" }] },
+    ],
+    explain: [
+      "<b>with 문의 동작</b>: with EXPR as VAR: BLOCK은 대략 이렇게 동작해요 — (1) EXPR을 평가해 컨텍스트 매니저를 얻고, (2) <b>__enter__()</b>를 호출해 반환값을 VAR에 담고(파일의 경우 파일 자신), (3) BLOCK을 실행하고, (4) 정상이든 예외든 <b>__exit__(exc_type, exc_value, traceback)</b>를 호출해요. __exit__가 True를 반환하면 예외를 삼키고, False/None이면 예외가 계속 전파돼요(대부분 전파). 즉 try/finally로 쓰던 '<b>획득 → 사용 → 반드시 해제</b>' 패턴을 객체 안에 캡슐화한 거예요. 여러 개는 with A() as a, B() as b:, 괄호로 여러 줄도 가능(3.10+): with (open(x) as f, open(y, 'w') as g):.",
+      "<b>대표적인 컨텍스트 매니저</b>: 파일 <b>open()</b>(close), <b>threading.Lock</b>(acquire/release — 예외가 나도 락이 풀려 데드락 방지), Django <b>transaction.atomic()</b>(정상 종료면 커밋, 예외면 롤백), SQLAlchemy Session, requests.Session·httpx.Client(연결 풀 정리), <b>tempfile.TemporaryDirectory()</b>(끝나면 삭제), zipfile·tarfile, socket, decimal.localcontext()(임시 정밀도), unittest.mock.patch(테스트 중 임시 교체), contextlib의 <b>suppress</b>(특정 예외 무시), redirect_stdout, <b>chdir</b>(3.11+), nullcontext(조건부 with). 비동기 버전은 <b>async with</b>(__aenter__/__aexit__ — aiohttp 세션, DB 커넥션 풀, 9장).",
+      "<b>직접 만들기</b>: (1) <b>클래스</b> — class Timer: def __enter__(self): self.start = time.perf_counter(); return self / def __exit__(self, exc_type, exc, tb): self.elapsed = time.perf_counter() - self.start; return False. (2) <b>@contextlib.contextmanager</b> — 제너레이터 하나로: @contextmanager def timer(label): start = perf_counter() / try: yield / finally: log(label, perf_counter() - start). yield 앞이 __enter__, 뒤가 __exit__이고, yield한 값이 as 변수가 돼요. <b>try/finally로 yield를 감싸야</b> 블록에서 예외가 나도 정리가 실행돼요(빠뜨리기 쉬운 실수). 이 데코레이터로 만든 것은 데코레이터로도 쓸 수 있어요(ContextDecorator). 동적으로 여러 자원을 관리할 땐 <b>ExitStack</b>(개수를 모르는 파일들을 열고 한 번에 정리). 원칙: 획득과 해제가 짝을 이루는 모든 자원은 with로 다뤄요.",
+    ],
+    points: [
+      "with = <b>__enter__</b>(획득, as 값) → 블록 → <b>__exit__</b>(해제)",
+      "<b>예외가 나도 __exit__ 실행</b> → try/finally 대체",
+      "<b>open · Lock · transaction.atomic · TemporaryDirectory · mock.patch</b>",
+      "<b>@contextmanager</b>: yield 앞 준비 · 뒤 정리, <b>try/finally 필수</b>",
+      "contextlib: <b>suppress · ExitStack · nullcontext</b>, 비동기는 async with",
+    ],
+    practice: [
+      { tag: "Django", text: "with transaction.atomic(): 안에서 주문 생성·재고 차감·결제 기록을 하면 중간에 예외가 나는 순간 전부 롤백돼요. 단, 블록 안에서 외부 결제 API 호출·메일 발송을 하면 롤백되지 않으니 transaction.on_commit(lambda: send_mail(...))으로 커밋 후에 실행하세요." },
+      { tag: "실무", text: "테스트에서 외부 API를 막을 때 with mock.patch('app.services.requests.post') as post: 로 블록 안에서만 가짜로 바꾸면, 블록이 끝나면 원래 함수로 자동 복원돼 다른 테스트에 영향을 주지 않아요." },
+    ],
+    tables: [{
+      title: "컨텍스트 매니저 예",
+      head: ["with 대상", "enter", "exit"],
+      rows: [
+        ["open(path)", "파일 열기", "close"],
+        ["threading.Lock()", "acquire", "release"],
+        ["transaction.atomic()", "트랜잭션 시작", "커밋 · 예외 시 롤백"],
+        ["TemporaryDirectory()", "임시 폴더 생성", "삭제"],
+        ["mock.patch(...)", "가짜로 교체", "원래대로 복원"],
+      ],
+    }],
+    terms: [
+      ["컨텍스트 매니저", "__enter__/__exit__로 with 문의 준비·정리를 정의한 객체"],
+      ["__exit__", "블록이 끝날 때(예외 포함) 호출되는 정리 메서드"],
+      ["contextmanager", "제너레이터로 컨텍스트 매니저를 만드는 데코레이터"],
+      ["ExitStack", "여러 컨텍스트 매니저를 동적으로 관리하는 도구"],
+      ["async with", "비동기 컨텍스트 매니저를 쓰는 문법"],
+    ],
+  },
+];

@@ -1,0 +1,23 @@
+window.BOOK = {
+  key: "linux", category: "인프라 엔지니어", engineer: "Linux", icon: "🐧",
+  intro: "roadmap.sh Linux 로드맵의 모든 토픽(102개)을 17개 챕터로 나눠, 서버에서 매일 치는 명령어를 '왜 그렇게 동작하는지'부터 다시 쌓아 갑니다.",
+  chapters: [
+    { id: "ch1", no: 1, title: "내비게이션과 파일 편집", desc: "기본 명령어, 디렉터리 계층 구조, 명령어 도움말, Vim·Nano로 파일 편집" },
+    { id: "ch2", no: 2, title: "쉘 기초", desc: "쉘과 명령어 경로(PATH), 환경 변수, 리다이렉트, 슈퍼유저(sudo)" },
+    { id: "ch3", no: 3, title: "파일 다루기", desc: "파일 권한, 생성·복사·이동·이름 변경, 소프트·하드 링크, 압축과 아카이브" },
+    { id: "ch4", no: 4, title: "텍스트 처리 ①", desc: "stdin·stdout·stderr, 파이프와 tee, head·tail, cut·paste, sort·uniq" },
+    { id: "ch5", no: 5, title: "텍스트 처리 ②", desc: "grep, awk, tr, wc·nl, expand·unexpand, join·split" },
+    { id: "ch6", no: 6, title: "서버 점검", desc: "가동 시간과 부하, 인증 로그, 실행 중인 서비스, 메모리·디스크 여유" },
+    { id: "ch7", no: 7, title: "프로세스 관리", desc: "프로세스 조회, 포그라운드·백그라운드, 시그널과 kill, 우선순위, fork" },
+    { id: "ch8", no: 8, title: "사용자와 권한", desc: "사용자 생성·수정·삭제, 사용자와 그룹, 권한 관리" },
+    { id: "ch9", no: 9, title: "서비스 관리 (systemd)", desc: "서비스 상태 확인, 시작·중지, 서비스 로그, 새 서비스 만들기" },
+    { id: "ch10", no: 10, title: "패키지 관리", desc: "저장소, 패키지 검색·설치·삭제·업그레이드, 설치 목록, Snap" },
+    { id: "ch11", no: 11, title: "디스크와 파일 시스템", desc: "inode, 파일 시스템, 마운트, 디스크 추가, 스왑, LVM" },
+    { id: "ch12", no: 12, title: "리눅스 부팅", desc: "부팅 과정, 부트 로더(GRUB), 시스템 로그" },
+    { id: "ch13", no: 13, title: "네트워킹", desc: "TCP/IP, 서브넷, 이더넷·ARP, DHCP, IP 라우팅, DNS 조회" },
+    { id: "ch14", no: 14, title: "SSH·방화벽·파일 전송", desc: "Netfilter(iptables·nftables), SSH, scp·rsync 파일 전송" },
+    { id: "ch15", no: 15, title: "쉘 프로그래밍", desc: "리터럴, 변수, 조건문, 반복문, 디버깅" },
+    { id: "ch16", no: 16, title: "트러블슈팅", desc: "ICMP, ping, traceroute, netstat·ss, 패킷 분석" },
+    { id: "ch17", no: 17, title: "컨테이너", desc: "ulimit, cgroups, 컨테이너 런타임, Docker" },
+  ],
+};

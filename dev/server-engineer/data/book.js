@@ -1,0 +1,21 @@
+window.BOOK = {
+  key: "server", category: "개발 엔지니어", engineer: "서버(백엔드) 엔지니어", icon: "🗄️",
+  intro: "roadmap.sh 백엔드 로드맵의 모든 토픽을 15개 챕터로 나눠, Django로 이미 만들고 있는 것들의 '원리'와 '다른 선택지'를 채워 나갑니다.",
+  chapters: [
+    { id: "ch1", no: 1, title: "인터넷과 웹 기초", desc: "요청 하나가 브라우저에서 서버까지 가는 길: HTTP·도메인·DNS·호스팅·브라우저·HTML/CSS/JS" },
+    { id: "ch2", no: 2, title: "언어와 버전 관리", desc: "백엔드 언어 고르기, Git과 저장소 호스팅" },
+    { id: "ch3", no: 3, title: "관계형 데이터베이스", desc: "RDBMS 종류, ORM, ACID·트랜잭션, N+1, 정규화, 인덱스" },
+    { id: "ch4", no: 4, title: "데이터베이스 확장", desc: "마이그레이션, 복제, 샤딩, CAP, 장애 유형, 성능 분석" },
+    { id: "ch5", no: 5, title: "NoSQL과 검색 엔진", desc: "문서·키-값·와이드 컬럼·시계열·그래프 DB, Elasticsearch·Solr" },
+    { id: "ch6", no: 6, title: "API 설계", desc: "REST·JSON API·SOAP·gRPC·GraphQL·OpenAPI" },
+    { id: "ch7", no: 7, title: "인증", desc: "Basic·토큰·쿠키·JWT·OAuth·OpenID Connect·SAML" },
+    { id: "ch8", no: 8, title: "캐싱과 웹 서버", desc: "클라이언트·서버 캐시, Redis·Memcached, Nginx·Apache·Caddy·IIS, LXC" },
+    { id: "ch9", no: 9, title: "웹 보안", desc: "HTTPS·TLS·CORS·CSP·OWASP Top 10·서버 보안·해시 알고리즘" },
+    { id: "ch10", no: 10, title: "테스트와 CI/CD", desc: "단위·통합·기능 테스트, 지속적 통합·배포" },
+    { id: "ch11", no: 11, title: "아키텍처와 메시징", desc: "모놀리스·마이크로서비스·SOA·서버리스·서비스 메시·12-Factor, 메시지 브로커" },
+    { id: "ch12", no: 12, title: "실시간 통신", desc: "실시간 데이터, WebSocket·SSE·롱 폴링" },
+    { id: "ch13", no: 13, title: "확장성과 관측성", desc: "확장 설계, 장애 완화 패턴, 모니터링·관측성·텔레메트리" },
+    { id: "ch14", no: 14, title: "AI 백엔드 개발", desc: "LLM 원리, 임베딩·벡터·RAG, 프롬프트, Function Calling·MCP·스트리밍" },
+    { id: "ch15", no: 15, title: "AI 개발 도구", desc: "AI 코딩 도구와 활용: 코드 리뷰·리팩터링·문서화·Skills" },
+  ],
+};

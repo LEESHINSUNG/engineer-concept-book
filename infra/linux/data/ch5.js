@@ -1,0 +1,437 @@
+/* 챕터 5. 텍스트 처리 ② */
+window.BOOK.chapters.find((c) => c.id === "ch5").concepts = [
+  /* ---------- 5-1 grep ---------- */
+  {
+    id: "grep", file: "ch5/01-grep.html",
+    title: "grep",
+    summary: "grep은 패턴(정규 표현식)과 일치하는 줄을 골라 출력한다. -i 대소문자 무시, -v 반대, -r 재귀, -n 줄 번호, -c 개수, -E 확장 정규식, -o 일치 부분만이 핵심 옵션이다",
+    analogy: {
+      icon: "🔦", title: "형광펜으로 줄 고르기",
+      text: [
+        "두꺼운 문서에서 <b>'ERROR'가 들어간 줄에만 형광펜</b>을 칠하고 그 줄들만 오려 내는 거예요.",
+        "찾는 말을 정확한 단어 대신 <b>'숫자 세 자리'</b> 같은 <b>규칙(정규 표현식)</b>으로도 말할 수 있어요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "f", kind: "zone", label: "app.log", x: 20, y: 20, w: 330, h: 300, color: "blue" },
+        { id: "l1", kind: "box", label: "INFO start", x: 40, y: 60, w: 290, h: 40, color: "blue" },
+        { id: "l2", kind: "box", label: "ERROR db timeout", x: 40, y: 120, w: 290, h: 40, color: "red" },
+        { id: "l3", kind: "box", label: "WARN slow query", x: 40, y: 180, w: 290, h: 40, color: "orange" },
+        { id: "l4", kind: "box", label: "error cache miss", x: 40, y: 240, w: 290, h: 40, color: "red" },
+        { id: "g", kind: "box", label: "grep -i error", x: 420, y: 60, w: 180, h: 44, color: "purple" },
+        { id: "out", kind: "box", label: "ERROR db… · error cache…", x: 420, y: 140, w: 350, h: 44, color: "green", hidden: true },
+        { id: "opt", kind: "box", label: "-v 반대 · -n 줄번호 · -c 개수 · -r 재귀 · -l 파일명", x: 420, y: 210, w: 350, h: 44, color: "blue", hidden: true },
+        { id: "re", kind: "box", label: "-E 'HTTP/1.1\" (4|5)[0-9]{2}'", x: 420, y: 270, w: 350, h: 44, color: "orange", hidden: true },
+      ],
+      links: [],
+    },
+    steps: [
+      { title: "줄 고르기", text: "<b>grep 패턴 파일</b>은 패턴이 들어 있는 <b>줄 전체</b>를 출력해요. 파일 대신 파이프로도 받아요.",
+        do: [{ hl: "g l2" }] },
+      { title: "대소문자", text: "<b>-i</b>는 대소문자를 무시해요. ERROR와 error가 모두 잡혀요.",
+        do: [{ show: "out" }, { move: [{ path: "l2 out", label: "일치", color: "red" }, { path: "l4 out", label: "일치", color: "red", delay: 300 }] }] },
+      { title: "자주 쓰는 옵션", text: "<b>-v</b> 일치하지 않는 줄, <b>-n</b> 줄 번호, <b>-c</b> 개수, <b>-r</b> 디렉터리 재귀, <b>-l</b> 파일 이름만, <b>-w</b> 단어 단위.",
+        do: [{ show: "opt" }, { hl: "opt" }] },
+      { title: "정규 표현식", text: "<b>^</b> 줄 시작, <b>$</b> 줄 끝, <b>.</b> 아무 글자, <b>*</b> 0회 이상, <b>[0-9]</b> 문자 집합. <b>-E</b>로 +, ?, |, {n}을 그대로 써요.",
+        do: [{ show: "re" }, { hl: "re" }] },
+      { title: "앞뒤 문맥", text: "<b>-A 3</b>(뒤 3줄), <b>-B 2</b>(앞 2줄), <b>-C 5</b>(앞뒤)로 일치 줄 주변을 함께 봐요. 트레이스백 확인에 좋아요.",
+        do: [{ hl: "l2 l3" }] },
+    ],
+    explain: [
+      "<b>grep</b>(global regular expression print)은 입력의 각 줄에서 <b>패턴과 일치하는 줄</b>을 출력해요. grep 패턴 파일..., 또는 명령 | grep 패턴. 기본 옵션: <b>-i</b>(대소문자 무시), <b>-v</b>(일치하지 않는 줄 — grep -v '^#' 로 주석 제외), <b>-n</b>(줄 번호), <b>-c</b>(일치한 줄 수), <b>-w</b>(단어 전체 일치 — 'err'가 'error'에 걸리지 않게), <b>-x</b>(줄 전체 일치), <b>-o</b>(일치한 부분만), <b>-m N</b>(N개 찾으면 중지), <b>-q</b>(출력 없이 종료 코드만 — if grep -q 문으로 존재 확인). 종료 코드는 0 = 찾음, 1 = 못 찾음, 2 = 오류예요.",
+      "<b>정규 표현식</b>: grep의 패턴은 정규 표현식이에요. <b>기본(BRE)</b>: . 아무 한 글자, * 앞 문자 0회 이상, ^ 줄 시작, $ 줄 끝, [abc]·[0-9]·[^0-9] 문자 집합, \\. 문자 그대로의 점. <b>확장(ERE, grep -E 또는 egrep)</b>: + 1회 이상, ? 0~1회, | 또는, () 묶음, {n,m} 반복. 예: grep -E '^(GET|POST) ' , grep -E '[0-9]{1,3}(\\.[0-9]{1,3}){3}'(IPv4 꼴), grep '^$'(빈 줄). <b>-F</b>는 패턴을 정규식이 아닌 고정 문자열로(점·괄호가 든 문자열을 그대로 찾을 때, 빠름), <b>-P</b>는 Perl 정규식(\\d, 룩어헤드 — GNU grep). 패턴은 쉘이 건드리지 않도록 <b>작은따옴표</b>로 감싸요. -e로 여러 패턴, -f 파일로 패턴 목록을 줄 수 있어요.",
+      "<b>파일 검색과 실무</b>: <b>-r</b>(-R은 링크도 따라감)로 디렉터리를 재귀 검색 — grep -rn 'SECRET_KEY' /srv/app --include='*.py' --exclude-dir=venv. <b>-l</b>은 일치한 파일 이름만, -L은 일치하지 않는 파일. <b>-A N · -B N · -C N</b>으로 앞뒤 문맥 줄을 함께 보여 줘서 오류 직후의 트레이스백을 확인할 때 유용해요. 압축 로그는 <b>zgrep</b>, 실시간 로그는 tail -F | grep --line-buffered. 큰 코드베이스에서는 <b>ripgrep(rg)</b>이 .gitignore를 존중하고 훨씬 빨라서 개발 머신에서 많이 써요. --color=auto로 일치 부분이 강조되고(대부분 별칭으로 기본 설정), 결과가 너무 많으면 | head나 -m으로 줄여요.",
+    ],
+    points: [
+      "grep = 패턴과 <b>일치하는 줄</b> 출력, 종료 코드 0·1·2",
+      "<b>-i · -v · -n · -c · -w · -o · -q</b>",
+      "정규식 <b>^ $ . * [ ]</b>, <b>-E</b>로 + ? | {n}, <b>-F</b> 고정 문자열",
+      "<b>-r --include --exclude-dir · -l</b> 파일 검색",
+      "<b>-A · -B · -C</b> 문맥, zgrep, ripgrep",
+    ],
+    practice: [
+      { tag: "Django", text: "Django 로그에서 오류와 그 뒤 트레이스백을 함께 보려면 grep -n -A 20 'ERROR' /var/log/app/django.log | less를 쓰세요. 코드에서 하드코딩된 비밀값을 찾을 때는 grep -rnE '(SECRET|PASSWORD|API_KEY)\\s*=' --include='*.py' --exclude-dir=venv .가 유용해요." },
+      { tag: "실무", text: "설정 파일의 주석과 빈 줄을 빼고 실제 설정만 보려면 grep -Ev '^\\s*(#|$)' /etc/ssh/sshd_config. 기본값과 다르게 바꾼 항목이 한눈에 들어와요." },
+    ],
+    tables: [{
+      title: "grep 옵션과 정규식",
+      head: ["표기", "의미"],
+      rows: [
+        ["-i · -v · -w", "대소문자 무시 · 반대 · 단어 단위"],
+        ["-n · -c · -o", "줄 번호 · 개수 · 일치 부분만"],
+        ["-r · -l", "재귀 검색 · 파일 이름만"],
+        ["-A · -B · -C N", "뒤 · 앞 · 앞뒤 N줄"],
+        ["^ · $ · . · *", "줄 시작 · 줄 끝 · 아무 글자 · 0회 이상"],
+        ["-E: + ? | {n}", "1회 이상 · 0~1회 · 또는 · n회"],
+      ],
+    }],
+    terms: [
+      ["grep", "패턴과 일치하는 줄을 출력하는 검색 도구"],
+      ["정규 표현식", "문자열 패턴을 기호로 표현하는 규칙"],
+      ["ERE", "+ ? | () {}를 쓰는 확장 정규 표현식 (grep -E)"],
+      ["앵커", "줄 시작(^)·끝($)처럼 위치를 뜻하는 정규식 기호"],
+      ["ripgrep", "빠른 재귀 검색 도구 rg"],
+    ],
+  },
+
+  /* ---------- 5-2 awk ---------- */
+  {
+    id: "awk", file: "ch5/02-awk.html",
+    title: "awk",
+    summary: "awk는 각 줄을 필드($1, $2…)로 나누고 '패턴 { 동작 }'을 적용하는 작은 프로그래밍 언어다. 열 뽑기·조건 필터·합계·그룹 집계를 한 줄로 한다",
+    analogy: {
+      icon: "🧮", title: "엑셀 한 줄 수식",
+      text: [
+        "awk는 텍스트를 <b>엑셀 표처럼</b> 봐요. 줄은 행, 공백으로 나뉜 부분은 <b>열 $1, $2, $3</b>이에요.",
+        "'<b>3열이 500 이상인 행의 1열만 보여 줘</b>', '<b>2열별로 합계를 내 줘</b>' 같은 일을 수식 한 줄로 해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "line", kind: "box", label: "203.0.113.5  GET  /api/orders  500  1.24", x: 20, y: 30, w: 520, h: 46, color: "blue" },
+        { id: "f1", kind: "box", label: "$1", x: 20, y: 100, w: 100, h: 40, color: "green" },
+        { id: "f2", kind: "box", label: "$2", x: 130, y: 100, w: 70, h: 40, color: "green" },
+        { id: "f3", kind: "box", label: "$3", x: 210, y: 100, w: 140, h: 40, color: "green" },
+        { id: "f4", kind: "box", label: "$4", x: 360, y: 100, w: 80, h: 40, color: "red" },
+        { id: "f5", kind: "box", label: "$5 · $NF", x: 450, y: 100, w: 90, h: 40, color: "orange" },
+        { id: "prog", kind: "box", label: "awk '$4>=500 {print $1, $3}'", x: 20, y: 180, w: 400, h: 46, color: "purple", hidden: true },
+        { id: "sum", kind: "box", label: "{s+=$5} END {print s/NR}", x: 440, y: 180, w: 330, h: 46, color: "orange", hidden: true },
+        { id: "grp", kind: "box", label: "{c[$3]++} END {for(k in c) print c[k], k}", x: 20, y: 250, w: 520, h: 46, color: "red", hidden: true },
+        { id: "fs", kind: "box", label: "-F · NR · NF", x: 570, y: 30, w: 200, h: 110, color: "blue", hidden: true },
+      ],
+      links: [{ from: "line", to: "f1" }, { from: "line", to: "f3" }, { from: "line", to: "f5" }],
+    },
+    steps: [
+      { title: "필드 분리", text: "awk는 각 줄을 <b>공백(여러 개도 하나로)</b>으로 나눠 <b>$1, $2…</b>에 넣어요. <b>$0</b>은 줄 전체, <b>$NF</b>는 마지막 필드.",
+        do: [{ hl: "f1 f2 f3 f4 f5" }] },
+      { title: "구분자와 변수", text: "<b>-F:</b>처럼 구분자를 바꿀 수 있고, <b>NR</b>(줄 번호), <b>NF</b>(필드 수) 같은 내장 변수가 있어요.",
+        do: [{ show: "fs" }, { hl: "fs" }] },
+      { title: "패턴 { 동작 }", text: "<b>조건에 맞는 줄에만</b> 동작을 실행해요. 상태 코드가 500 이상인 줄의 IP와 URL만 출력.",
+        do: [{ show: "prog" }, { hl: "prog f4" }] },
+      { title: "합계와 평균", text: "변수에 값을 누적하고 <b>END</b> 블록에서 결과를 출력해요. 응답 시간 평균 = 합계 / NR.",
+        do: [{ show: "sum" }, { hl: "sum f5" }] },
+      { title: "그룹 집계", text: "<b>연관 배열</b> c[$3]++로 URL별 개수를 세요. SQL의 GROUP BY를 한 줄로 해요.",
+        do: [{ show: "grp" }, { hl: "grp f3" }] },
+    ],
+    explain: [
+      "<b>awk의 동작 모델</b>: awk(만든 세 사람 Aho·Weinberger·Kernighan의 이니셜)는 텍스트 처리를 위한 작은 언어예요. 프로그램은 <b>패턴 { 동작 }</b> 규칙들의 모음이고, awk는 입력을 한 줄(레코드)씩 읽어 <b>필드</b>로 나눈 뒤, 패턴이 참인 규칙의 동작을 실행해요. 패턴을 생략하면 모든 줄, 동작을 생략하면 {print}. 특별 패턴 <b>BEGIN</b>(입력 전 한 번 — 헤더 출력, 변수 초기화)과 <b>END</b>(입력 후 한 번 — 합계 출력). 기본 필드 구분은 <b>공백·탭이 여러 개여도 하나로</b> 취급하고 앞뒤 공백을 무시해서, ps·df·ls -l·로그처럼 정렬된 출력에서 cut보다 훨씬 다루기 쉬워요. 프로그램은 쉘 확장을 막기 위해 <b>작은따옴표</b>로 감싸요.",
+      "<b>필드·변수·출력</b>: $0(줄 전체), $1~$NF(각 필드), <b>NF</b>(필드 수, $NF는 마지막·$(NF-1)은 끝에서 둘째), <b>NR</b>(전체 줄 번호), FNR(파일별 줄 번호), FILENAME. <b>-F</b>로 입력 구분자(-F: , -F, , -F'[ :]' 정규식 가능), BEGIN{FS=\",\"; OFS=\"\\t\"}로 입출력 구분자. print $1, $3(쉼표는 OFS로 이음), printf \"%-15s %5d\\n\", $1, $2(형식 지정). 패턴 예: $4 >= 500(숫자 비교), $3 ~ /^\\/api/(정규식 일치), !/^#/(주석 제외), NR > 1(헤더 건너뛰기), NR==10, /START/,/END/(범위). -v 이름=값으로 쉘 변수를 안전하게 전달해요(awk -v t=\"$THRESHOLD\" '$5 > t').",
+      "<b>집계와 프로그래밍</b>: awk에는 변수(선언 없이 사용, 숫자 0·문자열 '' 기본), <b>연관 배열</b>, if·for·while, 문자열 함수(length, substr, split, sub, gsub, tolower, sprintf), 산술이 있어요. 대표 패턴 — 합계: {s+=$5} END{print s}, 평균: END{print s/NR}, 최댓값: $5>m{m=$5} END{print m}, <b>그룹별 개수</b>: {c[$1]++} END{for(k in c) print c[k], k} | sort -rn, 그룹별 합계: {sum[$3]+=$5}, 중복 제거(순서 유지): !seen[$0]++. 열 순서 바꾸기·계산 열 추가도 쉬워요. 다만 수십 줄을 넘는 로직이나 CSV의 따옴표 처리, JSON은 Python·jq가 유지보수에 나아요. 리눅스의 awk는 보통 GNU awk(gawk)나 mawk이고, 대부분의 한 줄 명령은 어느 쪽이든 동작해요.",
+    ],
+    points: [
+      "<b>패턴 { 동작 }</b>, BEGIN · END",
+      "<b>$0 · $1… · $NF · NR · NF</b>, 공백 여러 개를 하나로",
+      "<b>-F</b> 구분자, <b>-v</b> 변수 전달, <b>printf</b>",
+      "조건: <b>$4>=500 · $3~/정규식/ · NR>1</b>",
+      "집계: <b>{s+=$5} · c[$1]++ · !seen[$0]++</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "nginx 로그 형식에 $request_time을 넣어 두면 awk '{t[$7]+=$NF; c[$7]++} END{for(u in t) printf \"%.3f %d %s\\n\", t[u]/c[u], c[u], u}' access.log | sort -rn | head로 URL별 평균 응답 시간 순위를 바로 뽑을 수 있어요. 느린 Django 뷰를 찾는 첫 단계로 좋아요." },
+      { tag: "AWS", text: "df -h 출력에서 사용률 80% 넘는 마운트만 보려면 df -h | awk 'NR>1 && $5+0 > 80 {print $6, $5}'. $5+0은 '83%'를 숫자 83으로 바꾸는 awk 요령이에요. CloudWatch 에이전트가 없는 서버의 간단한 점검 스크립트에 쓸 수 있어요." },
+    ],
+    tables: [{
+      title: "awk 한 줄 명령 모음",
+      head: ["명령", "하는 일"],
+      rows: [
+        ["awk '{print $1}'", "1열 출력"],
+        ["awk -F: '{print $1, $NF}' /etc/passwd", "사용자 · 로그인 쉘"],
+        ["awk 'NR>1'", "첫 줄(헤더) 제외"],
+        ["awk '{s+=$2} END{print s}'", "2열 합계"],
+        ["awk '{c[$1]++} END{for(k in c) print c[k],k}'", "1열 값별 개수"],
+        ["awk '!seen[$0]++'", "순서 유지 중복 제거"],
+      ],
+    }],
+    terms: [
+      ["awk", "필드 단위 텍스트 처리를 위한 패턴-동작 언어"],
+      ["NR", "지금까지 읽은 줄(레코드) 번호"],
+      ["NF", "현재 줄의 필드 수"],
+      ["BEGIN · END", "입력 처리 전·후에 한 번 실행되는 awk 블록"],
+      ["연관 배열", "문자열 키로 값을 저장하는 배열 (그룹 집계에 사용)"],
+    ],
+  },
+
+  /* ---------- 5-3 tr ---------- */
+  {
+    id: "tr", file: "ch5/03-tr.html",
+    title: "tr",
+    summary: "tr은 표준 입력의 글자를 다른 글자로 바꾸거나(-), 지우거나(-d), 연속된 같은 글자를 하나로 줄인다(-s). 파일 인수 없이 파이프나 리다이렉트로만 입력을 받는다",
+    analogy: {
+      icon: "🔤", title: "글자 도장 바꾸기",
+      text: [
+        "인쇄기에서 <b>'a' 도장을 'A' 도장으로 바꿔 끼우면</b> 찍히는 모든 a가 A로 나와요.",
+        "tr은 <b>단어가 아니라 글자 하나하나</b>를 바꾸는 도구예요. 단어나 패턴을 바꾸려면 sed가 필요해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "in", kind: "box", label: "Hello   World\\r", x: 20, y: 140, w: 180, h: 50, color: "blue" },
+        { id: "up", kind: "box", label: "tr a-z A-Z → HELLO   WORLD", x: 280, y: 30, w: 330, h: 44, color: "green" },
+        { id: "sq", kind: "box", label: "tr -s ' ' → Hello World", x: 280, y: 100, w: 330, h: 44, color: "orange", hidden: true },
+        { id: "del", kind: "box", label: "tr -d '\\r' → 윈도우 줄 끝 제거", x: 280, y: 170, w: 330, h: 44, color: "red", hidden: true },
+        { id: "nl", kind: "box", label: "tr ':' '\\n' → PATH 한 줄씩", x: 280, y: 240, w: 330, h: 44, color: "purple", hidden: true },
+        { id: "only", kind: "box", label: "stdin만 입력", x: 630, y: 120, w: 140, h: 70, color: "blue", hidden: true },
+      ],
+      links: [{ from: "in", to: "up" }, { id: "l2", from: "in", to: "sq", hidden: true }, { id: "l3", from: "in", to: "del", hidden: true }],
+    },
+    steps: [
+      { title: "글자 바꾸기", text: "<b>tr 집합1 집합2</b>는 집합1의 글자를 같은 위치의 집합2 글자로 바꿔요. a-z → A-Z는 대문자 변환이에요.",
+        do: [{ move: { path: "in up", label: "tr", color: "green" } }] },
+      { title: "압축 -s", text: "<b>-s</b>는 연속으로 반복된 글자를 <b>하나로</b> 줄여요. 공백 여러 개를 하나로 만든 뒤 cut하기 좋아요.",
+        do: [{ show: "sq l2" }, { hl: "sq" }] },
+      { title: "삭제 -d", text: "<b>-d</b>는 해당 글자를 지워요. 윈도우 파일의 <b>\\r</b>(CR)을 지우면 '^M' 문제가 해결돼요.",
+        do: [{ show: "del l3" }, { hl: "del" }] },
+      { title: "구분자 바꾸기", text: "<b>tr ':' '\\n'</b>은 콜론을 줄바꿈으로 바꿔 PATH를 한 줄에 하나씩 보여 줘요. 반대로 줄을 한 줄로 합칠 수도 있어요.",
+        do: [{ show: "nl" }, { hl: "nl" }] },
+      { title: "입력은 stdin", text: "tr은 <b>파일 이름을 인수로 받지 않아요</b>. <b>tr ... < 파일</b>이나 파이프로 넣고, 결과도 stdout으로만 나가요.",
+        do: [{ show: "only" }, { hl: "only" }] },
+    ],
+    explain: [
+      "<b>tr(translate)</b>은 표준 입력의 <b>글자 단위</b> 변환 도구예요. tr SET1 SET2는 SET1의 각 글자를 같은 위치의 SET2 글자로 바꿔요 — tr 'abc' 'xyz'는 a→x, b→y, c→z. 범위(a-z, 0-9)와 문자 클래스([:lower:], [:upper:], [:digit:], [:space:], [:alnum:], [:punct:])를 쓸 수 있고, \\n(줄바꿈), \\t(탭), \\r(캐리지 리턴) 같은 이스케이프도 이해해요. 대표 예: tr a-z A-Z 또는 tr '[:lower:]' '[:upper:]'(대문자로), tr ' ' '_'(공백을 밑줄로), tr ',' '\\t'(CSV를 TSV로 — 따옴표 처리가 없는 단순 데이터에 한해).",
+      "<b>옵션</b>: <b>-d SET</b> — 해당 글자 삭제(tr -d '\\r' < win.txt > unix.txt로 CRLF를 LF로, tr -d '[:digit:]'로 숫자 제거, tr -d '\\n'으로 모든 줄을 하나로). <b>-s SET</b> — 연속된 같은 글자를 하나로 압축(tr -s ' '로 여러 공백을 하나로 → 이후 cut -d' '가 잘 동작, tr -s '\\n'으로 빈 줄 제거). <b>-c</b> — 지정 집합의 <b>여집합</b>(tr -cd '[:alnum:]\\n'은 영숫자와 줄바꿈만 남기기, tr -c '[:alnum:]' '\\n'은 단어를 한 줄씩). 조합 예: 단어 빈도 — tr -cs '[:alpha:]' '\\n' < text | tr A-Z a-z | sort | uniq -c | sort -rn | head.",
+      "<b>한계와 주의</b>: tr은 <b>파일 인수를 받지 않고</b> stdin만 읽으므로 tr a-z A-Z < 파일 또는 cat 파일 | tr ...로 써요. 결과를 원본에 바로 쓸 수 없어 새 파일로 받은 뒤 mv해요. <b>단어·패턴 단위 치환</b>(\"error\"를 \"ERROR\"로, 정규식)은 tr이 아니라 <b>sed 's/old/new/g'</b>의 일이에요 — tr 'error' 'ERROR'는 e→E, r→R, o→O 글자 변환이 되어 버려요. 또한 GNU tr은 바이트 단위로 동작해 한글 같은 멀티바이트 문자에는 제대로 동작하지 않을 수 있어, 영문·기호 처리에 주로 써요. 무작위 문자열 생성(tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 32)에도 자주 쓰여요.",
+    ],
+    points: [
+      "<b>tr SET1 SET2</b>: 글자 단위 변환 (a-z → A-Z)",
+      "<b>-d</b> 삭제 (\\r 제거) · <b>-s</b> 연속 압축 · <b>-c</b> 여집합",
+      "문자 클래스 <b>[:lower:] [:digit:] [:space:]</b>",
+      "입력은 <b>stdin만</b>: tr ... < 파일",
+      "단어·패턴 치환은 <b>sed</b>, 멀티바이트 주의",
+    ],
+    practice: [
+      { tag: "Django", text: "윈도우에서 만든 entrypoint.sh가 컨테이너에서 '/bin/sh^M: bad interpreter'로 실패하면 CRLF 줄 끝 때문이에요. tr -d '\\r' < entrypoint.sh > fixed.sh(또는 dos2unix)로 고치고, .gitattributes에 *.sh text eol=lf를 넣어 재발을 막으세요." },
+      { tag: "실무", text: "PATH에 어떤 디렉터리가 어떤 순서로 있는지 보려면 echo \"$PATH\" | tr ':' '\\n'. 중복된 항목도 한눈에 보여요." },
+    ],
+    tables: [{
+      title: "tr 예",
+      head: ["명령", "결과"],
+      rows: [
+        ["tr a-z A-Z", "대문자로"],
+        ["tr -s ' '", "연속 공백을 하나로"],
+        ["tr -d '\\r'", "CR 제거 (CRLF → LF)"],
+        ["tr ':' '\\n'", "콜론을 줄바꿈으로"],
+        ["tr -cd '[:alnum:]'", "영숫자만 남기기"],
+      ],
+    }],
+    terms: [
+      ["tr", "stdin의 글자를 변환·삭제·압축하는 명령"],
+      ["문자 클래스", "[:digit:]처럼 글자 종류를 나타내는 표기"],
+      ["CRLF", "윈도우 줄 끝(\\r\\n), 리눅스는 LF(\\n)"],
+      ["여집합(-c)", "지정한 글자를 제외한 나머지 글자"],
+    ],
+  },
+
+  /* ---------- 5-4 wc와 nl ---------- */
+  {
+    id: "wc-nl", file: "ch5/04-wc-nl.html",
+    title: "wc와 nl",
+    summary: "wc는 줄(-l)·단어(-w)·바이트(-c)·글자(-m) 수를 센다. nl은 각 줄 앞에 번호를 붙인다. 파이프 끝의 wc -l은 '몇 개인가'를 답하는 가장 흔한 방법이다",
+    analogy: {
+      icon: "🔢", title: "계수기와 번호표",
+      text: [
+        "<b>wc</b>는 문을 지나가는 사람 수를 세는 <b>계수기</b>예요. 몇 줄, 몇 단어, 몇 글자인지 숫자만 알려 줘요.",
+        "<b>nl</b>은 줄마다 <b>번호표</b>를 붙여 주는 거예요. '37번 줄을 보세요'라고 말하기 쉬워져요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "f", kind: "box", label: "access.log", x: 20, y: 130, w: 160, h: 56, color: "blue" },
+        { id: "wc", kind: "box", label: "wc → 줄 · 단어 · 바이트", x: 260, y: 40, w: 260, h: 46, color: "green" },
+        { id: "wl", kind: "box", label: "grep ' 500 ' | wc -l → 42", x: 260, y: 110, w: 260, h: 46, color: "red", hidden: true },
+        { id: "m", kind: "box", label: "-c 바이트 · -m 글자 (한글 차이)", x: 540, y: 40, w: 230, h: 46, color: "orange", hidden: true },
+        { id: "nl", kind: "box", label: "nl → 1 첫 줄 · 2 둘째 줄", x: 260, y: 200, w: 260, h: 46, color: "purple" },
+        { id: "nlo", kind: "box", label: "-ba 빈 줄 포함 · cat -n", x: 540, y: 200, w: 230, h: 46, color: "blue", hidden: true },
+        { id: "ls", kind: "box", label: "ls | wc -l → 파일 수", x: 540, y: 110, w: 230, h: 46, color: "green", hidden: true },
+      ],
+      links: [{ from: "f", to: "wc" }, { from: "f", to: "nl" }],
+    },
+    steps: [
+      { title: "wc", text: "<b>wc 파일</b>은 <b>줄 수 · 단어 수 · 바이트 수 · 파일 이름</b>을 출력해요.",
+        do: [{ move: { path: "f wc", label: "wc", color: "green" } }] },
+      { title: "wc -l", text: "<b>-l</b>(줄 수)이 가장 많이 쓰여요. 파이프 끝에 붙이면 '<b>조건에 맞는 게 몇 개?</b>'의 답이 돼요.",
+        do: [{ show: "wl ls" }, { hl: "wl ls" }] },
+      { title: "바이트와 글자", text: "<b>-c</b>는 바이트, <b>-m</b>은 글자 수예요. UTF-8 한글은 한 글자가 3바이트라 두 값이 달라요.",
+        do: [{ show: "m" }, { hl: "m" }] },
+      { title: "nl", text: "<b>nl</b>은 각 줄 앞에 <b>번호</b>를 붙여요. 기본은 빈 줄에 번호를 붙이지 않아요.",
+        do: [{ move: { path: "f nl", label: "nl", color: "purple" } }] },
+      { title: "번호 옵션", text: "<b>nl -ba</b>는 빈 줄까지 모두 번호, <b>cat -n</b>도 비슷해요. -w 폭, -s 구분자, -v 시작 번호를 정해요.",
+        do: [{ show: "nlo" }, { hl: "nlo" }] },
+    ],
+    explain: [
+      "<b>wc(word count)</b>: 입력의 <b>줄(-l)·단어(-w)·바이트(-c)·글자(-m)</b> 수를 세요. 옵션 없이 쓰면 줄·단어·바이트와 파일 이름을 출력하고, 여러 파일이면 각각과 합계(total)를 보여 줘요. -L은 가장 긴 줄의 길이. 줄 수는 사실 '<b>줄바꿈 문자의 개수</b>'라서 마지막 줄에 줄바꿈이 없으면 하나 적게 나와요. 파일 이름 없이 숫자만 필요하면 wc -l < 파일(리다이렉트)이나 파이프로 넣으면 돼요. 단어는 공백으로 구분된 덩어리 기준이에요. UTF-8에서 한글은 한 글자 3바이트라 -c와 -m 값이 달라요(-m은 로캘 영향).",
+      "<b>파이프 끝의 wc -l</b>: '몇 개인가?'라는 질문 대부분이 ... | wc -l로 풀려요 — 오류 줄 수(grep -c ERROR app.log와 같음), 디렉터리 안 파일 수(ls | wc -l, 숨김 포함은 ls -A), 현재 접속 수(ss -tn state established | wc -l — 헤더 1줄 주의), 실행 중인 프로세스 수(pgrep -c gunicorn), 고유 IP 수(awk '{print $1}' access.log | sort -u | wc -l), 코드 줄 수(find . -name '*.py' | xargs wc -l | tail -1). 출력에 헤더 줄이 있는 명령은 1을 빼거나 NR>1로 제외해요. 스크립트에서 값으로 쓸 땐 count=$(grep -c ... ) 같은 명령 치환을 써요.",
+      "<b>nl(number lines)</b>: 각 줄 앞에 <b>번호</b>를 붙여 출력해요. 기본(-b t)은 내용이 있는 줄에만 번호를 매기고 빈 줄은 번호 없이 두며, <b>-ba</b>는 모든 줄에 번호, -bp'정규식'은 패턴과 일치하는 줄에만. -w 번호 폭, -s 번호 뒤 구분자(기본 탭), -v 시작 번호, -i 증가량, -n ln·rn·rz 정렬 형식. 더 간단히 <b>cat -n</b>(모든 줄 번호)도 많이 써요. 코드 리뷰나 설정 파일 설명에서 '몇 번째 줄'을 정확히 가리킬 때, 또는 특정 줄 번호로 sed -n '37p'·vim +37 파일로 이동하기 전에 위치를 확인할 때 유용해요. grep -n도 일치 줄에 번호를 붙여 줘요.",
+    ],
+    points: [
+      "<b>wc</b>: 줄 <b>-l</b> · 단어 <b>-w</b> · 바이트 <b>-c</b> · 글자 <b>-m</b>",
+      "줄 수 = <b>줄바꿈 개수</b>, 숫자만은 <b>wc -l < 파일</b>",
+      "<b>... | wc -l</b> = '몇 개?' (헤더 줄 주의)",
+      "<b>nl</b>: 줄 번호, 기본은 빈 줄 제외, <b>-ba</b> 전부",
+      "<b>cat -n · grep -n</b>으로도 번호 확인",
+    ],
+    practice: [
+      { tag: "Django", text: "배포 직후 5분 동안 500 오류가 몇 건인지 빠르게 보려면 grep \"$(date +%d/%b/%Y:%H:)\" /var/log/nginx/access.log | grep -c '\" 500 '처럼 시간 문자열로 거른 뒤 셀 수 있어요. 숫자가 갑자기 늘면 바로 롤백을 판단하세요." },
+      { tag: "실무", text: "ls | wc -l로 파일 수를 셀 때 이름에 줄바꿈이 든 파일이 있으면 틀릴 수 있어요. 정확히 세려면 find dir -maxdepth 1 -type f | wc -l이나 find ... -printf . | wc -c를 쓰세요." },
+    ],
+    tables: [{
+      title: "wc · nl 옵션",
+      head: ["명령", "결과"],
+      rows: [
+        ["wc -l f", "줄 수"],
+        ["wc -w f", "단어 수"],
+        ["wc -c · wc -m", "바이트 수 · 글자 수"],
+        ["wc -l < f", "파일 이름 없이 숫자만"],
+        ["nl f", "내용 있는 줄에 번호"],
+        ["nl -ba f · cat -n f", "모든 줄에 번호"],
+      ],
+    }],
+    terms: [
+      ["wc", "줄·단어·바이트·글자 수를 세는 명령"],
+      ["nl", "줄 앞에 번호를 붙이는 명령"],
+      ["줄바꿈 문자", "줄 끝을 나타내는 \\n, wc -l이 세는 대상"],
+      ["멀티바이트 문자", "UTF-8 한글처럼 한 글자가 여러 바이트인 문자"],
+    ],
+  },
+
+  /* ---------- 5-5 expand와 unexpand ---------- */
+  {
+    id: "expand", file: "ch5/05-expand.html",
+    title: "expand와 unexpand",
+    summary: "expand는 탭을 같은 폭의 공백으로, unexpand는 앞쪽 공백을 탭으로 바꾼다. 탭과 공백이 섞여 들여쓰기가 깨지거나 YAML·Makefile 오류가 날 때 쓴다",
+    analogy: {
+      icon: "📏", title: "탭 간격 자",
+      text: [
+        "탭은 '<b>다음 눈금까지 밀어라</b>'라는 기호예요. 눈금 간격(탭 폭)이 4칸인 사람과 8칸인 사람의 화면이 달라 보여요.",
+        "<b>expand</b>는 탭을 <b>실제 공백 칸</b>으로 바꿔 누가 봐도 같게 만들고, <b>unexpand</b>는 그 반대예요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "tab", kind: "box", label: "→|name→|port (탭)", x: 20, y: 130, w: 200, h: 56, color: "blue" },
+        { id: "ex", kind: "box", label: "expand -t 4 → 공백 4칸 단위", x: 290, y: 60, w: 280, h: 46, color: "green" },
+        { id: "un", kind: "box", label: "unexpand -a → 공백을 탭으로", x: 290, y: 200, w: 280, h: 46, color: "orange", hidden: true },
+        { id: "spc", kind: "box", label: "····name····port (공백)", x: 600, y: 60, w: 170, h: 46, color: "green" },
+        { id: "y", kind: "box", label: "YAML: 탭 금지", x: 600, y: 130, w: 170, h: 40, color: "red", hidden: true },
+        { id: "mk", kind: "box", label: "Makefile: 탭 필수", x: 600, y: 200, w: 170, h: 46, color: "red", hidden: true },
+        { id: "see", kind: "box", label: "확인: cat -A (탭 = ^I)", x: 20, y: 260, w: 260, h: 44, color: "purple", hidden: true },
+      ],
+      links: [{ from: "tab", to: "ex" }, { from: "ex", to: "spc" }, { id: "lu", from: "tab", to: "un", hidden: true }],
+    },
+    steps: [
+      { title: "탭의 문제", text: "탭은 '다음 탭 위치까지 이동'이라 <b>에디터·도구마다 폭(4칸, 8칸)이 달라</b> 정렬이 다르게 보여요.",
+        do: [{ hl: "tab" }] },
+      { title: "확인", text: "<b>cat -A</b>(또는 cat -T)로 보면 탭이 <b>^I</b>로 드러나요. 섞여 있는지 바로 알 수 있어요.",
+        do: [{ show: "see" }, { hl: "see" }] },
+      { title: "expand", text: "<b>expand</b>는 탭을 공백으로 바꿔요. 기본 8칸, <b>-t 4</b>로 폭 지정, <b>-i</b>는 줄 앞 들여쓰기만.",
+        do: [{ move: { path: "tab ex spc", label: "expand -t 4", color: "green" } }] },
+      { title: "unexpand", text: "<b>unexpand</b>는 반대로 공백을 탭으로 바꿔요. 기본은 줄 앞 공백만, <b>-a</b>는 모든 공백 구간.",
+        do: [{ show: "un lu" }, { hl: "un" }] },
+      { title: "언제 중요한가", text: "<b>YAML</b>(Docker Compose, Kubernetes, GitHub Actions)은 탭 들여쓰기가 금지, <b>Makefile</b>의 명령 줄은 탭이 필수예요.",
+        do: [{ show: "y mk" }, { hl: "y mk" }] },
+    ],
+    explain: [
+      "<b>탭과 공백</b>: 탭 문자(\\t)는 '다음 탭 정지 위치까지 커서를 옮겨라'라는 의미라서, 화면에 몇 칸으로 보일지는 <b>탭 폭 설정</b>(터미널·less는 보통 8, 많은 에디터는 4)에 달려 있어요. 그래서 탭과 공백이 섞인 파일은 사람마다 정렬이 다르게 보이고, 들여쓰기가 의미를 갖는 형식에서는 오류가 돼요. 보이지 않는 차이이므로 <b>cat -A</b>(탭은 ^I, 줄 끝은 $, CR은 ^M)이나 cat -T, grep -P '\\t'로 확인하고, 에디터의 '공백 문자 표시' 기능을 켜 두면 좋아요.",
+      "<b>expand와 unexpand</b>: <b>expand</b>는 탭을 공백으로 바꿔 출력해요 — 기본 탭 폭 8, <b>-t N</b>으로 폭 지정(-t 4), -t 4,12처럼 정지 위치 목록, <b>-i</b>(--initial)는 줄 앞의 들여쓰기 탭만 바꾸고 줄 중간의 탭은 유지. <b>unexpand</b>는 반대로 공백 구간을 탭으로 — 기본은 줄 앞 공백만, <b>-a</b>는 줄 중간까지, -t로 폭 지정, --first-only. 둘 다 결과를 stdout으로 내므로 expand -t 4 a.py > a.tmp && mv a.tmp a.py처럼 새 파일로 받은 뒤 바꿔요(sponge가 있으면 expand -t4 a.py | sponge a.py). 여러 파일 일괄 처리는 find와 반복문으로 해요.",
+      "<b>탭·공백이 중요한 곳</b>: (1) <b>YAML</b> — Docker Compose, Kubernetes 매니페스트, GitHub Actions, Ansible 등은 들여쓰기에 <b>탭을 허용하지 않아요</b>('found character that cannot start any token' 오류), (2) <b>Makefile</b> — 규칙의 명령 줄은 반드시 <b>탭</b>으로 시작('missing separator' 오류), (3) <b>Python</b> — 탭과 공백을 섞으면 TabError, PEP 8은 공백 4칸, (4) Go는 gofmt가 탭 사용, (5) TSV 데이터는 탭이 구분자라 expand하면 안 됨. 근본 해결은 저장소에 <b>.editorconfig</b>(indent_style, indent_size)를 두고 포매터(black, prettier)를 쓰는 것이고, expand·unexpand는 서버에서 급히 고치거나 출력 정렬을 맞출 때 유용해요.",
+    ],
+    points: [
+      "탭 폭은 <b>환경마다 다름</b> → 정렬이 다르게 보임",
+      "<b>cat -A</b>로 탭(^I)·CR(^M) 확인",
+      "<b>expand -t 4</b> 탭 → 공백, <b>-i</b> 들여쓰기만",
+      "<b>unexpand -a</b> 공백 → 탭",
+      "<b>YAML 탭 금지 · Makefile 탭 필수</b>, .editorconfig",
+    ],
+    practice: [
+      { tag: "Django", text: "docker-compose.yml이 'found character that cannot start any token' 오류를 내면 탭이 섞인 거예요. cat -A docker-compose.yml | grep -n '\\^I'로 위치를 찾고 expand -t 2로 바꾸세요. 저장소에 .editorconfig로 [*.yml] indent_style = space를 정해 두면 재발을 막아요." },
+      { tag: "실무", text: "Makefile을 복사해 붙여 넣다가 탭이 공백으로 바뀌면 'missing separator'가 나요. 이때는 반대로 unexpand -t 4 --first-only나 에디터 설정으로 명령 줄 앞을 탭으로 되돌리세요." },
+    ],
+    tables: [{
+      title: "탭 · 공백 규칙",
+      head: ["형식", "들여쓰기 규칙", "잘못되면"],
+      rows: [
+        ["YAML", "공백만", "파싱 오류"],
+        ["Makefile 명령 줄", "탭 필수", "missing separator"],
+        ["Python", "공백 4칸 권장 (섞기 금지)", "TabError"],
+        ["Go", "탭 (gofmt)", "포매터가 수정"],
+      ],
+    }],
+    terms: [
+      ["expand", "탭을 공백으로 바꾸는 명령"],
+      ["unexpand", "공백을 탭으로 바꾸는 명령"],
+      ["탭 폭", "탭 하나가 화면에서 차지하는 칸 수 설정"],
+      [".editorconfig", "에디터 간 들여쓰기 등 서식을 통일하는 설정 파일"],
+    ],
+  },
+
+  /* ---------- 5-6 join과 split ---------- */
+  {
+    id: "join-split", file: "ch5/06-join-split.html",
+    title: "join과 split",
+    summary: "join은 정렬된 두 파일을 공통 키 열로 합친다(SQL JOIN처럼). split은 큰 파일을 줄 수(-l)나 크기(-b)로 여러 조각으로 나누고, cat으로 다시 합친다",
+    analogy: {
+      icon: "🧩", title: "명단 맞추기와 책 분권",
+      text: [
+        "<b>join</b>은 '사번-이름' 명단과 '사번-부서' 명단을 <b>사번으로 맞춰</b> '사번-이름-부서' 명단 하나로 만드는 거예요.",
+        "<b>split</b>은 너무 두꺼운 책을 <b>1권, 2권, 3권</b>으로 나누는 거예요. 순서대로 붙이면 원래 책이 돼요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "a", kind: "box", label: "users: 101 kim · 102 lee", x: 20, y: 30, w: 240, h: 46, color: "blue" },
+        { id: "b", kind: "box", label: "depts: 101 dev · 102 ops", x: 20, y: 100, w: 240, h: 46, color: "green" },
+        { id: "j", kind: "box", label: "join → 101 kim dev · 102 lee ops", x: 330, y: 60, w: 330, h: 50, color: "purple" },
+        { id: "sort", kind: "box", label: "먼저 키로 sort", x: 680, y: 60, w: 100, h: 50, color: "red", hidden: true },
+        { id: "big", kind: "box", label: "dump.sql (5GB)", x: 20, y: 220, w: 200, h: 50, color: "orange", hidden: true },
+        { id: "s", kind: "box", label: "split -b 1G → part_aa ab ac …", x: 290, y: 220, w: 300, h: 50, color: "orange", hidden: true },
+        { id: "cat", kind: "box", label: "cat part_* > dump.sql", x: 610, y: 220, w: 170, h: 50, color: "green", hidden: true },
+      ],
+      links: [{ from: "a", to: "j" }, { from: "b", to: "j" }, { id: "l1", from: "big", to: "s", hidden: true }, { id: "l2", from: "s", to: "cat", hidden: true }],
+    },
+    steps: [
+      { title: "join", text: "<b>join 파일1 파일2</b>는 두 파일에서 <b>첫 열(키)이 같은 줄</b>을 찾아 한 줄로 합쳐요.",
+        do: [{ move: [{ path: "a j", label: "101", color: "blue" }, { path: "b j", label: "101", color: "green", delay: 300 }] }] },
+      { title: "정렬 필수", text: "join은 두 파일이 <b>키 기준으로 정렬</b>돼 있어야 해요. -1·-2로 키 열, -t로 구분자, -a로 짝 없는 줄도 출력.",
+        do: [{ show: "sort" }, { hl: "sort" }] },
+      { title: "split", text: "<b>split</b>은 큰 파일을 조각으로 나눠요. <b>-l 줄 수</b> 또는 <b>-b 크기</b>(100M, 1G) 단위.",
+        do: [{ show: "big s l1" }, { move: { path: "big s", label: "split -b 1G", color: "orange" } }] },
+      { title: "조각 이름", text: "조각은 <b>xaa, xab…</b> 또는 접두사를 주면 part_aa…. <b>-d</b>로 숫자 접미사, <b>-n 4</b>로 개수 지정.",
+        do: [{ hl: "s" }] },
+      { title: "다시 합치기", text: "<b>cat part_* > 원본</b>으로 이름 순서대로 붙이면 원래 파일이에요. sha256sum으로 같은지 확인해요.",
+        do: [{ show: "cat l2" }, { move: { path: "s cat", label: "cat", color: "green" } }] },
+    ],
+    explain: [
+      "<b>join</b>: 두 파일의 줄을 <b>공통 키 필드</b>로 맞춰 합쳐요 — 관계형 DB의 JOIN과 같은 개념이에요. 기본은 두 파일 모두 첫 번째 필드가 키이고 공백 구분이며, 출력은 '키 + 파일1의 나머지 + 파일2의 나머지'. 중요한 전제: 두 입력이 <b>키 기준으로 정렬</b>돼 있어야 해요(sort -k1,1, 같은 로캘로 — 아니면 'not sorted' 경고나 누락). 옵션: <b>-t,</b> 구분자, <b>-1 N -2 M</b> 각 파일의 키 열, <b>-a 1</b>(파일1의 짝 없는 줄도 출력 = LEFT JOIN), -v 1(짝 없는 줄만 = 차집합), -o 1.2,2.3(출력 열 지정), -i 대소문자 무시, --header. 프로세스 치환과 함께 쓰면 편해요: join <(sort users.txt) <(sort depts.txt).",
+      "<b>split</b>: 큰 파일을 여러 조각으로 나눠요. <b>-l N</b> N줄씩(줄이 잘리지 않음 — 로그·CSV), <b>-b 크기</b> 바이트 단위(100K, 500M, 1G — 바이너리, 줄이 중간에 잘릴 수 있음), <b>-C 크기</b> 크기 한도 안에서 줄 단위로, <b>-n N</b> N개로 균등 분할. 출력 이름은 기본 xaa, xab, …이고 split -b 1G dump.sql part_처럼 <b>접두사</b>를 주며, <b>-d</b>는 숫자 접미사(part_00), -a 3은 접미사 길이, --additional-suffix=.csv는 확장자. 용도: 업로드·이메일 크기 제한 넘기기, 병렬 처리를 위해 나누기, 큰 CSV를 도구가 읽을 수 있는 크기로 쪼개기. CSV는 헤더가 첫 조각에만 남는 점에 주의해요.",
+      "<b>합치기와 검증</b>: split 조각은 <b>cat part_* > 원본</b>으로 다시 합쳐요 — 쉘의 글로빙이 이름을 알파벳 순으로 정렬하므로 순서가 보장돼요. 전송 전후 <b>sha256sum</b>으로 원본과 합친 파일의 해시가 같은지 확인하는 습관이 중요해요. 압축과 함께 쓰면 tar czf - dir | split -b 1G - backup.tar.gz.part_(파이프 입력은 파일 이름 자리에 -) → 복원은 cat backup.tar.gz.part_* | tar xzf -. 다만 클라우드 저장소로 대용량 업로드라면 S3 멀티파트 업로드(aws s3 cp가 자동 처리)처럼 도구가 알아서 나누는 경우가 많아서 직접 split할 일은 줄었어요. 두 파일 비교·병합에는 join 외에 paste(줄 순서로 붙이기), comm(정렬된 두 파일의 공통·차이)도 함께 기억해 두세요.",
+    ],
+    points: [
+      "<b>join</b>: 공통 키로 두 파일 합치기 (SQL JOIN)",
+      "입력은 <b>키 기준 정렬</b> 필수, <b>-t · -1 · -2 · -a · -v · -o</b>",
+      "<b>split -l</b> 줄 수 · <b>-b</b> 크기 · <b>-n</b> 개수, 접두사 · <b>-d</b>",
+      "<b>cat part_* > 원본</b>으로 합치기, <b>sha256sum</b> 검증",
+      "tar | split 조합, S3는 멀티파트가 자동",
+    ],
+    practice: [
+      { tag: "Django", text: "운영 DB에서 뽑은 user_id 목록과 결제 로그의 user_id를 맞춰 볼 때, 간단한 확인이라면 join -t, <(sort -t, -k1,1 users.csv) <(sort -t, -k1,1 payments.csv)로 Django 셸을 열지 않고도 대조할 수 있어요. 결과를 정식 리포트로 남길 땐 SQL이나 pandas로 옮기세요." },
+      { tag: "AWS", text: "대용량 DB 덤프를 다른 서버로 옮길 때 업로드 제한이 있다면 split -b 1G -d dump.sql.gz part_ 후 전송하고, 받는 쪽에서 cat part_* > dump.sql.gz && sha256sum으로 검증하세요. S3로 올린다면 aws s3 cp가 멀티파트로 알아서 나눠요." },
+    ],
+    tables: [{
+      title: "join · split 옵션",
+      head: ["명령", "의미"],
+      rows: [
+        ["join a b", "첫 열이 같은 줄을 합침 (정렬 필요)"],
+        ["join -t, -1 2 -2 1 a b", "구분자 , · a의 2열과 b의 1열로"],
+        ["join -a 1 a b", "a의 짝 없는 줄도 출력"],
+        ["split -l 10000 f part_", "1만 줄씩"],
+        ["split -b 1G -d f part_", "1GB씩, 숫자 접미사"],
+        ["cat part_* > f", "다시 합치기"],
+      ],
+    }],
+    terms: [
+      ["join", "정렬된 두 파일을 공통 키로 합치는 명령"],
+      ["키 필드", "두 파일의 줄을 맞추는 기준 열"],
+      ["split", "큰 파일을 여러 조각으로 나누는 명령"],
+      ["sha256sum", "파일의 SHA-256 해시를 계산해 동일성을 검증하는 명령"],
+    ],
+  },
+];

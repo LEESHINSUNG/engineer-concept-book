@@ -1,0 +1,440 @@
+/* 챕터 8. 데이터 연동과 인증 */
+window.BOOK.chapters.find((c) => c.id === "ch8").concepts = [
+  /* ---------- 8-1 프론트엔드 데이터 연동 ---------- */
+  {
+    id: "data-fetching", file: "ch8/01-data-fetching.html",
+    title: "프론트엔드 데이터 연동 (REST 중심)",
+    summary: "API 호출을 한 곳에 모으고, 로딩·오류·빈 상태를 항상 그리며, 캐시와 무효화로 화면과 서버를 맞춘다",
+    analogy: {
+      icon: "📮", title: "우체국 창구 하나",
+      text: [
+        "부서마다 제각각 택배를 보내면 주소 형식도, 분실 처리도 다 달라요. <b>우체국 창구 하나</b>(API 클라이언트)로 모으면 규칙이 통일돼요.",
+        "받은 소포는 <b>보관함</b>(캐시)에 두고, 내용이 바뀌었다는 연락이 오면 다시 받아 와요(무효화).",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "ui", kind: "box", label: "화면 컴포넌트", x: 20, y: 130, w: 160, h: 60, color: "blue" },
+        { id: "q", kind: "box", label: "TanStack Query (캐시·재요청)", x: 230, y: 130, w: 200, h: 60, color: "green" },
+        { id: "cl", kind: "box", label: "API 클라이언트 (공통 처리)", x: 480, y: 120, w: 300, h: 80, color: "purple" },
+        { id: "st", kind: "box", label: "로딩 · 오류 · 빈 상태 · 성공", x: 20, y: 30, w: 410, h: 44, color: "orange" },
+        { id: "api", kind: "box", label: "REST API (DRF) / GraphQL", x: 480, y: 270, w: 300, h: 50, color: "gray" },
+        { id: "ty", kind: "box", label: "OpenAPI → 타입 생성 · Zod 검증", x: 20, y: 270, w: 410, h: 50, color: "red", hidden: true },
+      ],
+      links: [{ from: "ui", to: "q" }, { from: "q", to: "cl" }, { from: "cl", to: "api" }],
+    },
+    steps: [
+      { title: "API 클라이언트 한 곳", text: "fetch·axios 호출을 화면마다 흩지 말고 <b>API 클라이언트 모듈</b>에 모아요. 기본 URL, 인증 헤더·쿠키, 타임아웃, 오류 변환을 한 곳에서.",
+        do: [{ hl: "cl" }] },
+      { title: "서버 상태 라이브러리", text: "컴포넌트는 <b>TanStack Query</b> 같은 라이브러리로 데이터를 요청해요. 같은 데이터 중복 요청 제거, 캐시, 창 포커스 시 재검증을 해 줘요.",
+        do: [{ move: { path: "ui q cl api", label: "GET /orders", color: "green" } }] },
+      { title: "네 가지 상태", text: "모든 데이터 화면은 <b>로딩·오류·빈 상태·성공</b> 네 가지를 그려야 해요. 빈 목록과 오류를 구분하지 않으면 사용자가 헷갈려요.",
+        do: [{ hl: "st" }] },
+      { title: "변경과 무효화", text: "저장(mutation) 후엔 관련 캐시를 <b>무효화</b>해 목록을 다시 받아요. 즉시 반응이 중요하면 <b>낙관적 업데이트</b>(먼저 화면 반영, 실패 시 되돌림).",
+        do: [{ move: { path: "api cl q ui", label: "invalidate", color: "orange" } }] },
+      { title: "타입과 검증", text: "백엔드 <b>OpenAPI 스키마로 타입을 생성</b>하고, 중요한 응답은 <b>Zod</b>로 런타임 검증해 '필드명이 바뀌어 화면이 비는' 사고를 막아요.",
+        do: [{ show: "ty" }, { hl: "ty" }] },
+    ],
+    explain: [
+      "<b>API 방식</b>: <b>REST</b>(자원 URL + HTTP 메서드, 가장 일반적, Django REST Framework), <b>GraphQL</b>(클라이언트가 필요한 필드를 질의), tRPC(TypeScript 풀스택에서 함수 호출처럼 타입 공유), gRPC-Web, 실시간은 WebSocket·SSE. 요청 도구: fetch(표준), axios(인터셉터·자동 JSON·타임아웃), ky·ofetch(fetch 래퍼).",
+      "<b>패턴</b>: API 클라이언트 계층(기본 URL, credentials: 'include', CSRF 헤더, 오류 정규화, 401 처리), 서버 상태 라이브러리(<b>TanStack Query</b>: queryKey, staleTime, invalidateQueries, useMutation, 낙관적 업데이트, 무한 스크롤 useInfiniteQuery / SWR / RTK Query), 페이지네이션(오프셋 vs 커서), 디바운스 검색, 요청 취소(AbortController), 재시도·지수 백오프, 중복 제출 방지(버튼 비활성, 멱등 키).",
+      "<b>계약과 타입</b>: OpenAPI(DRF는 drf-spectacular)에서 openapi-typescript·Orval·hey-api로 타입·클라이언트·Query 훅까지 생성, Zod로 응답 검증, MSW(Mock Service Worker)로 백엔드 없이 개발·테스트. 서버 컴포넌트·SSR 프레임워크에선 서버에서 데이터를 가져와 HTML과 함께 보내는 방식도 써요(12장).",
+    ],
+    points: [
+      "API 호출은 <b>클라이언트 모듈 한 곳</b>에",
+      "<b>TanStack Query</b>: 캐시·중복 제거·재검증",
+      "항상 <b>로딩·오류·빈 상태·성공</b>",
+      "저장 후 <b>무효화</b> 또는 <b>낙관적 업데이트</b>",
+      "<b>OpenAPI 타입 생성 + Zod</b>, 개발·테스트엔 <b>MSW</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "DRF의 오류 응답({ field: ['메시지'] }, { detail: '…' })을 API 클라이언트에서 { status, message, fieldErrors } 형태로 정규화해 두면 React Hook Form의 setError로 필드별 오류를 바로 표시할 수 있어요. 화면마다 DRF 오류 형식을 해석하는 코드가 사라져요." },
+      { tag: "React", text: "목록 → 상세 → 수정 흐름에서 수정 저장 후 queryClient.invalidateQueries({ queryKey: ['orders'] })만 해도 목록과 상세가 함께 갱신돼요(접두어 일치). queryKey를 ['orders', 'list', filters], ['orders', 'detail', id]처럼 계층적으로 설계하는 게 요령이에요." },
+    ],
+    tables: [{
+      title: "API 방식 비교",
+      head: ["방식", "특징", "적합"],
+      rows: [
+        ["REST", "자원 URL + 메서드, HTTP 캐시 활용", "대부분의 업무 시스템"],
+        ["GraphQL", "필요한 필드만 한 번에, 스키마·타입", "복잡한 화면, 여러 클라이언트"],
+        ["tRPC", "TS 함수 호출처럼, 타입 자동 공유", "TS 풀스택 모노레포"],
+        ["WebSocket / SSE", "서버 푸시 실시간", "알림, 채팅, 진행률"],
+      ],
+    }],
+    terms: [
+      ["API 클라이언트", "API 호출 공통 처리를 모은 모듈"],
+      ["서버 상태", "서버가 원본인 데이터의 클라이언트 캐시"],
+      ["무효화", "캐시를 오래된 것으로 표시해 다시 받게 하는 것"],
+      ["낙관적 업데이트", "서버 응답 전에 화면을 먼저 바꾸는 기법"],
+      ["MSW", "네트워크 수준에서 API를 가짜로 응답하는 도구"],
+      ["커서 페이지네이션", "마지막 항목 기준으로 다음 페이지를 가져오는 방식"],
+    ],
+  },
+
+  /* ---------- 8-2 GraphQL ---------- */
+  {
+    id: "graphql", file: "ch8/02-graphql.html",
+    title: "GraphQL",
+    summary: "하나의 엔드포인트에 '이 모양으로 주세요'라고 질의하면 그 모양 그대로 받는다. 스키마가 계약이다",
+    analogy: {
+      icon: "🍱", title: "주문 맞춤 도시락",
+      text: [
+        "REST는 <b>정해진 세트 메뉴</b>예요. 밥만 필요해도 세트 전체를 받고(과다), 반찬이 부족하면 다른 세트를 또 시켜요(과소·여러 번 요청).",
+        "GraphQL은 <b>주문서에 칸을 직접 체크</b>하는 맞춤 도시락이에요. 원하는 것만, 한 번에.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "cl", icon: "📱", label: "클라이언트", x: 80, y: 150, size: 46 },
+        { id: "qr", kind: "box", label: "query { user(id: 1) { name orders(last: 3) { total } } }", x: 170, y: 30, w: 460, h: 50, color: "purple" },
+        { id: "gw", kind: "box", label: "POST /graphql (엔드포인트 하나)", x: 260, y: 130, w: 260, h: 50, color: "blue" },
+        { id: "sc", kind: "box", label: "스키마 (type User · Order)", x: 570, y: 110, w: 210, h: 44, color: "orange" },
+        { id: "rs", kind: "box", label: "리졸버 → DB·REST·서비스", x: 570, y: 170, w: 210, h: 44, color: "gray" },
+        { id: "res", kind: "box", label: "{ user: { name: \"Kim\", orders: [{ total: 12800 }, …] } }", x: 170, y: 270, w: 460, h: 50, color: "green", hidden: true },
+      ],
+      links: [{ from: "cl", to: "gw" }, { from: "gw", to: "sc", dashed: true }, { from: "gw", to: "rs", dashed: true }],
+    },
+    steps: [
+      { title: "REST의 고민", text: "화면 하나에 사용자·주문·상품이 필요하면 REST는 <b>여러 번 요청</b>하거나(과소 페칭), 필요 없는 필드까지 받아요(과다 페칭).",
+        do: [{ hl: "cl" }] },
+      { title: "질의 작성", text: "클라이언트가 <b>필요한 필드와 관계를 한 번에</b> 적은 query를 보내요. 응답은 <b>질의와 같은 모양</b>이에요.",
+        do: [{ hl: "qr" }, { move: { path: "cl gw", label: "query", color: "purple" } }] },
+      { title: "스키마", text: "서버는 <b>타입 스키마</b>(SDL)로 가능한 데이터·관계·연산을 정의해요. 스키마가 클라이언트와 서버의 <b>계약</b>이자 문서예요.",
+        do: [{ hl: "sc" }] },
+      { title: "리졸버", text: "각 필드는 <b>리졸버</b> 함수가 채워요. DB, 기존 REST API, 다른 마이크로서비스 어디서든 가져올 수 있어요.",
+        do: [{ hl: "rs" }, { move: { path: "gw rs", label: "resolve", color: "gray" } }] },
+      { title: "응답과 주의점", text: "원하는 모양 그대로 받아요. 대신 <b>N+1 쿼리</b>(DataLoader로 묶기), HTTP 캐시 활용 어려움, 깊은 질의 공격(깊이·복잡도 제한)을 신경 써야 해요.",
+        do: [{ show: "res" }, { move: { path: "gw cl", label: "JSON", color: "green" } }] },
+    ],
+    explain: [
+      "<b>GraphQL</b>은 Meta가 2012년 내부 개발, 2015년 공개한 API 질의 언어이자 런타임이에요(현재 GraphQL Foundation, 리눅스 재단). 보통 단일 엔드포인트(POST /graphql)에 질의를 보내고, 서버는 <b>스키마</b>에 따라 검증·실행해요. 연산 종류: <b>query</b>(조회), <b>mutation</b>(변경), <b>subscription</b>(실시간 구독, WebSocket·SSE).",
+      "<b>스키마와 문법</b>: SDL(type User { id: ID!, name: String!, orders: [Order!]! }), 스칼라(Int, Float, String, Boolean, ID, 사용자 정의), ! (non-null), 입력 타입(input), enum, interface·union, 인자, 변수($id: ID!), <b>프래그먼트</b>(재사용 필드 묶음), 별칭, 디렉티브(@include, @skip), 인트로스펙션(스키마 자체를 조회 → 도구·자동 완성·타입 생성의 기반). 오류는 HTTP 200에 errors 배열로 오는 경우가 많아 클라이언트 처리에 주의해요.",
+      "<b>장단점과 운영</b>: 장점 — 과다·과소 페칭 해결, 강한 타입과 코드 생성(GraphQL Code Generator), 여러 클라이언트(웹·앱)가 같은 API를 각자 필요한 만큼, 스키마 진화(필드 추가 + @deprecated). 단점·주의 — <b>N+1 문제</b>(DataLoader 배치), HTTP 캐시 어려움(Persisted Query·APQ로 GET 캐싱), 비용이 큰 질의 제한(깊이·복잡도·속도 제한), 파일 업로드 별도 처리, 권한을 필드 단위로 설계. 서버 구현: Apollo Server, GraphQL Yoga, Strawberry·Graphene(Django), AWS AppSync, Hasura·PostGraphile(DB에서 자동 생성), 여러 서비스 통합은 Federation.",
+    ],
+    points: [
+      "GraphQL = <b>필요한 필드만 한 번에</b>, 응답은 질의 모양",
+      "<b>query · mutation · subscription</b>",
+      "<b>스키마</b>(SDL)가 계약 · 인트로스펙션으로 타입 생성",
+      "<b>리졸버</b>가 필드를 채움 (DB·REST·서비스)",
+      "주의: <b>N+1(DataLoader)</b> · 캐시 · 질의 복잡도 제한",
+    ],
+    practice: [
+      { tag: "Django", text: "Django에서 GraphQL을 제공한다면 타입 힌트 기반의 Strawberry(strawberry-django)가 현대적이에요. 단, 중첩 필드에서 ORM 쿼리가 폭증하는 N+1이 쉽게 생기므로 strawberry-django의 쿼리 최적화(select_related·prefetch_related 자동 적용)나 DataLoader를 꼭 켜고, django-debug-toolbar로 쿼리 수를 확인하세요." },
+      { tag: "실무", text: "업무 시스템 대부분은 REST(DRF)로 충분해요. GraphQL은 웹·모바일·외부 파트너가 같은 데이터를 서로 다른 모양으로 많이 요구하거나, 한 화면이 여러 서비스 데이터를 조합해야 할 때 도입 효과가 커요. 도입 이유를 '유행'이 아니라 이 기준으로 설명하세요." },
+    ],
+    tables: [{
+      title: "REST vs GraphQL",
+      head: ["", "REST", "GraphQL"],
+      rows: [
+        ["엔드포인트", "자원마다 여러 개", "보통 하나"],
+        ["응답 모양", "서버가 결정", "클라이언트가 질의로 결정"],
+        ["과다·과소 페칭", "생기기 쉬움", "해결"],
+        ["HTTP 캐시", "쉬움 (GET + URL)", "어려움 (Persisted Query 등)"],
+        ["타입·문서", "OpenAPI (선택)", "스키마 내장"],
+        ["오류", "HTTP 상태 코드", "200 + errors 배열이 흔함"],
+      ],
+    }],
+    terms: [
+      ["GraphQL", "클라이언트가 필요한 데이터 모양을 질의하는 API 언어"],
+      ["스키마 (SDL)", "타입과 연산을 정의한 GraphQL 계약"],
+      ["리졸버", "필드 값을 가져오는 서버 함수"],
+      ["mutation", "데이터를 변경하는 GraphQL 연산"],
+      ["프래그먼트", "재사용 가능한 필드 묶음"],
+      ["DataLoader", "N+1을 막기 위해 요청을 모아 한 번에 처리하는 도구"],
+    ],
+  },
+
+  /* ---------- 8-3 Apollo ---------- */
+  {
+    id: "apollo", file: "ch8/03-apollo.html",
+    title: "Apollo Client",
+    summary: "GraphQL 질의를 보내고 결과를 정규화 캐시에 저장해, 같은 객체를 쓰는 모든 화면을 함께 갱신한다",
+    analogy: {
+      icon: "🗂️", title: "인물 카드 색인",
+      text: [
+        "받은 데이터를 화면별로 따로 보관하지 않고 <b>'User:1' 같은 카드</b>로 한 장씩 색인해 둬요.",
+        "누군가 User:1의 이름을 고치면 <b>카드 한 장만</b> 바꾸면 돼요. 그 카드를 보던 목록·상세·헤더가 모두 자동으로 새 이름을 보여 줘요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "c1", kind: "box", label: "목록: useQuery(GET_USERS)", x: 20, y: 30, w: 230, h: 44, color: "blue" },
+        { id: "c2", kind: "box", label: "상세: useQuery(GET_USER)", x: 20, y: 110, w: 230, h: 44, color: "blue" },
+        { id: "c3", kind: "box", label: "헤더: 내 이름 표시", x: 20, y: 190, w: 230, h: 44, color: "blue" },
+        { id: "cache", kind: "box", label: "InMemoryCache (User:1 · Order:7)", x: 300, y: 100, w: 260, h: 70, color: "purple" },
+        { id: "srv", kind: "box", label: "GraphQL 서버", x: 620, y: 110, w: 160, h: 50, color: "gray" },
+        { id: "mut", kind: "box", label: "useMutation(UPDATE_USER) → User:1 갱신", x: 300, y: 280, w: 380, h: 44, color: "orange", hidden: true },
+      ],
+      links: [{ from: "c1", to: "cache" }, { from: "c2", to: "cache" }, { from: "c3", to: "cache" }, { from: "cache", to: "srv" }],
+    },
+    steps: [
+      { title: "useQuery", text: "<b>ApolloProvider</b>로 앱을 감싸고 컴포넌트에서 <b>useQuery(QUERY)</b>를 부르면 loading·error·data를 받아요. 캐시에 있으면 네트워크 없이 바로 그려요.",
+        do: [{ move: { path: "c1 cache srv", label: "query", color: "blue" } }] },
+      { title: "정규화 캐시", text: "응답을 <b>__typename + id</b>로 쪼개 'User:1' 같은 항목으로 저장해요. 여러 질의가 같은 객체를 <b>공유</b>해요.",
+        do: [{ hl: "cache" }] },
+      { title: "mutation", text: "<b>useMutation</b>으로 변경하고 응답에 id와 바뀐 필드가 오면, 캐시의 그 항목이 자동 갱신돼요.",
+        do: [{ show: "mut" }, { move: { path: "srv cache", label: "User:1 갱신", color: "orange" } }] },
+      { title: "모든 화면이 함께", text: "User:1을 쓰는 <b>목록·상세·헤더가 동시에</b> 새 값으로 다시 그려져요. 화면끼리 상태를 맞추는 코드가 필요 없어요.",
+        do: [{ move: [{ path: "cache c1", label: "갱신", color: "purple" }, { path: "cache c2", label: "갱신", color: "purple", delay: 200 }, { path: "cache c3", label: "갱신", color: "purple", delay: 400 }] }] },
+      { title: "주의점", text: "목록에 항목이 <b>추가·삭제</b>될 땐 캐시가 자동으로 모르니 refetchQueries나 cache.modify로 직접 반영해요. 캐시 정책(fetchPolicy)도 이해해야 해요.",
+        do: [{ note: { id: "n1", x: 430, y: 235, text: "추가·삭제는 직접 반영", color: "red" } }] },
+    ],
+    explain: [
+      "<b>Apollo</b>는 Apollo GraphQL사가 만드는 GraphQL 플랫폼이에요. 프론트엔드에서는 <b>Apollo Client</b>(React·Vue·Angular·iOS·Android 지원)가 가장 널리 쓰이는 GraphQL 클라이언트이고, 서버 쪽에는 Apollo Server, 여러 서비스를 하나의 그래프로 묶는 <b>Apollo Federation</b>·GraphOS Router, 스키마 관리 플랫폼 GraphOS가 있어요.",
+      "<b>Apollo Client 핵심</b>: ApolloClient({ uri 또는 link, cache: new InMemoryCache() }), ApolloProvider, gql 태그, 훅(<b>useQuery</b>, useLazyQuery, <b>useMutation</b>, useSubscription, useSuspenseQuery·useFragment), <b>정규화 캐시</b>(__typename:id 키, typePolicies로 키 필드·병합 함수·페이지네이션 정의), fetchPolicy(cache-first(기본), cache-and-network, network-only, no-cache), 변경 후 처리(자동 갱신, refetchQueries, update 함수·cache.modify, optimisticResponse로 낙관적 업데이트), Link 체인(인증 헤더, 오류 처리, 재시도, WebSocket 분기), 로컬 상태(reactive variables), Apollo DevTools.",
+      "<b>대안과 선택</b>: urql(가볍고 확장 가능), <b>Relay</b>(Meta, 컴파일러 기반 대규모 최적화), graphql-request(캐시 없는 단순 클라이언트) + TanStack Query, GraphQL Code Generator로 타입 안전 훅 생성(TypedDocumentNode). 소·중규모는 Apollo나 urql, 매우 큰 GraphQL 앱은 Relay가 고려 대상이에요.",
+    ],
+    points: [
+      "Apollo Client = 대표 <b>GraphQL 클라이언트</b>",
+      "<b>useQuery · useMutation</b> → loading·error·data",
+      "<b>정규화 캐시</b>(__typename:id)로 객체 공유",
+      "한 객체 수정 → <b>모든 화면 자동 갱신</b>",
+      "목록 추가·삭제는 <b>refetch · cache.modify</b>로 직접",
+    ],
+    practice: [
+      { tag: "React", text: "GraphQL Code Generator의 client preset을 쓰면 const GetUser = graphql(`query GetUser($id: ID!) { user(id: $id) { id name } }`)만 써도 변수·결과 타입이 자동 생성되어 useQuery(GetUser, { variables: { id } })의 data가 완전히 타입 안전해져요. 스키마가 바뀌면 빌드에서 바로 깨져요." },
+      { tag: "실무", text: "mutation 응답에 id와 바뀐 필드를 반드시 포함하도록 팀 규칙을 정해 두세요(mutation { updateUser(...) { id name } }). id가 빠지면 정규화 캐시가 어떤 객체를 고칠지 몰라 화면이 갱신되지 않는 '왜 안 바뀌지?' 버그가 생겨요." },
+    ],
+    tables: [{
+      title: "fetchPolicy",
+      head: ["정책", "동작", "용도"],
+      rows: [
+        ["cache-first (기본)", "캐시 있으면 캐시만", "잘 안 바뀌는 데이터"],
+        ["cache-and-network", "캐시 먼저 보여 주고 네트워크로 갱신", "빠른 표시 + 최신화"],
+        ["network-only", "항상 네트워크 (결과는 캐시에 저장)", "최신이 중요"],
+        ["no-cache", "네트워크, 캐시 저장 안 함", "일회성 민감 데이터"],
+        ["cache-only", "캐시만", "오프라인·로컬"],
+      ],
+    }],
+    terms: [
+      ["Apollo Client", "정규화 캐시를 갖춘 GraphQL 클라이언트"],
+      ["InMemoryCache", "Apollo의 정규화 캐시 구현"],
+      ["정규화", "응답을 객체 단위로 쪼개 id로 저장하는 것"],
+      ["fetchPolicy", "캐시와 네트워크 사용 방식을 정하는 옵션"],
+      ["Apollo Federation", "여러 GraphQL 서비스를 하나의 그래프로 합치는 방식"],
+      ["urql", "가벼운 GraphQL 클라이언트"],
+    ],
+  },
+
+  /* ---------- 8-4 Relay ---------- */
+  {
+    id: "relay", file: "ch8/04-relay.html",
+    title: "Relay",
+    summary: "컴포넌트마다 필요한 데이터를 프래그먼트로 선언하고, 컴파일러가 화면 단위 질의로 합쳐 최적화한다",
+    analogy: {
+      icon: "🧩", title: "각자 쓴 장보기 메모 합치기",
+      text: [
+        "가족 각자가 필요한 것을 <b>메모</b>(프래그먼트)로 적어 두면, 엄마(컴파일러)가 <b>하나의 장보기 목록</b>(질의)으로 합쳐 마트에 한 번만 가요.",
+        "그리고 각자는 <b>자기 메모에 적은 것만</b> 받을 수 있어요. 남의 물건에 손대지 않으니 바꿔도 서로 깨지지 않아요(데이터 마스킹).",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "f1", kind: "box", label: "UserAvatar: fragment { avatarUrl }", x: 20, y: 30, w: 330, h: 44, color: "blue" },
+        { id: "f2", kind: "box", label: "UserName: fragment { name }", x: 20, y: 90, w: 330, h: 44, color: "blue" },
+        { id: "f3", kind: "box", label: "OrderList: fragment { orders }", x: 20, y: 150, w: 330, h: 44, color: "blue" },
+        { id: "rc", icon: "⚙️", label: "Relay 컴파일러 (빌드 시)", x: 450, y: 110, size: 50 },
+        { id: "q", kind: "box", label: "ProfilePageQuery (한 번의 요청)", x: 560, y: 90, w: 220, h: 44, color: "purple" },
+        { id: "mask", kind: "box", label: "데이터 마스킹: 각 컴포넌트는 자기 필드만", x: 20, y: 260, w: 400, h: 44, color: "green", hidden: true },
+        { id: "conn", kind: "box", label: "Connection · 페이지네이션 표준", x: 460, y: 260, w: 320, h: 44, color: "orange", hidden: true },
+      ],
+      links: [{ from: "f1", to: "rc" }, { from: "f2", to: "rc" }, { from: "f3", to: "rc" }, { from: "rc", to: "q" }],
+    },
+    steps: [
+      { title: "컴포넌트가 데이터를 선언", text: "각 컴포넌트가 자기에게 필요한 필드를 <b>GraphQL 프래그먼트</b>로 바로 옆에 적어요(colocation). 부모가 자식의 필요를 알 필요가 없어요.",
+        do: [{ hl: "f1 f2 f3" }] },
+      { title: "컴파일러가 합친다", text: "<b>Relay 컴파일러</b>가 빌드 때 프래그먼트를 모아 <b>화면 단위의 질의 하나</b>로 만들고, 타입과 최적화된 코드를 생성해요.",
+        do: [{ move: [{ path: "f1 rc", label: "fragment", color: "blue" }, { path: "f2 rc", label: "fragment", color: "blue", delay: 200 }, { path: "f3 rc", label: "fragment", color: "blue", delay: 400 }] }, { hl: "rc q" }] },
+      { title: "한 번의 요청", text: "화면이 열릴 때 <b>필요한 데이터 전체를 한 번에</b> 요청해요. 컴포넌트마다 따로 요청하는 워터폴이 없어요.",
+        do: [{ hl: "q" }] },
+      { title: "데이터 마스킹", text: "각 컴포넌트는 <b>자기 프래그먼트에 적은 필드만</b> 읽을 수 있어요. 다른 컴포넌트 필드에 몰래 의존하지 않으니 수정해도 안전해요.",
+        do: [{ show: "mask" }, { hl: "mask" }] },
+      { title: "규약이 있는 대신", text: "서버 스키마가 <b>Node 인터페이스(전역 id)·Connection(페이지네이션)</b> 규약을 따라야 하고 학습 비용이 커요. 대규모 앱일수록 이득이 커요.",
+        do: [{ show: "conn" }, { hl: "conn" }] },
+    ],
+    explain: [
+      "<b>Relay</b>는 Meta가 Facebook·Instagram 같은 초대형 React 앱을 위해 만든 GraphQL 클라이언트예요. 2015년 첫 버전 이후 'Relay Modern'(2017)으로 재설계되었고 현재는 그냥 Relay로 불려요. 핵심 철학: <b>프래그먼트 colocation</b>(데이터 요구를 컴포넌트 옆에), <b>컴파일러</b>(빌드 시 질의 생성·검증·최적화, Rust로 재작성), <b>데이터 마스킹</b>(컴포넌트는 자기 프래그먼트 데이터만 접근).",
+      "<b>API</b>: graphql 태그 + 컴파일러가 만든 아티팩트, useLazyLoadQuery·<b>usePreloadedQuery</b>(라우트 전환 전에 미리 로드해 렌더-후-요청 워터폴 방지), <b>useFragment</b>, usePaginationFragment(@connection), useRefetchableFragment, useMutation·useSubscription, 정규화 스토어(전역 id 기반), 낙관적 업데이트, Suspense 통합, @defer·@stream 지원. 생성된 TypeScript 타입으로 완전한 타입 안전.",
+      "<b>서버 규약</b>: <b>Node 인터페이스</b>(전역 고유 id로 어떤 객체든 node(id:)로 다시 조회), <b>Connection 명세</b>(edges·node·pageInfo·cursor로 커서 페이지네이션), mutation 입력 형식. 이 규약은 Relay를 쓰지 않아도 좋은 GraphQL 설계 관례로 널리 쓰여요. 선택: 대규모 팀·복잡한 화면·성능이 중요하면 Relay, 빠른 도입과 유연성이 중요하면 Apollo·urql. Apollo도 useFragment·데이터 마스킹 기능을 도입하며 Relay 방식에 다가가고 있어요.",
+    ],
+    points: [
+      "Relay = Meta의 <b>대규모용 GraphQL 클라이언트</b>",
+      "컴포넌트 옆에 <b>프래그먼트</b>로 데이터 선언",
+      "<b>컴파일러</b>가 화면 단위 질의로 합침 → 한 번에 요청",
+      "<b>데이터 마스킹</b>: 자기 필드만 접근",
+      "서버 규약: <b>Node(전역 id) · Connection</b>",
+    ],
+    practice: [
+      { tag: "React", text: "Relay를 도입하지 않더라도 '컴포넌트 옆에 필요한 필드를 프래그먼트로 선언'하는 방식은 Apollo + GraphQL Code Generator의 fragment masking으로도 따라 할 수 있어요. 부모 질의가 자식 프래그먼트를 ...UserCard_user로 펼쳐 넣고, 자식은 useFragment로 자기 데이터만 읽게 하면 수정 시 영향 범위가 명확해져요." },
+      { tag: "Django", text: "Django에서 Relay 호환 스키마가 필요하면 Strawberry(또는 Graphene)의 relay 모듈로 Node 인터페이스와 Connection 페이지네이션을 바로 만들 수 있어요. 전역 id는 'User:12'를 base64로 인코딩한 형태가 관례예요." },
+    ],
+    tables: [{
+      title: "Apollo Client vs Relay",
+      head: ["", "Apollo Client", "Relay"],
+      rows: [
+        ["진입 장벽", "낮음", "높음 (컴파일러·규약)"],
+        ["질의 작성", "컴포넌트별 자유", "프래그먼트 colocation + 화면 질의"],
+        ["서버 요구", "없음", "Node · Connection 규약"],
+        ["프레임워크", "React 외 다수", "React 전용"],
+        ["강점", "유연함, 생태계", "대규모 성능·안전한 변경"],
+      ],
+    }],
+    terms: [
+      ["Relay", "Meta의 컴파일러 기반 GraphQL 클라이언트"],
+      ["colocation", "데이터 요구를 쓰는 컴포넌트 옆에 두는 것"],
+      ["데이터 마스킹", "컴포넌트가 자기 프래그먼트 필드만 보게 하는 것"],
+      ["Node 인터페이스", "전역 id로 객체를 다시 조회하는 GraphQL 규약"],
+      ["Connection", "edges·pageInfo 기반 커서 페이지네이션 규약"],
+      ["usePreloadedQuery", "렌더 전에 미리 요청한 데이터를 쓰는 Relay 훅"],
+    ],
+  },
+
+  /* ---------- 8-5 인증 방식 ---------- */
+  {
+    id: "auth-strategies", file: "ch8/05-auth-strategies.html",
+    title: "인증 방식: 세션·토큰·JWT",
+    summary: "로그인 후 '이 사람이 누구인지'를 매 요청마다 증명하는 방법. 세션 쿠키와 토큰(JWT)의 차이와 저장 위치가 핵심",
+    analogy: {
+      icon: "🎫", title: "놀이공원 입장 방식",
+      text: [
+        "<b>세션</b>: 입구에서 손목에 번호 팔찌를 채워 줘요. 놀이기구마다 직원이 <b>명부</b>(서버 세션 저장소)에서 번호를 확인해요.",
+        "<b>토큰(JWT)</b>: 이름·권한·유효기간이 적힌 <b>위조 방지 자유이용권</b>을 줘요. 직원은 명부 없이 <b>도장(서명)</b>만 확인해요. 대신 분실하면 기간까지 회수가 어려워요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "br", icon: "🌐", label: "브라우저", x: 80, y: 170, size: 46 },
+        { id: "sv", kind: "box", label: "서버 (Django)", x: 360, y: 140, w: 180, h: 60, color: "blue" },
+        { id: "ss", kind: "box", label: "세션 저장소 (DB·Redis)", x: 600, y: 60, w: 180, h: 50, color: "gray" },
+        { id: "ck", kind: "box", label: "Cookie: sessionid (HttpOnly · Secure · SameSite)", x: 140, y: 30, w: 420, h: 44, color: "green", hidden: true },
+        { id: "jwt", kind: "box", label: "Authorization: Bearer eyJ… (서명 검증만)", x: 140, y: 280, w: 420, h: 44, color: "purple", hidden: true },
+        { id: "kp", kind: "box", label: "공개 키로 서명 검증", x: 600, y: 230, w: 180, h: 50, color: "purple", hidden: true },
+      ],
+      links: [{ from: "br", to: "sv" }, { from: "sv", to: "ss", dashed: true }],
+    },
+    steps: [
+      { title: "인증과 인가", text: "<b>인증</b>(Authentication)은 '누구인가', <b>인가</b>(Authorization)는 '무엇을 해도 되는가'. HTTP는 상태가 없어서 로그인 후 매 요청마다 신원을 증명할 방법이 필요해요.",
+        do: [{ hl: "sv" }] },
+      { title: "세션 쿠키", text: "로그인하면 서버가 세션을 만들고 <b>세션 id를 쿠키</b>로 줘요. 브라우저가 매 요청에 자동으로 보내고, 서버는 저장소에서 사용자를 찾아요. <b>즉시 로그아웃(무효화)</b>이 쉬워요.",
+        do: [{ show: "ck" }, { move: { path: "br sv ss", label: "sessionid", color: "green" } }] },
+      { title: "쿠키 보안 속성", text: "<b>HttpOnly</b>(JS가 못 읽음 → XSS 탈취 방지), <b>Secure</b>(HTTPS만), <b>SameSite=Lax/Strict</b>(다른 사이트 요청에 안 붙음 → CSRF 완화). 쿠키 인증엔 <b>CSRF 토큰</b>도 함께.",
+        do: [{ hl: "ck" }] },
+      { title: "토큰 (JWT)", text: "<b>JWT</b>는 사용자 정보와 만료 시간을 담고 <b>서명</b>된 토큰이에요. 서버는 저장소 조회 없이 서명만 검증해요. 여러 서비스·모바일 앱·외부 API에 유리하지만 <b>발급 후 취소가 어려워</b> 짧은 만료 + 리프레시 토큰을 써요.",
+        do: [{ hide: "ck" }, { show: "jwt kp" }, { move: { path: "br sv", label: "Bearer", color: "purple" } }] },
+      { title: "브라우저에선 어디에?", text: "SPA에서 토큰을 <b>localStorage에 두면 XSS 한 번에 탈취</b>돼요. 같은 도메인이라면 <b>HttpOnly 쿠키 세션</b>이 가장 안전한 기본값이고, 토큰은 메모리 + HttpOnly 리프레시 쿠키(또는 BFF)로 다뤄요.",
+        do: [{ note: { id: "n1", x: 690, y: 296, text: "localStorage 토큰 ✗", color: "red" } }] },
+    ],
+    explain: [
+      "<b>인증 전략</b>은 사용자가 누구인지 확인하고 그 사실을 이후 요청에서 증명하는 방식이에요. 대표: <b>세션 기반</b>(서버 저장 세션 + 쿠키의 세션 id — Django 기본, 상태 저장, 즉시 무효화 쉬움, 서버 저장소 필요), <b>토큰 기반</b>(JWT 등 자체 포함 토큰을 Authorization 헤더로 — 무상태·확장 쉬움, 취소 어려움), API 키(서버 간·외부 연동), Basic 인증(테스트·내부용), <b>OAuth 2.0 / OpenID Connect</b>(위임·소셜 로그인·SSO), <b>패스키</b>(WebAuthn 공개키 기반, 피싱에 강함), 다중 요소 인증(MFA: TOTP 앱, SMS, 보안 키), 매직 링크.",
+      "<b>JWT</b>(JSON Web Token)는 header.payload.signature를 base64url로 이은 문자열이에요. payload(클레임: sub, exp, iat, iss, aud, 역할)는 <b>암호화가 아니라 인코딩</b>이라 누구나 읽을 수 있으니 비밀 정보를 넣지 않아요. 서명(HS256 공유 비밀, RS256·ES256 공개키)으로 변조를 검출해요. 운영 원칙: 짧은 액세스 토큰(5~15분) + 리프레시 토큰(회전·재사용 탐지), 알고리즘 고정(alg: none 거부), aud·iss·exp 검증, 로그아웃·권한 변경 시 차단 목록 또는 짧은 만료.",
+      "<b>브라우저 SPA에서의 선택</b>: 프론트와 API가 같은 사이트면 <b>HttpOnly·Secure·SameSite 쿠키 세션 + CSRF 토큰</b>이 가장 단순하고 안전해요. 다른 도메인이거나 여러 API를 부른다면 <b>BFF</b>(Backend for Frontend: 서버가 토큰을 보관하고 브라우저엔 세션 쿠키만) 패턴이 권장돼요. localStorage·sessionStorage의 토큰은 XSS 한 번으로 탈취되고, 쿠키 인증은 CSRF 대책이 필요해요. 프론트의 '로그인 여부에 따른 화면 숨김'은 UX일 뿐, <b>실제 권한 검사는 항상 서버</b>에서 해요.",
+    ],
+    points: [
+      "<b>인증</b>(누구) vs <b>인가</b>(무엇을 해도 되나)",
+      "<b>세션</b>: 서버 저장 + 쿠키 id, 즉시 무효화 쉬움",
+      "쿠키는 <b>HttpOnly · Secure · SameSite</b> + CSRF 토큰",
+      "<b>JWT</b>: 서명된 자체 포함 토큰, 짧은 만료 + 리프레시",
+      "브라우저 토큰을 <b>localStorage ✗</b>, 권한 검사는 <b>항상 서버</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "React SPA와 Django가 같은 도메인(예: app.example.com과 /api)이라면 SimpleJWT보다 Django 기본 세션 인증 + SessionAuthentication이 단순하고 안전해요. SESSION_COOKIE_SECURE·SESSION_COOKIE_HTTPONLY·CSRF_COOKIE_SECURE를 켜고, React에선 csrftoken 쿠키 값을 X-CSRFToken 헤더로 보내면 돼요. 모바일 앱이 같이 쓸 때만 토큰 방식을 추가하세요." },
+      { tag: "AWS", text: "Cognito로 인증할 때 Amplify 기본 설정은 토큰을 localStorage에 저장해요. 보안 요구가 높다면 Amplify의 쿠키 저장소 옵션을 쓰거나, 서버(BFF, Next.js 서버·Lambda)에서 OAuth 코드 교환을 하고 브라우저엔 HttpOnly 세션 쿠키만 주는 구조로 바꾸세요." },
+    ],
+    tables: [{
+      title: "세션 vs JWT",
+      head: ["", "세션 (쿠키)", "JWT (토큰)"],
+      rows: [
+        ["상태", "서버에 저장 (상태 저장)", "토큰에 포함 (무상태)"],
+        ["검증", "저장소 조회", "서명 검증"],
+        ["즉시 로그아웃", "쉬움 (세션 삭제)", "어려움 (만료까지 유효)"],
+        ["확장성", "공유 저장소(Redis) 필요", "서비스 간 쉬움"],
+        ["브라우저 보안", "HttpOnly 쿠키 + CSRF 대책", "저장 위치 주의 (XSS)"],
+        ["적합", "같은 도메인 웹 앱", "모바일·외부 API·마이크로서비스"],
+      ],
+    }],
+    terms: [
+      ["인증", "사용자가 누구인지 확인하는 것"],
+      ["인가", "사용자가 할 수 있는 일을 결정하는 것"],
+      ["세션", "서버가 저장하는 로그인 상태"],
+      ["JWT", "서명된 JSON 클레임 토큰"],
+      ["HttpOnly", "JavaScript가 쿠키를 읽지 못하게 하는 속성"],
+      ["BFF", "프론트 전용 백엔드가 토큰을 대신 관리하는 패턴"],
+    ],
+  },
+
+  /* ---------- 8-6 OAuth·OIDC·패스키 ---------- */
+  {
+    id: "oauth-oidc", file: "ch8/06-oauth-oidc.html",
+    title: "OAuth 2.0 · OpenID Connect · 패스키",
+    summary: "비밀번호를 넘기지 않고 권한을 위임받는 OAuth, 그 위에 '누구인지'를 더한 OIDC, 비밀번호 자체를 없애는 패스키",
+    analogy: {
+      icon: "🏨", title: "호텔 카드 키",
+      text: [
+        "호텔은 손님에게 <b>건물 마스터키</b>(비밀번호)를 주지 않고, <b>방 하나·기간 한정 카드 키</b>(액세스 토큰)를 줘요. 프런트(인가 서버)가 신분 확인 후 발급해요.",
+        "<b>OIDC</b>는 카드 키와 함께 '이 손님은 Kim 씨입니다'라는 <b>신분 확인서</b>(ID 토큰)도 주는 것이에요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "u", icon: "🙋", label: "사용자", x: 60, y: 60, size: 42 },
+        { id: "app", kind: "box", label: "우리 앱 (클라이언트)", x: 20, y: 200, w: 180, h: 54, color: "blue" },
+        { id: "idp", kind: "box", label: "인가 서버 (IdP: Google · Cognito)", x: 300, y: 30, w: 300, h: 60, color: "orange" },
+        { id: "api", kind: "box", label: "API (리소스 서버)", x: 600, y: 200, w: 180, h: 54, color: "gray" },
+        { id: "tok", kind: "box", label: "access token + ID token (OIDC)", x: 280, y: 200, w: 260, h: 54, color: "purple", hidden: true },
+        { id: "pk", kind: "box", label: "패스키: 기기 생체 인증 + 공개키 서명 (비밀번호 없음)", x: 140, y: 300, w: 520, h: 44, color: "green", hidden: true },
+      ],
+      links: [{ from: "u", to: "idp", dashed: true }, { from: "app", to: "idp" }, { from: "app", to: "api" }],
+    },
+    steps: [
+      { title: "인가 요청", text: "'Google로 로그인'을 누르면 앱이 사용자를 <b>인가 서버로 리다이렉트</b>해요. 우리 앱은 비밀번호를 <b>보지도 저장하지도 않아요</b>.",
+        do: [{ move: { path: "app idp", label: "redirect", color: "blue" } }] },
+      { title: "사용자 동의", text: "사용자는 IdP에서 로그인하고 '이 앱이 이메일·프로필을 보는 데 동의'해요(<b>scope</b>).",
+        do: [{ move: { path: "u idp", label: "로그인·동의", color: "orange" } }] },
+      { title: "코드 → 토큰 교환", text: "IdP가 <b>인가 코드</b>를 앱으로 돌려주고, 앱은 그 코드를 <b>토큰으로 교환</b>해요. SPA·모바일은 <b>PKCE</b>로 코드 가로채기를 막아요.",
+        do: [{ show: "tok" }, { move: { path: "idp app", label: "code → token", color: "purple" } }] },
+      { title: "API 호출과 OIDC", text: "<b>액세스 토큰</b>으로 API를 부르고, OIDC의 <b>ID 토큰</b>으로 '누구인지'(sub, email)를 알아요. 회사 SSO(Entra ID 등)도 같은 흐름이에요.",
+        do: [{ move: { path: "app api", label: "Bearer", color: "gray" } }] },
+      { title: "패스키", text: "<b>패스키</b>(WebAuthn)는 기기의 생체 인증으로 <b>개인키 서명</b>을 만들어 로그인해요. 서버엔 공개키만 있어서 유출돼도 안전하고 <b>피싱 사이트에선 동작하지 않아요</b>.",
+        do: [{ show: "pk" }, { hl: "pk" }] },
+    ],
+    explain: [
+      "<b>OAuth 2.0</b>(RFC 6749)은 <b>권한 위임</b> 프레임워크예요. 역할: 리소스 소유자(사용자), 클라이언트(우리 앱), 인가 서버(토큰 발급), 리소스 서버(API). 흐름(grant): <b>Authorization Code + PKCE</b>(웹·SPA·모바일 모두의 표준 권장), Client Credentials(서버 간), Device Code(TV·CLI), Refresh Token. 예전의 Implicit·Password grant는 보안 문제로 쓰지 않아요(OAuth 2.1에서 제거). scope로 권한 범위를 제한해요.",
+      "<b>OpenID Connect(OIDC)</b>는 OAuth 2.0 위에 <b>인증 계층</b>을 더한 표준이에요. <b>ID 토큰</b>(JWT: sub, iss, aud, exp, email, name), UserInfo 엔드포인트, 디스커버리(/.well-known/openid-configuration), 표준 scope(openid, profile, email). 소셜 로그인(Google, Apple, LINE), 기업 SSO(Microsoft Entra ID, Okta), 클라우드 인증 서비스(Amazon Cognito, Auth0, Firebase Auth, Keycloak)가 모두 OIDC를 지원해요. 기업에선 SAML 2.0도 여전히 많이 쓰여요.",
+      "<b>패스키</b>(Passkeys)는 FIDO2·<b>WebAuthn</b> 기반 비밀번호 없는 인증이에요. 등록 시 기기가 사이트별 키 쌍을 만들어 공개키만 서버에 저장, 로그인 시 생체·PIN으로 잠금 해제한 개인키로 서버의 챌린지에 서명해요. <b>도메인에 묶여 있어 피싱에 강하고</b>, 서버 유출에도 안전하며, iCloud 키체인·Google 비밀번호 관리자로 기기 간 동기화돼요. 프론트에선 navigator.credentials.create()·get() 또는 SimpleWebAuthn 같은 라이브러리를 써요. 직접 구현보다 검증된 인증 서비스·라이브러리(Auth.js, Better Auth, Clerk, Cognito) 사용이 안전해요.",
+    ],
+    points: [
+      "<b>OAuth 2.0</b> = 비밀번호 없이 <b>권한 위임</b> (access token)",
+      "표준 흐름: <b>Authorization Code + PKCE</b>",
+      "<b>OIDC</b> = OAuth + 인증 (<b>ID 토큰</b>), 소셜 로그인·SSO",
+      "<b>패스키</b>(WebAuthn) = 공개키 서명, <b>피싱에 강함</b>",
+      "직접 구현보다 <b>검증된 IdP·라이브러리</b>",
+    ],
+    practice: [
+      { tag: "AWS", text: "Cognito 사용자 풀에 Google·Microsoft Entra ID를 IdP로 연결하면 앱은 Cognito 하나와만 OIDC로 대화하면 돼요. Hosted UI(관리형 로그인)를 쓰면 Authorization Code + PKCE 흐름이 기본이고, 최근 Cognito는 패스키 로그인도 지원해요. 앱 클라이언트는 공개 클라이언트(시크릿 없음)로 만들고 콜백 URL을 정확히 등록하세요." },
+      { tag: "Django", text: "사내 업무 시스템에 회사 Microsoft 계정 SSO를 붙여 달라는 요청이 오면 Django에선 django-allauth(Microsoft·OIDC 제공자)나 mozilla-django-oidc로 Entra ID와 OIDC 연동을 하고, 로그인 후엔 일반 Django 세션을 쓰는 구성이 가장 단순해요. 그룹 클레임으로 Django 권한 그룹을 매핑할 수 있어요." },
+    ],
+    tables: [{
+      title: "OAuth 2.0 흐름 (grant) 선택",
+      head: ["상황", "흐름"],
+      rows: [
+        ["웹 앱 · SPA · 모바일", "Authorization Code + PKCE"],
+        ["서버 간 통신 (사용자 없음)", "Client Credentials"],
+        ["TV · CLI (입력 어려움)", "Device Authorization"],
+        ["토큰 갱신", "Refresh Token (회전)"],
+        ["❌ 쓰지 않음", "Implicit, Resource Owner Password"],
+      ],
+    }, {
+      title: "인증 수단 비교",
+      head: ["수단", "피싱 저항", "사용자 편의"],
+      rows: [["비밀번호", "약함", "보통 (기억해야 함)"], ["비밀번호 + SMS", "약함", "보통"], ["비밀번호 + TOTP 앱", "보통", "보통"], ["패스키", "강함", "좋음 (생체 인증)"]],
+    }],
+    terms: [
+      ["OAuth 2.0", "권한을 위임하는 인가 프레임워크"],
+      ["PKCE", "인가 코드 가로채기를 막는 확장 (코드 검증자)"],
+      ["OIDC", "OAuth 2.0 위의 인증 표준"],
+      ["ID 토큰", "사용자 신원 정보를 담은 OIDC JWT"],
+      ["IdP", "신원을 확인해 주는 서비스 (Identity Provider)"],
+      ["패스키", "WebAuthn 기반 비밀번호 없는 인증"],
+    ],
+  },
+];

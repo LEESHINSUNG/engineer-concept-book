@@ -1,0 +1,22 @@
+window.BOOK = {
+  key: "django", category: "개발 엔지니어", engineer: "Django", icon: "🟩",
+  intro: "roadmap.sh Django 로드맵의 모든 토픽(113개)을 16개 챕터로 나눠, 매일 쓰는 Django를 요청 흐름·ORM·인증·비동기·테스트·배포까지 '왜 그렇게 동작하는지' 원리부터 다시 쌓아 갑니다.",
+  chapters: [
+    { id: "ch1", no: 1, title: "웹과 Django 시작", desc: "웹의 동작, 웹 프레임워크, MVC와 MTV, 설치와 가상 환경, 프로젝트와 앱, 실행" },
+    { id: "ch2", no: 2, title: "프로젝트 구조와 URL", desc: "manage.py, settings.py, Django 셸, 요청-응답 흐름, URLconf, 경로 변환기, 이름 있는 URL과 reverse" },
+    { id: "ch3", no: 3, title: "뷰", desc: "함수 기반 뷰, 클래스 기반 뷰, 제네릭 뷰(List·Detail·Create·Update·Delete), 뷰 커스터마이징, 오류 페이지, 페이지네이션" },
+    { id: "ch4", no: 4, title: "템플릿과 정적 파일", desc: "DTL 문법, 변수·조건·반복·주석, 필터와 태그, 템플릿 상속, 정적 파일, 미디어" },
+    { id: "ch5", no: 5, title: "폼과 메시지", desc: "폼 검증, 모델 폼 검증, CSRF, 메시지 프레임워크" },
+    { id: "ch6", no: 6, title: "모델", desc: "models.py, 필드 타입과 옵션, 커스텀 필드, 관계, 모델 메서드, 모델 상속" },
+    { id: "ch7", no: 7, title: "데이터베이스와 마이그레이션", desc: "DB 설정, SQLite·PostgreSQL·MySQL·MariaDB, 마이그레이션" },
+    { id: "ch8", no: 8, title: "Django ORM", desc: "조회와 필터·룩업, 생성·수정·삭제, 집계, Raw SQL, 트랜잭션, 쿼리 최적화" },
+    { id: "ch9", no: 9, title: "Django Admin", desc: "관리자 사이트, admin.py 등록, 관리자 커스터마이징" },
+    { id: "ch10", no: 10, title: "인증과 권한", desc: "인증, 인가, 기본 User 모델, 커스텀 User 모델, 사용자와 권한, django-allauth" },
+    { id: "ch11", no: 11, title: "미들웨어·시그널·현지화", desc: "미들웨어, 커스텀 미들웨어, 라우팅 미들웨어, 시그널, 현지화(i18n·l10n)" },
+    { id: "ch12", no: 12, title: "비동기·백그라운드·캐시", desc: "비동기 Django, 백그라운드 작업, Celery, 캐싱" },
+    { id: "ch13", no: 13, title: "로깅과 디버깅", desc: "로깅(로거·핸들러·필터·포매터), 디버깅, pdb·ipdb, Debug Toolbar, django-silk" },
+    { id: "ch14", no: 14, title: "테스트", desc: "Django 테스트 프레임워크, tests.py, unittest와 TestCase, pytest, 픽스처" },
+    { id: "ch15", no: 15, title: "REST API", desc: "Django REST Framework, 시리얼라이저, 뷰와 뷰셋, 라우터, Django Ninja" },
+    { id: "ch16", no: 16, title: "배포", desc: "배포, 운영 체크리스트, WhiteNoise" },
+  ],
+};

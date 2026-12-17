@@ -1,0 +1,507 @@
+/* 챕터 11. 디스크와 파일 시스템 */
+window.BOOK.chapters.find((c) => c.id === "ch11").concepts = [
+  /* ---------- 11-1 디스크와 파일 시스템 개요 ---------- */
+  {
+    id: "disks-fs", file: "ch11/01-disks-fs.html",
+    title: "디스크와 파일 시스템 개요",
+    summary: "저장 장치는 블록 장치(/dev/sda, /dev/nvme0n1)로 보이고, 파티션으로 나눈 뒤 파일 시스템을 만들어 디렉터리 트리에 마운트해야 쓸 수 있다. lsblk·blkid·df로 이 층을 확인한다",
+    analogy: {
+      icon: "🏗️", title: "빈 땅 → 구획 → 건물 → 주소",
+      text: [
+        "새 디스크는 <b>빈 땅</b>이에요. <b>구획(파티션)</b>을 나누고, 그 위에 <b>건물(파일 시스템)</b>을 지어야 짐(파일)을 넣을 수 있어요.",
+        "마지막으로 그 건물을 <b>도로명 주소(마운트 지점, /data)</b>에 연결해야 사람들이 찾아갈 수 있어요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "dev", kind: "box", label: "블록 장치 /dev/nvme1n1", x: 20, y: 40, w: 200, h: 50, color: "blue" },
+        { id: "part", kind: "box", label: "파티션 /dev/nvme1n1p1", x: 260, y: 40, w: 200, h: 50, color: "orange" },
+        { id: "fs", kind: "box", label: "파일 시스템 ext4 · xfs", x: 500, y: 40, w: 200, h: 50, color: "green" },
+        { id: "mnt", kind: "box", label: "마운트 → /data", x: 500, y: 130, w: 200, h: 50, color: "purple" },
+        { id: "lvm", kind: "box", label: "(선택) LVM · RAID 층", x: 260, y: 130, w: 200, h: 50, color: "red", hidden: true },
+        { id: "cmd", kind: "box", label: "lsblk -f · blkid · df -hT · findmnt", x: 20, y: 230, w: 680, h: 44, color: "blue", hidden: true },
+        { id: "names", kind: "box", label: "sd* (SATA·SCSI) · nvme* · xvd* · vd* (가상)", x: 20, y: 285, w: 680, h: 36, color: "orange", hidden: true },
+      ],
+      links: [{ from: "dev", to: "part" }, { from: "part", to: "fs" }, { from: "fs", to: "mnt" }, { id: "ll", from: "part", to: "lvm", dashed: true, hidden: true }],
+    },
+    steps: [
+      { title: "블록 장치", text: "디스크는 <b>/dev</b> 아래 블록 장치로 보여요. SATA·SCSI는 <b>sda</b>, NVMe는 <b>nvme0n1</b>, 가상 디스크는 <b>vda·xvda</b>.",
+        do: [{ show: "names" }, { hl: "dev names" }] },
+      { title: "파티션", text: "디스크를 <b>파티션</b>으로 나눠요(sda1, nvme0n1p1). 파티션 표는 요즘 <b>GPT</b>가 표준이에요.",
+        do: [{ move: { path: "dev part", label: "분할", color: "orange" } }] },
+      { title: "파일 시스템", text: "파티션에 <b>파일 시스템</b>(ext4, xfs)을 만들어야 파일과 디렉터리를 저장할 수 있어요(11-3).",
+        do: [{ move: { path: "part fs", label: "mkfs", color: "green" } }] },
+      { title: "마운트", text: "파일 시스템을 디렉터리 트리의 한 지점에 <b>마운트</b>해야 그 경로로 쓸 수 있어요(11-4). 중간에 <b>LVM</b> 층을 둘 수도 있어요(11-7).",
+        do: [{ show: "lvm ll" }, { move: { path: "fs mnt", label: "mount", color: "purple" } }] },
+      { title: "확인 명령", text: "<b>lsblk -f</b>(장치 트리·FS·UUID·마운트), <b>blkid</b>(UUID·형식), <b>df -hT</b>(사용량·형식), <b>findmnt</b>(마운트 트리).",
+        do: [{ show: "cmd" }, { hl: "cmd" }] },
+    ],
+    explain: [
+      "<b>저장 장치의 층</b>: 리눅스에서 디스크는 <b>블록 장치</b>(고정 크기 블록 단위로 읽고 쓰는 장치)로 /dev에 나타나요 — SATA·SAS·USB·SCSI는 /dev/sda, sdb…, NVMe SSD는 /dev/nvme0n1(컨트롤러 0, 네임스페이스 1), 가상화 환경은 /dev/vda(virtio), Xen 계열 /dev/xvda. AWS의 Nitro 인스턴스는 EBS 볼륨도 /dev/nvme*로 보여 콘솔의 /dev/sdf 이름과 달라요. 사용 순서는 <b>(장치) → 파티션 → (선택: LVM·RAID·암호화) → 파일 시스템 → 마운트</b>예요. 각 층은 독립적이라 파티션 없이 디스크 전체에 파일 시스템을 만들거나, 파티션 위에 LVM을 얹는 등 조합할 수 있어요.",
+      "<b>파티션</b>: 디스크를 논리적으로 나누는 것으로, 파티션 표 형식은 <b>MBR</b>(예전 방식, 2TB·주 파티션 4개 제한)과 <b>GPT</b>(현재 표준, 큰 디스크·많은 파티션·UEFI 부팅)가 있어요. 도구는 fdisk(대화형, GPT 지원), gdisk, <b>parted</b>(스크립트에 적합), 클라우드에서 루트 볼륨 확장 시 growpart(11-5). 파티션 이름은 sda1, nvme0n1p1처럼 번호가 붙어요. 데이터 디스크는 파티션 없이 통째로 쓰거나 LVM을 쓰기도 해요. 장치 이름(sdb)은 부팅마다 바뀔 수 있으므로 설정에는 파일 시스템의 <b>UUID</b>나 LABEL을 써요(blkid로 확인).",
+      "<b>확인 명령</b>: <b>lsblk</b>(장치·파티션 트리, 크기, 타입, 마운트 지점) — <b>lsblk -f</b>로 파일 시스템 종류·UUID·라벨까지, <b>blkid</b>(UUID와 TYPE), <b>df -hT</b>(마운트된 파일 시스템의 형식·크기·사용률), <b>findmnt</b>(마운트 트리, findmnt /data), fdisk -l·parted -l(파티션 표), lsblk -d -o NAME,ROTA,MODEL(SSD 여부 — ROTA 0), cat /proc/partitions. 디스크 상태와 성능은 smartctl -a(물리 디스크 건강), iostat -x 1(사용률·대기 시간), dmesg -T | grep -i error(I/O 오류)로 봐요. 클라우드에서는 디스크 하나하나가 '볼륨' 서비스(EBS 등)라 크기 변경·스냅숏을 콘솔·API로 하고, OS에서는 그에 맞춰 파티션·파일 시스템을 늘려요.",
+    ],
+    points: [
+      "층: <b>블록 장치 → 파티션 → (LVM) → 파일 시스템 → 마운트</b>",
+      "이름: <b>sda · nvme0n1(p1) · vda · xvda</b>, AWS Nitro는 nvme",
+      "파티션 표는 <b>GPT</b>, 도구 fdisk · parted · growpart",
+      "설정에는 장치 이름 대신 <b>UUID</b>",
+      "<b>lsblk -f · blkid · df -hT · findmnt</b>",
+    ],
+    practice: [
+      { tag: "AWS", text: "EC2에 EBS를 /dev/sdf로 붙였는데 서버에 /dev/sdf가 없다면 Nitro 인스턴스라 /dev/nvme1n1 같은 이름으로 보이는 거예요. lsblk로 크기를 보고 찾고, ebsnvme-id(Amazon Linux)나 /dev/disk/by-id의 볼륨 ID로 어떤 EBS인지 확인하세요." },
+      { tag: "Django", text: "업로드 파일(media)이나 DB 데이터를 루트 볼륨과 분리된 디스크(/data)에 두면, 루트가 로그로 가득 차도 데이터 쓰기가 멈추지 않고 디스크만 따로 확장·스냅숏할 수 있어요." },
+    ],
+    tables: [{
+      title: "장치 이름 규칙",
+      head: ["이름", "장치"],
+      rows: [
+        ["/dev/sda · sda1", "SATA · SCSI · USB 디스크와 파티션"],
+        ["/dev/nvme0n1 · nvme0n1p1", "NVMe SSD (AWS Nitro EBS 포함)"],
+        ["/dev/vda · /dev/xvda", "KVM virtio · Xen 가상 디스크"],
+        ["/dev/mapper/vg-lv", "LVM 논리 볼륨 · 암호화 장치"],
+        ["/dev/loop0", "파일을 장치처럼 (snap 등)"],
+      ],
+    }],
+    terms: [
+      ["블록 장치", "블록 단위로 읽고 쓰는 저장 장치 파일"],
+      ["파티션", "디스크를 논리적으로 나눈 영역"],
+      ["GPT", "현재 표준인 파티션 표 형식"],
+      ["UUID", "파일 시스템을 고유하게 식별하는 ID"],
+      ["lsblk", "블록 장치와 파티션을 트리로 보여 주는 명령"],
+    ],
+  },
+
+  /* ---------- 11-2 inode ---------- */
+  {
+    id: "inodes", file: "ch11/02-inodes.html",
+    title: "inode",
+    summary: "inode는 파일의 메타데이터(종류·권한·소유자·크기·시각·링크 수)와 데이터 블록 위치를 담은 구조다. 이름은 디렉터리 항목에만 있다. inode 수는 파일 시스템 생성 시 정해져 작은 파일이 많으면 고갈될 수 있다",
+    analogy: {
+      icon: "📇", title: "도서관 색인 카드",
+      text: [
+        "도서관의 책마다 <b>색인 카드(inode)</b>가 있어요. 카드에는 분류·대출 규칙·크기·<b>서가 위치</b>가 적혀 있지만 <b>책 제목은 없어요</b>.",
+        "제목은 <b>목록(디렉터리)</b>에 '제목 → 카드 번호'로 적혀 있어요. 카드가 다 떨어지면 서가가 비어 있어도 새 책을 들일 수 없어요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "dir", kind: "box", label: "디렉터리: app.log → 1234 · old.log → 1234", x: 20, y: 40, w: 340, h: 60, color: "blue" },
+        { id: "ino", kind: "box", label: "inode 1234", x: 420, y: 40, w: 160, h: 60, color: "purple" },
+        { id: "meta", kind: "box", label: "종류·권한·UID·크기·시각·링크 수 2", x: 420, y: 130, w: 350, h: 44, color: "orange", hidden: true },
+        { id: "blk", kind: "box", label: "데이터 블록", x: 620, y: 40, w: 150, h: 60, color: "green" },
+        { id: "cnt", kind: "box", label: "df -i: inode 고갈 → No space left", x: 20, y: 210, w: 360, h: 44, color: "red", hidden: true },
+        { id: "cmd", kind: "box", label: "ls -i · stat · find -inum", x: 410, y: 210, w: 360, h: 44, color: "blue", hidden: true },
+      ],
+      links: [{ from: "dir", to: "ino" }, { from: "ino", to: "blk" }, { id: "lm", from: "ino", to: "meta", hidden: true }],
+    },
+    steps: [
+      { title: "inode", text: "파일마다 <b>번호가 붙은 inode</b>가 하나 있어요. 파일 시스템이 파일을 관리하는 실제 단위예요.",
+        do: [{ hl: "ino" }] },
+      { title: "담긴 정보", text: "<b>종류, 권한, 소유자, 크기, 세 시각, 링크 수</b>와 <b>데이터 블록 위치</b>. 단, <b>파일 이름은 없어요</b>.",
+        do: [{ show: "meta lm" }, { hl: "meta blk" }] },
+      { title: "이름은 디렉터리에", text: "디렉터리는 '<b>이름 → inode 번호</b>' 표예요. 같은 inode를 가리키는 이름이 둘이면 하드 링크(3-5)예요.",
+        do: [{ move: { path: "dir ino blk", label: "app.log", color: "blue" } }] },
+      { title: "확인", text: "<b>ls -i</b>로 inode 번호, <b>stat</b>으로 상세, <b>find -inum</b>으로 같은 inode의 이름을 찾아요.",
+        do: [{ show: "cmd" }, { hl: "cmd" }] },
+      { title: "inode 고갈", text: "ext4는 <b>만들 때 inode 수가 정해져요</b>. 작은 파일이 수백만 개 생기면 <b>df -i</b>가 100%가 되어 공간이 남아도 못 써요.",
+        do: [{ show: "cnt" }, { hl: "cnt" }] },
+    ],
+    explain: [
+      "<b>inode의 내용</b>: inode(index node)는 유닉스 계열 파일 시스템이 파일 하나를 표현하는 자료 구조예요. 파일 시스템 안에서 고유한 <b>번호</b>를 갖고, 파일 <b>종류</b>(일반·디렉터리·링크·장치…), <b>권한</b>(mode), <b>소유자 UID·GID</b>, <b>크기</b>, <b>시각</b>(atime·mtime·ctime, 생성 시각), <b>하드 링크 수</b>, 그리고 <b>데이터가 저장된 블록의 위치</b>(ext4는 extents, 예전 방식은 직접·간접 블록 포인터)를 담아요. <b>파일 이름은 inode에 없어요</b> — 이름은 디렉터리라는 특별한 파일 안에 '이름 → inode 번호' 항목으로 저장돼요. 그래서 이름 변경(mv)은 디렉터리 항목만 바꾸고, 하드 링크는 같은 inode를 가리키는 항목을 하나 더 만들고, rm은 항목을 지우고 링크 수를 줄일 뿐이에요(3-5).",
+      "<b>확인과 활용</b>: <b>ls -i</b>(inode 번호), <b>stat 파일</b>(Inode, Links, Size, Blocks, 시각들), <b>df -i</b>(파일 시스템별 inode 총량·사용·여유), find / -xdev -inum 1234(그 inode의 모든 이름 — inode 번호는 파일 시스템마다 따로라 -xdev), debugfs·xfs_db(저수준 조사). 이름에 이상한 문자가 있어 rm으로 지우기 어려운 파일은 find . -inum N -delete로 지울 수 있어요. 열린 파일은 이름이 지워져도 inode가 살아 있어 공간이 반환되지 않아요 — lsof +L1로 찾는 이유예요(6-5). 파일 시스템이 손상되면 fsck가 inode와 디렉터리 항목을 대조해 고치고, 이름을 잃은 inode는 lost+found로 옮겨요.",
+      "<b>inode 고갈</b>: <b>ext4</b>는 mkfs 시점에 '몇 바이트당 inode 하나'(기본 약 16KB당 1개, -i·-N 옵션)로 inode 테이블 크기가 <b>고정</b>돼요. 그래서 PHP 세션, 메일 큐, 캐시, 썸네일, node_modules처럼 <b>아주 작은 파일이 수백만 개</b> 생기면 디스크 공간이 남아도 inode가 먼저 바닥나 'No space left on device'가 나요. 진단: df -i로 IUse% 확인 → for d in /var/*; do echo \"$(find $d -xdev | wc -l) $d\"; done | sort -n으로 파일 수가 많은 디렉터리 찾기 → 불필요한 작은 파일 정리(오래된 세션·캐시 삭제, 정리 cron 추가). 예방: 작은 파일이 많은 용도면 mkfs.ext4 -i 4096처럼 inode를 더 많이 만들거나, inode를 동적으로 할당하는 <b>XFS·Btrfs</b>를 쓰거나, 작은 객체는 DB·Redis·S3에 저장해요.",
+    ],
+    points: [
+      "inode = <b>메타데이터 + 데이터 블록 위치</b>, 번호로 식별",
+      "<b>이름은 inode에 없음</b> → 디렉터리의 '이름 → 번호' 항목",
+      "<b>ls -i · stat · find -inum · df -i</b>",
+      "ext4는 <b>생성 시 inode 수 고정</b> → 작은 파일 폭증 시 고갈",
+      "대응: 작은 파일 정리, <b>mkfs -i</b>, XFS(동적), 객체 저장소",
+    ],
+    practice: [
+      { tag: "Django", text: "파일 기반 세션(SESSION_ENGINE = file)이나 파일 캐시를 쓰면 작은 파일이 끝없이 쌓여 inode가 고갈될 수 있어요. 세션은 DB·Redis(cache 기반)로 바꾸거나, 파일 방식이라면 clearsessions와 캐시 정리를 정기 실행하세요." },
+      { tag: "AWS", text: "CloudWatch 에이전트 디스크 지표에 inodes_free도 수집해 경보를 걸어 두세요. 공간 사용률 경보만 있으면 inode 고갈은 장애가 나서야 알게 돼요." },
+    ],
+    tables: [{
+      title: "inode에 있는 것 / 없는 것",
+      head: ["inode에 있음", "inode에 없음"],
+      rows: [
+        ["종류 · 권한 · UID · GID", "파일 이름"],
+        ["크기 · 블록 수", "경로 (어느 디렉터리인지)"],
+        ["atime · mtime · ctime", "파일 내용 자체 (데이터 블록에)"],
+        ["하드 링크 수", ""],
+        ["데이터 블록 위치", ""],
+      ],
+    }],
+    terms: [
+      ["inode", "파일의 메타데이터와 데이터 위치를 담은 구조"],
+      ["디렉터리 항목", "이름과 inode 번호를 잇는 디렉터리 안의 한 줄"],
+      ["df -i", "파일 시스템별 inode 사용량을 보여 주는 명령"],
+      ["inode 고갈", "공간이 남았는데 inode가 없어 파일을 못 만드는 상태"],
+      ["extent", "연속된 데이터 블록 범위를 한 번에 기록하는 방식"],
+    ],
+  },
+
+  /* ---------- 11-3 파일 시스템 ---------- */
+  {
+    id: "filesystems", file: "ch11/03-filesystems.html",
+    title: "파일 시스템 종류",
+    summary: "파일 시스템은 디스크 위에 파일·디렉터리를 저장하는 방식이다. 리눅스 서버는 ext4(범용)와 XFS(대용량·RHEL 기본)를 주로 쓰고, Btrfs·ZFS는 스냅숏·체크섬을, tmpfs는 메모리를, NFS는 네트워크 공유를 제공한다",
+    analogy: {
+      icon: "🗃️", title: "서랍장의 정리 방식",
+      text: [
+        "같은 서랍장이라도 <b>정리 규칙</b>에 따라 넣고 찾는 속도, 견디는 무게, 사진 찍어 두기(스냅숏) 기능이 달라요.",
+        "파일 시스템은 그 정리 규칙이에요. 용도에 맞게 고르고, 정전에 대비한 <b>작업 일지(저널)</b>도 써 둬요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "ext4", kind: "box", label: "ext4: 범용 · 안정 (Ubuntu 기본)", x: 20, y: 30, w: 370, h: 44, color: "blue" },
+        { id: "xfs", kind: "box", label: "XFS: 대용량·병렬 (RHEL 기본, 축소 불가)", x: 410, y: 30, w: 360, h: 44, color: "green" },
+        { id: "btr", kind: "box", label: "Btrfs · ZFS: 스냅숏 · 체크섬 · 압축", x: 20, y: 95, w: 370, h: 44, color: "purple", hidden: true },
+        { id: "tmp", kind: "box", label: "tmpfs: 메모리 (/run · /dev/shm)", x: 410, y: 95, w: 360, h: 44, color: "orange", hidden: true },
+        { id: "net", kind: "box", label: "NFS · EFS · SMB: 네트워크 공유", x: 20, y: 160, w: 370, h: 44, color: "red", hidden: true },
+        { id: "vfat", kind: "box", label: "vfat: EFI 파티션 · USB 호환", x: 410, y: 160, w: 360, h: 44, color: "blue", hidden: true },
+        { id: "j", kind: "box", label: "저널링: 갑작스런 종료 후 빠른 복구 · mkfs · fsck", x: 20, y: 235, w: 750, h: 44, color: "green", hidden: true },
+      ],
+      links: [],
+    },
+    steps: [
+      { title: "ext4", text: "<b>ext4</b>는 가장 널리 쓰이는 안정적인 범용 파일 시스템이에요. Debian·Ubuntu 기본, 확장·축소 모두 가능.",
+        do: [{ hl: "ext4" }] },
+      { title: "XFS", text: "<b>XFS</b>는 대용량·병렬 I/O에 강하고 inode를 동적으로 할당해요. RHEL·Amazon Linux 기본. <b>축소는 불가</b>.",
+        do: [{ hl: "xfs" }] },
+      { title: "고급 기능형", text: "<b>Btrfs·ZFS</b>는 copy-on-write로 <b>스냅숏, 데이터 체크섬, 압축</b>, 자체 볼륨 관리를 제공해요.",
+        do: [{ show: "btr" }, { hl: "btr" }] },
+      { title: "특수 용도", text: "<b>tmpfs</b>(메모리, /run·/dev/shm), <b>NFS·EFS</b>(네트워크 공유), <b>vfat</b>(EFI 부팅 파티션·USB).",
+        do: [{ show: "tmp net vfat" }, { hl: "tmp net vfat" }] },
+      { title: "저널링과 도구", text: "ext4·XFS는 <b>저널</b>로 갑작스런 종료 후에도 일관성을 빨리 회복해요. 만들기는 <b>mkfs</b>, 검사는 <b>fsck·xfs_repair</b>.",
+        do: [{ show: "j" }, { hl: "j" }] },
+    ],
+    explain: [
+      "<b>파일 시스템의 역할</b>: 블록 장치라는 '번호 붙은 블록의 나열' 위에 파일·디렉터리·권한·시각 같은 구조를 만들고, 공간 할당·조각 관리·충돌 후 복구를 담당해요. 리눅스 커널은 <b>VFS</b>(가상 파일 시스템) 층을 통해 여러 파일 시스템을 같은 인터페이스(open, read, write)로 다뤄서, 사용자는 /data가 ext4든 NFS든 같은 명령으로 써요. <b>저널링</b>: ext4·XFS는 메타데이터 변경을 먼저 저널(일지)에 기록한 뒤 실제 위치에 반영해, 전원이 갑자기 꺼져도 저널을 재생해 빠르게 일관된 상태로 돌아와요(예전 ext2는 전체 fsck로 오래 걸림).",
+      "<b>주요 파일 시스템</b>: <b>ext4</b> — Debian·Ubuntu 기본, 성숙·안정, 최대 1EiB 볼륨·16TiB 파일(4K 블록), 온라인 확장·오프라인 축소 가능, inode 수 고정(11-2). <b>XFS</b> — RHEL·Amazon Linux 기본, 대용량 파일과 병렬 I/O에 강함, inode 동적 할당, 온라인 확장 가능하지만 <b>축소 불가</b>, 수리는 xfs_repair. <b>Btrfs</b> — copy-on-write, 서브볼륨·<b>스냅숏</b>·체크섬·투명 압축·자체 RAID(5/6은 주의), openSUSE·Fedora 데스크톱 기본. <b>ZFS</b> — 강력한 무결성(체크섬·자가 치유)·스냅숏·압축·볼륨 관리 통합, 라이선스 때문에 커널 외부 모듈(Ubuntu는 기본 제공), 메모리를 많이 씀. <b>특수</b> — tmpfs(메모리 기반, 빠르지만 재부팅 시 사라짐), proc·sysfs(가상), vfat(EFI 시스템 파티션), NFS·SMB·<b>EFS</b>(여러 서버가 같이 쓰는 네트워크 파일 시스템), overlayfs(컨테이너 이미지 층, 17장).",
+      "<b>만들기·검사·선택</b>: <b>mkfs.ext4 -L data /dev/nvme1n1</b>, <b>mkfs.xfs /dev/nvme1n1</b>(이미 데이터가 있는 장치에 실행하면 모두 사라지니 lsblk -f로 반드시 확인). 조정: tune2fs(ext4 — 라벨, 예약 블록 비율 -m 1, 마운트 횟수 검사), xfs_admin. 검사·복구: <b>fsck</b>(e2fsck, 반드시 <b>마운트 해제</b> 상태에서 — 마운트된 파일 시스템에 실행하면 손상), xfs_repair. 선택 기준: 특별한 이유가 없으면 <b>배포판 기본</b>(ext4 또는 XFS)을 따르는 게 무난해요. 작은 파일이 매우 많으면 XFS나 inode를 늘린 ext4, 스냅숏·체크섬이 필요하면 ZFS·Btrfs(운영 경험 필요), 여러 서버가 공유해야 하면 NFS·EFS(지연·잠금 특성 이해 필요) — 단 DB 데이터 파일은 네트워크 파일 시스템에 두지 않는 것이 원칙이에요.",
+    ],
+    points: [
+      "파일 시스템 = 블록 위에 파일 구조, <b>VFS</b>로 같은 명령",
+      "<b>ext4</b>(범용, 축소 가능) · <b>XFS</b>(대용량, 축소 불가)",
+      "<b>Btrfs · ZFS</b>: 스냅숏 · 체크섬 · 압축",
+      "<b>tmpfs</b> 메모리 · <b>NFS · EFS</b> 공유 · <b>vfat</b> EFI",
+      "<b>저널링</b>, <b>mkfs</b>(데이터 삭제 주의) · <b>fsck는 마운트 해제 후</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "여러 대의 Django 서버가 업로드 파일을 공유해야 한다면 EFS(NFS) 마운트도 방법이지만, 지연과 비용을 고려하면 django-storages로 S3에 저장하는 것이 보통 더 단순하고 확장성이 좋아요. PostgreSQL 데이터 디렉터리는 절대 EFS에 두지 마세요." },
+      { tag: "AWS", text: "Amazon Linux의 루트 볼륨은 XFS라서 확장은 xfs_growfs, Ubuntu는 ext4라서 resize2fs를 써요. XFS는 축소가 안 되니 EBS를 줄이려면 새 볼륨을 만들어 데이터를 옮겨야 해요." },
+    ],
+    tables: [{
+      title: "파일 시스템 비교",
+      head: ["FS", "특징", "확장 · 축소", "주 사용"],
+      rows: [
+        ["ext4", "범용 · 안정", "가능 · 가능(오프라인)", "Debian · Ubuntu 기본"],
+        ["XFS", "대용량 · 병렬 · 동적 inode", "가능 · 불가", "RHEL · Amazon Linux 기본"],
+        ["Btrfs", "스냅숏 · 체크섬 · 압축", "가능 · 가능", "Fedora · openSUSE"],
+        ["ZFS", "무결성 · 스냅숏 · 볼륨 통합", "풀 확장", "스토리지 서버"],
+        ["tmpfs", "메모리 기반", "-", "/run · /dev/shm"],
+      ],
+    }],
+    terms: [
+      ["파일 시스템", "디스크에 파일·디렉터리를 저장하고 관리하는 방식"],
+      ["저널링", "변경을 먼저 일지에 기록해 충돌 후 빠르게 복구하는 기법"],
+      ["VFS", "여러 파일 시스템을 같은 인터페이스로 다루는 커널 층"],
+      ["mkfs", "장치에 파일 시스템을 만드는 명령"],
+      ["fsck", "파일 시스템을 검사·복구하는 명령 (마운트 해제 후)"],
+    ],
+  },
+
+  /* ---------- 11-4 마운트 ---------- */
+  {
+    id: "mounts", file: "ch11/04-mounts.html",
+    title: "마운트",
+    summary: "마운트는 파일 시스템을 디렉터리 트리의 한 지점에 붙이는 것이다. mount·umount로 즉시 하고, /etc/fstab에 UUID로 적어 부팅 시 자동 마운트한다. 옵션(noatime·ro·nofail)과 '사용 중' 오류를 이해한다",
+    analogy: {
+      icon: "🔌", title: "건물에 별관 연결",
+      text: [
+        "본관(/) 3층 복도 끝(/data)에 <b>별관(새 디스크)을 통로로 연결</b>하면, 사람들은 복도를 걷듯 별관으로 들어가요.",
+        "원래 그 복도 끝에 있던 작은 창고는 <b>통로에 가려 안 보일 뿐</b> 사라지진 않아요. 통로를 떼면(umount) 다시 보여요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "root", kind: "box", label: "/ (루트 FS)", x: 20, y: 40, w: 180, h: 50, color: "blue" },
+        { id: "data", kind: "box", label: "/data (빈 디렉터리)", x: 260, y: 40, w: 200, h: 50, color: "orange" },
+        { id: "fs", kind: "box", label: "/dev/nvme1n1 (ext4)", x: 540, y: 40, w: 230, h: 50, color: "green" },
+        { id: "m", kind: "box", label: "mount /dev/nvme1n1 /data", x: 260, y: 130, w: 510, h: 44, color: "purple", hidden: true },
+        { id: "fstab", kind: "box", label: "/etc/fstab: UUID=… /data ext4 defaults,nofail 0 2", x: 20, y: 195, w: 750, h: 44, color: "red", hidden: true },
+        { id: "um", kind: "box", label: "umount /data · busy → fuser -vm · lsof", x: 20, y: 260, w: 370, h: 44, color: "blue", hidden: true },
+        { id: "opt", kind: "box", label: "옵션: noatime · ro · noexec · nofail", x: 410, y: 260, w: 360, h: 44, color: "orange", hidden: true },
+      ],
+      links: [{ from: "root", to: "data" }, { id: "lm", from: "data", to: "fs", hidden: true }],
+    },
+    steps: [
+      { title: "마운트 지점", text: "파일 시스템은 <b>디렉터리(마운트 지점)</b>에 붙여야 접근돼요. 보통 빈 디렉터리를 만들어 써요(mkdir /data).",
+        do: [{ hl: "root data" }] },
+      { title: "mount", text: "<b>mount 장치 경로</b>로 붙이면 /data 아래가 그 디스크의 내용이 돼요. 원래 /data에 있던 파일은 가려져요.",
+        do: [{ show: "m lm" }, { move: { path: "data fs", label: "mount", color: "purple" } }] },
+      { title: "fstab", text: "<b>/etc/fstab</b>에 적으면 부팅 때 자동 마운트돼요. 장치는 <b>UUID</b>로, 데이터 디스크엔 <b>nofail</b>을 넣어요.",
+        do: [{ show: "fstab" }, { hl: "fstab" }] },
+      { title: "검증", text: "fstab 수정 후 <b>mount -a</b>(그리고 findmnt --verify)로 확인해요. 틀린 fstab은 <b>부팅 실패</b>로 이어질 수 있어요.",
+        do: [{ hl: "fstab m" }] },
+      { title: "해제와 옵션", text: "<b>umount</b>가 'target is busy'면 사용 중인 프로세스를 <b>fuser -vm·lsof</b>로 찾아요. 옵션 noatime·ro·noexec로 동작을 조절해요.",
+        do: [{ show: "um opt" }, { hl: "um opt" }] },
+    ],
+    explain: [
+      "<b>마운트의 개념</b>: 리눅스는 단일 디렉터리 트리를 쓰므로(1-1), 새 파일 시스템은 트리의 한 디렉터리(<b>마운트 지점</b>)에 '붙여야' 접근할 수 있어요. <b>sudo mount /dev/nvme1n1 /data</b> — 이후 /data 아래는 그 디스크의 내용이에요. 마운트 지점에 원래 있던 파일은 지워지는 게 아니라 <b>가려질 뿐</b>이라, 마운트 전 /data에 쓴 파일이 '사라졌다가' umount하면 다시 나타나는 일이 생겨요. 형식은 보통 자동 감지되고 -t xfs로 명시할 수 있어요. 옵션은 -o로: <b>ro</b>(읽기 전용), rw, <b>noatime</b>(읽을 때 접근 시각 갱신 안 함 — 성능), <b>noexec</b>(실행 파일 실행 금지 — /tmp 강화), nosuid, nodev, remount(마운트 상태에서 옵션 변경: mount -o remount,ro /). 현재 마운트는 <b>findmnt</b>, mount(옵션 없이), df -hT, /proc/mounts로 봐요.",
+      "<b>/etc/fstab(영구 마운트)</b>: 부팅 시 자동 마운트할 목록 — 한 줄에 6필드: <b>장치</b>(UUID=… 권장, LABEL=도 가능, /dev/sdb처럼 이름은 바뀔 수 있어 비권장) · <b>마운트 지점</b> · <b>형식</b>(ext4, xfs, nfs4, tmpfs) · <b>옵션</b>(defaults,noatime,<b>nofail</b>) · dump(0) · <b>fsck 순서</b>(루트 1, 나머지 2, 검사 안 함 0). 예: UUID=1a2b… /data ext4 defaults,noatime,nofail 0 2. <b>nofail</b>은 그 디스크가 없어도 부팅을 계속하게 해요 — 클라우드에서 EBS가 분리된 채 재부팅하면 nofail이 없을 때 부팅이 멈춰 SSH로 접속할 수 없게 돼요. 네트워크 파일 시스템은 _netdev 옵션. 수정 후 반드시 <b>sudo mount -a</b>(fstab의 모든 항목 마운트 시도)와 <b>findmnt --verify</b>로 오류를 확인한 뒤 재부팅해요. systemd는 fstab을 읽어 .mount 유닛을 만들고(systemctl daemon-reload 필요), 자동 마운트(x-systemd.automount)도 지원해요.",
+      "<b>해제와 문제 해결</b>: <b>sudo umount /data</b>(장치나 경로 지정). 'target is busy'면 그 파일 시스템을 쓰는 프로세스(열린 파일, 현재 디렉터리가 그 안인 쉘)가 있다는 뜻 — <b>fuser -vm /data</b>, lsof +f -- /data로 찾아 정리해요(내 쉘이 cd /data 상태인 경우가 흔함). umount -l(lazy — 지금은 떼고 사용이 끝나면 정리)은 최후 수단이에요. 기타: 바인드 마운트(mount --bind /src /dst — 디렉터리를 다른 위치에도 보이게, 컨테이너 볼륨의 원리), 이동식 장치(/media), 루프 마운트(mount -o loop disk.img /mnt — ISO·이미지 파일), NFS(mount -t nfs4 server:/export /mnt). 읽기 전용으로 갑자기 바뀐 파일 시스템(remount-ro)은 디스크 I/O 오류의 신호이니 dmesg를 확인해요.",
+    ],
+    points: [
+      "마운트 = 파일 시스템을 <b>디렉터리에 붙이기</b>, 원래 내용은 <b>가려짐</b>",
+      "<b>mount 장치 경로 · -o 옵션 · remount</b>, 확인은 <b>findmnt</b>",
+      "<b>/etc/fstab</b>: UUID · 지점 · 형식 · 옵션 · 0 · 2",
+      "데이터 디스크는 <b>nofail</b>, 수정 후 <b>mount -a · findmnt --verify</b>",
+      "<b>umount</b> busy → <b>fuser -vm · lsof</b>, 바인드·루프 마운트",
+    ],
+    practice: [
+      { tag: "AWS", text: "fstab에 EBS 볼륨을 nofail 없이 넣어 두면, 볼륨을 분리하거나 스냅숏에서 복원할 때 인스턴스가 부팅 중 멈춰 SSH가 안 될 수 있어요. 항상 UUID와 nofail을 쓰고, 수정 후 sudo mount -a로 확인한 다음 재부팅하세요." },
+      { tag: "Django", text: "/tmp를 noexec,nosuid로 마운트하면 업로드 취약점으로 들어온 실행 파일이 /tmp에서 실행되는 걸 막을 수 있어요. 단, 일부 빌드·설치 도구가 /tmp에서 실행하려다 실패할 수 있으니 TMPDIR을 따로 지정해 대응해요." },
+    ],
+    tables: [{
+      title: "/etc/fstab 필드",
+      head: ["순서", "필드", "예"],
+      rows: [
+        ["1", "장치", "UUID=1a2b3c…"],
+        ["2", "마운트 지점", "/data"],
+        ["3", "형식", "ext4 · xfs · nfs4"],
+        ["4", "옵션", "defaults,noatime,nofail"],
+        ["5", "dump", "0"],
+        ["6", "fsck 순서", "1 (루트) · 2 · 0"],
+      ],
+    }],
+    terms: [
+      ["마운트", "파일 시스템을 디렉터리 트리에 연결하는 것"],
+      ["마운트 지점", "파일 시스템을 붙이는 디렉터리"],
+      ["/etc/fstab", "부팅 시 자동 마운트할 파일 시스템 목록"],
+      ["nofail", "장치가 없어도 부팅을 계속하게 하는 fstab 옵션"],
+      ["바인드 마운트", "디렉터리를 다른 위치에도 보이게 붙이는 마운트"],
+    ],
+  },
+
+  /* ---------- 11-5 디스크 추가 ---------- */
+  {
+    id: "adding-disks", file: "ch11/05-adding-disks.html",
+    title: "디스크 추가와 확장",
+    summary: "새 디스크는 확인(lsblk) → 파티션(선택) → 파일 시스템(mkfs) → 마운트 지점 생성 → mount → fstab 등록 순서로 붙인다. 클라우드 볼륨 확장은 growpart → resize2fs·xfs_growfs로 OS 쪽을 늘린다",
+    analogy: {
+      icon: "🧱", title: "창고 증축",
+      text: [
+        "창고를 <b>새로 짓는 것</b>(디스크 추가)은 터 확인 → 구획 → 선반 설치 → 출입문 연결 → 지도에 등록 순서예요.",
+        "기존 창고를 <b>넓히는 것</b>(볼륨 확장)은 땅을 늘린 뒤(클라우드 콘솔) <b>벽(파티션)과 선반(파일 시스템)도 밀어야</b> 실제로 넓어져요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "s1", kind: "box", label: "① lsblk -f (새 디스크 · 비어 있는지)", x: 20, y: 20, w: 380, h: 40, color: "blue" },
+        { id: "s2", kind: "box", label: "② (선택) parted · 파티션 생성", x: 20, y: 70, w: 380, h: 40, color: "orange" },
+        { id: "s3", kind: "box", label: "③ mkfs.ext4 /dev/nvme1n1", x: 20, y: 120, w: 380, h: 40, color: "red" },
+        { id: "s4", kind: "box", label: "④ mkdir /data · mount · 권한", x: 20, y: 170, w: 380, h: 40, color: "green" },
+        { id: "s5", kind: "box", label: "⑤ fstab(UUID·nofail) · mount -a", x: 20, y: 220, w: 380, h: 40, color: "purple" },
+        { id: "g1", kind: "box", label: "확장 ① 콘솔에서 볼륨 크기 증가", x: 440, y: 20, w: 330, h: 40, color: "blue", hidden: true },
+        { id: "g2", kind: "box", label: "② growpart /dev/nvme0n1 1", x: 440, y: 80, w: 330, h: 40, color: "orange", hidden: true },
+        { id: "g3", kind: "box", label: "③ resize2fs (ext4) · xfs_growfs / (XFS)", x: 440, y: 140, w: 330, h: 40, color: "green", hidden: true },
+        { id: "bk", kind: "box", label: "작업 전 스냅숏 · 대상 장치 재확인", x: 440, y: 220, w: 330, h: 40, color: "red", hidden: true },
+      ],
+      links: [{ from: "s1", to: "s2" }, { from: "s2", to: "s3" }, { from: "s3", to: "s4" }, { from: "s4", to: "s5" }, { id: "l1", from: "g1", to: "g2", hidden: true }, { id: "l2", from: "g2", to: "g3", hidden: true }],
+    },
+    steps: [
+      { title: "확인", text: "<b>lsblk -f</b>로 새 디스크 이름과 <b>비어 있는지</b>(FSTYPE 없음) 확인해요. 잘못 고르면 다른 디스크를 지워요.",
+        do: [{ hl: "s1" }] },
+      { title: "파티션과 파일 시스템", text: "필요하면 <b>parted</b>로 GPT 파티션을 만들고, <b>mkfs.ext4 / mkfs.xfs</b>로 파일 시스템을 만들어요.",
+        do: [{ move: { path: "s1 s2 s3", label: "준비", color: "orange" } }] },
+      { title: "마운트와 등록", text: "<b>mkdir /data → mount → chown</b>, <b>blkid</b>로 UUID를 확인해 <b>fstab</b>에 nofail과 함께 등록, mount -a로 검증해요.",
+        do: [{ move: { path: "s3 s4 s5", label: "연결", color: "green" } }] },
+      { title: "볼륨 확장", text: "클라우드에서 볼륨을 키운 뒤 OS에서 <b>growpart</b>로 파티션을, <b>resize2fs·xfs_growfs</b>로 파일 시스템을 늘려요. 온라인으로 가능해요.",
+        do: [{ show: "g1 g2 g3 l1 l2" }, { move: { path: "g1 g2 g3", label: "확장", color: "blue" } }] },
+      { title: "안전 수칙", text: "작업 전 <b>스냅숏</b>, 명령마다 <b>대상 장치 재확인</b>. mkfs와 파티션 명령은 되돌릴 수 없어요.",
+        do: [{ show: "bk" }, { hl: "bk" }] },
+    ],
+    explain: [
+      "<b>새 디스크 붙이기</b>: (1) 장치 확인 — <b>lsblk -f</b>(새 디스크는 크기로 식별, FSTYPE이 비어 있어야 함), sudo file -s /dev/nvme1n1('data'면 빈 디스크). 이미 파일 시스템이 있다면 그건 데이터가 있는 디스크일 수 있어요(스냅숏에서 만든 볼륨 등) — 이 경우 mkfs 없이 바로 마운트해요. (2) 파티션(선택) — sudo parted /dev/nvme1n1 --script mklabel gpt mkpart primary ext4 0% 100%. 데이터 전용 디스크는 파티션 없이 통째로 쓰거나 LVM(11-7)을 쓰기도 해요. (3) <b>파일 시스템</b> — sudo mkfs.ext4 -L data /dev/nvme1n1p1(또는 mkfs.xfs). (4) <b>마운트</b> — sudo mkdir -p /data && sudo mount /dev/nvme1n1p1 /data && sudo chown app:app /data. (5) <b>영구 등록</b> — sudo blkid로 UUID 확인 → /etc/fstab에 UUID=… /data ext4 defaults,noatime,nofail 0 2 → sudo mount -a && findmnt /data. 마지막으로 재부팅 테스트까지 하면 확실해요.",
+      "<b>기존 볼륨 확장(클라우드)</b>: EBS·영구 디스크는 콘솔·API로 크기를 늘릴 수 있지만, OS 입장에서는 '디스크만 커지고 파티션·파일 시스템은 그대로'예요. 순서: (1) 볼륨 크기 변경(AWS는 modify-volume, 최적화 상태가 될 때까지 기다림), (2) lsblk로 디스크 크기 증가 확인, (3) 파티션이 있다면 <b>sudo growpart /dev/nvme0n1 1</b>(cloud-utils-growpart — 파티션 번호 앞에 공백), (4) 파일 시스템 확장 — ext4: <b>sudo resize2fs /dev/nvme0n1p1</b>, XFS: <b>sudo xfs_growfs -d /</b>(장치가 아니라 <b>마운트 지점</b>), LVM이면 pvresize → lvextend -r. 대부분 <b>마운트된 상태로 온라인 확장</b>이 가능해 서비스를 멈출 필요가 없어요. 반대로 <b>축소</b>는 클라우드 볼륨 자체가 불가능한 경우가 많고(EBS는 축소 불가), XFS도 축소가 안 되므로 새 작은 볼륨으로 데이터를 옮겨야 해요.",
+      "<b>안전 수칙과 분리</b>: mkfs, parted, fdisk, dd는 <b>되돌릴 수 없는</b> 작업이라 (1) 작업 전 <b>스냅숏·백업</b>, (2) 명령을 치기 직전에 lsblk로 장치 이름과 크기를 한 번 더 확인(sda와 sdb 혼동 사고가 흔함), (3) 루트 디스크(마운트 지점 /)에는 절대 mkfs를 하지 않기. 디스크 분리 순서: 쓰는 프로세스 정리 → sudo umount /data → fstab 항목 주석 처리 → 클라우드에서 볼륨 분리(detach). 마운트된 채로 분리하면 데이터 손상 위험이 있어요. 성능이 중요한 DB 볼륨은 볼륨 종류(gp3의 IOPS·처리량 설정, io2)와 마운트 옵션(noatime), I/O 스케줄러도 함께 검토해요. 인스턴스 스토어(임시 NVMe)는 인스턴스 정지 시 데이터가 사라지므로 캐시·임시 데이터에만 써요.",
+    ],
+    points: [
+      "<b>lsblk -f로 확인 → (parted) → mkfs → mkdir · mount → fstab</b>",
+      "FSTYPE이 있으면 <b>데이터 있는 디스크</b> — mkfs 금지",
+      "확장: <b>볼륨 증가 → growpart → resize2fs · xfs_growfs(마운트 지점)</b>",
+      "대부분 <b>온라인 확장</b>, 축소는 새 볼륨으로 이전",
+      "<b>스냅숏 먼저 · 장치 재확인</b>, 분리는 umount → fstab → detach",
+    ],
+    practice: [
+      { tag: "AWS", text: "EC2 루트 볼륨(8GB)이 가득 찼다면 EBS를 20GB로 늘린 뒤 sudo growpart /dev/nvme0n1 1 → (Amazon Linux) sudo xfs_growfs -d / 또는 (Ubuntu) sudo resize2fs /dev/nvme0n1p1. 재부팅 없이 df -h에 바로 반영돼요. 작업 전 스냅숏은 필수예요." },
+      { tag: "Django", text: "PostgreSQL 데이터를 별도 EBS(/var/lib/postgresql)로 옮길 땐 DB 중지 → 새 볼륨 mkfs·마운트(임시 위치) → rsync -aHAX로 복사 → fstab 등록 후 원래 경로로 마운트 → 권한 확인 → DB 시작 순서로 하고, 다른 서버에서 리허설한 뒤 진행하세요." },
+    ],
+    tables: [{
+      title: "확장 명령 (파일 시스템별)",
+      head: ["대상", "명령", "인자"],
+      rows: [
+        ["파티션", "growpart /dev/nvme0n1 1", "디스크 · 파티션 번호"],
+        ["ext4", "resize2fs /dev/nvme0n1p1", "장치"],
+        ["XFS", "xfs_growfs -d /", "마운트 지점"],
+        ["LVM", "lvextend -r -l +100%FREE vg/lv", "논리 볼륨 (FS까지)"],
+      ],
+    }],
+    terms: [
+      ["growpart", "디스크 크기 증가에 맞춰 파티션을 늘리는 도구"],
+      ["resize2fs", "ext 계열 파일 시스템 크기를 바꾸는 명령"],
+      ["xfs_growfs", "XFS 파일 시스템을 확장하는 명령 (마운트 지점 지정)"],
+      ["온라인 확장", "마운트·사용 중인 상태로 크기를 늘리는 것"],
+      ["인스턴스 스토어", "인스턴스에 붙은 임시 디스크, 정지 시 데이터 소실"],
+    ],
+  },
+
+  /* ---------- 11-6 스왑 ---------- */
+  {
+    id: "swap", file: "ch11/06-swap.html",
+    title: "스왑 (Swap)",
+    summary: "스왑은 메모리가 부족할 때 덜 쓰는 메모리 페이지를 내려놓는 디스크 공간이다. 스왑 파일·파티션으로 만들고, swappiness로 적극성을 조절한다. 스왑은 OOM을 늦추는 완충일 뿐 메모리 부족의 해결책은 아니다",
+    analogy: {
+      icon: "📦", title: "책상 옆 보조 상자",
+      text: [
+        "책상(메모리)이 꽉 차면 당장 안 보는 서류를 <b>바닥의 보조 상자(스왑)</b>에 내려놓아요. 일은 계속할 수 있어요.",
+        "하지만 서류를 계속 상자에서 꺼냈다 넣었다 하면 <b>일이 엄청 느려져요</b>(스래싱). 진짜 해결은 <b>책상을 키우는 것</b>이에요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "ram", kind: "box", label: "RAM (빠름)", x: 20, y: 60, w: 220, h: 60, color: "green" },
+        { id: "sw", kind: "box", label: "스왑 (디스크, 느림)", x: 330, y: 60, w: 220, h: 60, color: "orange" },
+        { id: "mk", kind: "box", label: "fallocate -l 2G /swapfile · chmod 600 · mkswap · swapon", x: 20, y: 160, w: 750, h: 44, color: "blue", hidden: true },
+        { id: "fs", kind: "box", label: "fstab: /swapfile none swap sw 0 0", x: 20, y: 220, w: 370, h: 44, color: "purple", hidden: true },
+        { id: "sp", kind: "box", label: "vm.swappiness = 10", x: 410, y: 220, w: 360, h: 44, color: "red", hidden: true },
+        { id: "th", kind: "box", label: "si·so 지속 = 스래싱", x: 590, y: 60, w: 180, h: 60, color: "red", hidden: true },
+      ],
+      links: [{ from: "ram", to: "sw" }],
+    },
+    steps: [
+      { title: "스왑이란", text: "메모리가 모자랄 때 커널이 <b>오래 안 쓴 메모리 페이지</b>를 디스크의 <b>스왑 공간</b>으로 내보내고 그 자리를 다른 데 써요.",
+        do: [{ move: { path: "ram sw", label: "페이지 아웃", color: "orange" } }] },
+      { title: "만들기", text: "요즘은 <b>스왑 파일</b>이 간편해요: fallocate → <b>chmod 600</b> → <b>mkswap</b> → <b>swapon</b>. 파티션으로도 만들 수 있어요.",
+        do: [{ show: "mk" }, { hl: "mk" }] },
+      { title: "영구 등록과 확인", text: "<b>fstab</b>에 등록하면 부팅 시 켜져요. <b>swapon --show</b>, <b>free -h</b>로 확인해요.",
+        do: [{ show: "fs" }, { hl: "fs" }] },
+      { title: "swappiness", text: "<b>vm.swappiness</b>(0~200, 기본 60)는 얼마나 적극적으로 스왑할지예요. 서버는 보통 <b>10 안팎</b>으로 낮춰요.",
+        do: [{ show: "sp" }, { hl: "sp" }] },
+      { title: "스래싱", text: "vmstat의 <b>si·so가 계속</b> 0이 아니면 메모리가 실제로 부족해 디스크와 오가는 <b>스래싱</b> 상태예요. 메모리를 늘리거나 사용량을 줄여야 해요.",
+        do: [{ show: "th" }, { hl: "th" }] },
+    ],
+    explain: [
+      "<b>스왑의 역할</b>: 리눅스는 가상 메모리를 페이지(보통 4KB) 단위로 관리하는데, 물리 메모리가 부족해지면 커널이 <b>최근에 쓰지 않은 익명 메모리 페이지</b>(프로세스의 힙·스택 등 파일과 연결되지 않은 데이터)를 <b>스왑 공간</b>에 기록하고 그 메모리를 회수해요. 나중에 그 페이지가 필요하면 다시 읽어 들여요(페이지 인). 파일 캐시 페이지는 원본 파일이 있으니 스왑 없이 그냥 버리면 돼요. 스왑이 있으면 (1) 거의 안 쓰는 메모리(초기화 후 놀고 있는 데이터)를 내보내 실제로 일하는 데이터와 캐시에 메모리를 더 줄 수 있고, (2) 순간적인 메모리 급증 때 <b>OOM killer</b>가 프로세스를 죽이기 전에 완충 역할을 해요. 하지만 디스크는 메모리보다 수천 배 느려서 상시 부족 상태를 스왑으로 버티면 시스템 전체가 극도로 느려져요(<b>스래싱</b>).",
+      "<b>스왑 만들기</b>: <b>스왑 파일</b>(크기 변경이 쉬워 클라우드 서버에서 흔함) — sudo fallocate -l 2G /swapfile(ext4; XFS·Btrfs 등에서 문제가 있으면 dd if=/dev/zero of=/swapfile bs=1M count=2048), <b>sudo chmod 600 /swapfile</b>(다른 사용자가 메모리 내용을 읽지 못하게), <b>sudo mkswap /swapfile</b>, <b>sudo swapon /swapfile</b>, 영구화 — /etc/fstab에 /swapfile none swap sw 0 0. <b>스왑 파티션</b> — mkswap /dev/nvme1n1p2 + fstab에 UUID. 확인: <b>swapon --show</b>(장치·크기·사용량·우선순위), free -h, cat /proc/swaps. 끄기: swapoff /swapfile(스왑에 있던 내용을 메모리로 다시 읽어야 하므로 여유 메모리가 필요). 메모리를 압축해 스왑하는 <b>zram</b>(Fedora 기본)·zswap도 있어요. 크기는 '메모리의 2배' 같은 옛 공식보다, 서버라면 1~4GB 정도의 완충용, 최대 절전(hibernate)이 필요한 노트북이면 메모리 이상으로 잡아요.",
+      "<b>swappiness와 운영 판단</b>: <b>vm.swappiness</b>(0~200, 기본 60)는 메모리 회수 시 파일 캐시를 버릴지 익명 메모리를 스왑할지의 상대적 선호도예요. 낮을수록 스왑을 덜 해요 — 지연에 민감한 DB·앱 서버는 1~10 정도로 낮추는 경우가 많아요(sudo sysctl vm.swappiness=10, 영구는 /etc/sysctl.d/99-swap.conf). 모니터링: vmstat 1의 <b>si·so</b>(초당 스왑 인·아웃)가 계속 나오면 스래싱, sar -W, 프로세스별 스왑 사용은 /proc/PID/status의 VmSwap. 판단: (1) 스왑 '사용량'이 조금 있는 건 정상(놀던 페이지를 내보낸 것), (2) <b>si·so가 계속 발생</b>하면 메모리 부족 → 메모리 증설·워커 수 조정·누수 수정, (3) 쿠버네티스 노드는 예전에 스왑을 꺼야 했고 최근 버전부터 제한적으로 지원, (4) 작은 클라우드 인스턴스(1~2GB)에는 작은 스왑 파일을 두면 빌드·패키지 설치 때 OOM을 피하는 데 도움이 돼요.",
+    ],
+    points: [
+      "스왑 = 부족할 때 <b>안 쓰는 메모리 페이지를 디스크로</b>",
+      "<b>fallocate → chmod 600 → mkswap → swapon</b> + fstab",
+      "확인: <b>swapon --show · free -h · vmstat si/so</b>",
+      "<b>vm.swappiness</b> 기본 60, 서버는 낮게(10 안팎)",
+      "si·so 지속 = <b>스래싱</b> → 스왑은 완충일 뿐, 메모리 증설·사용량 축소",
+    ],
+    practice: [
+      { tag: "Django", text: "1GB 메모리 EC2에서 pip install이나 collectstatic, npm build 중에 프로세스가 갑자기 죽는다면 OOM이에요. 1~2GB 스왑 파일을 만들어 두면 빌드 같은 일시적 급증을 버틸 수 있어요. 다만 평소 운영 중에 si·so가 계속 보이면 인스턴스 크기를 올리세요." },
+      { tag: "AWS", text: "대부분의 EC2 AMI는 기본으로 스왑이 없어요. 필요하면 사용자 데이터나 cloud-init으로 스왑 파일 생성을 자동화하고, 인스턴스 스토어가 있는 유형이라면 그 빠른 디스크에 스왑을 두는 것도 방법이에요(재시작 시 다시 만들어야 함)." },
+    ],
+    tables: [{
+      title: "스왑 명령",
+      head: ["명령", "역할"],
+      rows: [
+        ["fallocate -l 2G /swapfile", "스왑 파일 공간 확보"],
+        ["chmod 600 /swapfile", "권한 제한 (필수)"],
+        ["mkswap · swapon", "스왑 형식 만들기 · 켜기"],
+        ["swapon --show · free -h", "상태 확인"],
+        ["sysctl vm.swappiness=10", "스왑 적극성 조절"],
+        ["swapoff /swapfile", "끄기"],
+      ],
+    }],
+    terms: [
+      ["스왑", "메모리 페이지를 내려놓는 디스크 공간"],
+      ["스와핑(페이지 아웃)", "메모리 페이지를 스왑으로 내보내는 동작"],
+      ["스래싱", "스왑 입출력이 계속돼 시스템이 극도로 느려진 상태"],
+      ["vm.swappiness", "스왑을 얼마나 적극적으로 쓸지 정하는 커널 매개변수"],
+      ["zram", "메모리 안에 압축된 스왑 장치를 만드는 기능"],
+    ],
+  },
+
+  /* ---------- 11-7 LVM ---------- */
+  {
+    id: "lvm", file: "ch11/07-lvm.html",
+    title: "LVM (논리 볼륨 관리)",
+    summary: "LVM은 물리 볼륨(PV)들을 볼륨 그룹(VG)으로 묶고, 그 안에서 논리 볼륨(LV)을 원하는 크기로 잘라 쓰는 층이다. 여러 디스크 합치기, 온라인 확장, 스냅숏을 유연하게 할 수 있다",
+    analogy: {
+      icon: "🧃", title: "물통 합치기",
+      text: [
+        "여러 크기의 <b>물병(디스크, PV)</b>을 하나의 큰 <b>물탱크(VG)</b>에 부어 합친 뒤, 필요한 만큼 <b>컵(LV)</b>에 따라 써요.",
+        "컵이 작으면 탱크에 남은 물로 <b>더 채우고</b>, 탱크가 모자라면 <b>새 물병을 부어</b> 늘려요. 물병 크기에 얽매이지 않아요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "pv1", kind: "box", label: "PV /dev/nvme1n1 (100G)", x: 20, y: 30, w: 230, h: 44, color: "blue" },
+        { id: "pv2", kind: "box", label: "PV /dev/nvme2n1 (100G)", x: 20, y: 100, w: 230, h: 44, color: "blue" },
+        { id: "pv3", kind: "box", label: "PV 추가 /dev/nvme3n1", x: 20, y: 170, w: 230, h: 44, color: "green", hidden: true },
+        { id: "vg", kind: "box", label: "VG data (200G 풀)", x: 300, y: 65, w: 200, h: 60, color: "purple" },
+        { id: "lv1", kind: "box", label: "LV db (120G) → /var/lib/pg", x: 550, y: 30, w: 220, h: 44, color: "orange" },
+        { id: "lv2", kind: "box", label: "LV media (50G) → /data", x: 550, y: 100, w: 220, h: 44, color: "orange" },
+        { id: "ext", kind: "box", label: "lvextend -r -L +30G data/db", x: 550, y: 170, w: 220, h: 44, color: "red", hidden: true },
+        { id: "snap", kind: "box", label: "lvcreate -s (스냅숏) · pvs · vgs · lvs", x: 20, y: 250, w: 750, h: 44, color: "green", hidden: true },
+      ],
+      links: [{ from: "pv1", to: "vg" }, { from: "pv2", to: "vg" }, { from: "vg", to: "lv1" }, { from: "vg", to: "lv2" }, { id: "l3", from: "pv3", to: "vg", hidden: true }],
+    },
+    steps: [
+      { title: "PV", text: "디스크나 파티션을 <b>pvcreate</b>로 LVM용 <b>물리 볼륨(PV)</b>으로 만들어요.",
+        do: [{ hl: "pv1 pv2" }] },
+      { title: "VG", text: "<b>vgcreate</b>로 PV들을 묶어 <b>볼륨 그룹(VG)</b>이라는 하나의 저장 공간 풀을 만들어요.",
+        do: [{ move: [{ path: "pv1 vg", label: "합침", color: "blue" }, { path: "pv2 vg", label: "합침", color: "blue", delay: 300 }] }] },
+      { title: "LV", text: "<b>lvcreate</b>로 VG에서 원하는 크기의 <b>논리 볼륨(LV)</b>을 잘라 파일 시스템을 만들고 마운트해요(/dev/data/db).",
+        do: [{ move: [{ path: "vg lv1", label: "120G", color: "orange" }, { path: "vg lv2", label: "50G", color: "orange", delay: 300 }] }] },
+      { title: "확장", text: "VG에 여유가 있으면 <b>lvextend -r</b>로 LV와 파일 시스템을 온라인으로 늘려요. 모자라면 <b>vgextend</b>로 새 PV를 추가해요.",
+        do: [{ show: "pv3 l3 ext" }, { move: { path: "pv3 vg lv1", label: "+30G", color: "red" } }] },
+      { title: "스냅숏과 확인", text: "<b>lvcreate -s</b>로 특정 시점 스냅숏을 만들어 백업에 써요. 상태는 <b>pvs · vgs · lvs</b>로 봐요.",
+        do: [{ show: "snap" }, { hl: "snap" }] },
+    ],
+    explain: [
+      "<b>LVM의 구조</b>: LVM(Logical Volume Manager)은 디스크와 파일 시스템 사이에 들어가는 <b>추상화 층</b>이에요. (1) <b>PV(Physical Volume)</b> — LVM이 쓸 수 있게 초기화한 디스크·파티션(pvcreate), 내부적으로 PE(Physical Extent, 기본 4MB) 단위로 나뉨, (2) <b>VG(Volume Group)</b> — 여러 PV를 합친 저장 공간 풀(vgcreate), (3) <b>LV(Logical Volume)</b> — VG에서 잘라 낸 '가상 파티션'(lvcreate), /dev/VG이름/LV이름 또는 /dev/mapper/VG-LV로 보이고 여기에 파일 시스템을 만들어 마운트해요. 덕분에 파일 시스템 크기가 물리 디스크 경계에 얽매이지 않아요. RHEL·Fedora·Ubuntu 서버 설치 시 기본 레이아웃으로 LVM을 쓰는 경우가 많아요(ubuntu-vg/ubuntu-lv).",
+      "<b>만들기와 확장</b>: 생성 — sudo pvcreate /dev/nvme1n1 /dev/nvme2n1 → sudo vgcreate data /dev/nvme1n1 /dev/nvme2n1 → sudo lvcreate -n db -L 120G data(또는 -l 100%FREE로 남은 전부) → sudo mkfs.xfs /dev/data/db → mount·fstab(UUID). <b>확장</b> — VG에 여유가 있으면 <b>sudo lvextend -r -L +30G data/db</b>(-r이 파일 시스템까지 함께 확장 — ext4는 resize2fs, XFS는 xfs_growfs를 자동 호출), 여유가 없으면 새 디스크를 pvcreate → <b>vgextend data /dev/nvme3n1</b> → lvextend. 클라우드에서 PV 디스크 자체를 키웠다면 <b>pvresize /dev/nvme1n1</b> 후 lvextend. 축소는 lvreduce -r(ext4만, 위험하니 백업 후). 디스크 교체는 pvmove로 데이터를 다른 PV로 옮긴 뒤 vgreduce로 제거 — 서비스 중에도 가능해요. 확인 명령: <b>pvs · vgs · lvs</b>(요약), pvdisplay·vgdisplay·lvdisplay(상세), lsblk(트리).",
+      "<b>스냅숏과 고려 사항</b>: <b>lvcreate -s -n db_snap -L 10G data/db</b>는 그 순간의 LV 상태를 copy-on-write로 보존하는 스냅숏을 만들어요 — 스냅숏을 마운트해 일관된 백업을 뜨거나, 업그레이드 전 되돌리기 지점으로 써요(lvconvert --merge). 스냅숏에 할당한 공간이 원본 변경량으로 가득 차면 스냅숏이 무효가 되고, 스냅숏이 있는 동안 쓰기 성능이 떨어지므로 백업 후 바로 지워요(씬 프로비저닝 LV는 더 효율적). 그 밖에 lvcreate --type raid1(미러), 캐시 LV, LUKS 암호화와 조합 등 기능이 많아요. 클라우드에서는 볼륨 확장·스냅숏을 EBS 같은 서비스가 직접 제공하므로 단일 볼륨이라면 LVM 없이도 충분한 경우가 많고, 여러 볼륨을 묶어 하나의 큰 파일 시스템이나 높은 처리량(스트라이핑, -i 옵션)이 필요할 때 LVM이 유용해요. 단, 여러 PV에 걸친 LV는 PV 하나만 잃어도 전체가 손상되니 백업 전략이 중요해요.",
+    ],
+    points: [
+      "<b>PV</b>(디스크) → <b>VG</b>(풀) → <b>LV</b>(가상 파티션) → FS",
+      "<b>pvcreate · vgcreate · lvcreate</b>, /dev/VG/LV",
+      "확장: <b>lvextend -r</b>(FS까지), 부족하면 <b>vgextend</b>, 디스크 증설은 <b>pvresize</b>",
+      "<b>pvmove</b>로 온라인 디스크 교체, <b>lvcreate -s</b> 스냅숏",
+      "<b>pvs · vgs · lvs</b>, 클라우드 단일 볼륨이면 LVM 없이도 충분",
+    ],
+    practice: [
+      { tag: "AWS", text: "EBS 한 볼륨의 처리량 한계를 넘는 성능이 필요하면 gp3 여러 개를 LVM 스트라이프(lvcreate -i 2 -I 256)로 묶을 수 있어요. 단, 스냅숏을 볼륨별로 따로 찍으면 시점이 어긋나니 다중 볼륨 스냅숏(crash-consistent) 기능을 쓰세요." },
+      { tag: "실무", text: "Ubuntu 서버를 LVM 기본 설치하면 루트 LV가 디스크 전체가 아니라 일부(예: 절반)만 할당돼 있는 경우가 있어요. df -h로 /가 작다면 sudo vgs로 VG 여유(VFree)를 확인하고 lvextend -r -l +100%FREE ubuntu-vg/ubuntu-lv로 늘리세요." },
+    ],
+    tables: [{
+      title: "LVM 명령",
+      head: ["층", "만들기", "확인", "확장"],
+      rows: [
+        ["PV", "pvcreate /dev/x", "pvs", "pvresize /dev/x"],
+        ["VG", "vgcreate vg /dev/x …", "vgs", "vgextend vg /dev/y"],
+        ["LV", "lvcreate -n lv -L 10G vg", "lvs", "lvextend -r -L +5G vg/lv"],
+        ["스냅숏", "lvcreate -s -n snap -L 5G vg/lv", "lvs", "lvremove vg/snap"],
+      ],
+    }],
+    terms: [
+      ["LVM", "디스크 위에 유연한 논리 볼륨을 만드는 볼륨 관리 층"],
+      ["PV", "LVM용으로 초기화한 물리 디스크·파티션"],
+      ["VG", "여러 PV를 묶은 저장 공간 풀"],
+      ["LV", "VG에서 잘라 낸 논리 볼륨 (가상 파티션)"],
+      ["LVM 스냅숏", "특정 시점의 LV 상태를 보존하는 복사본"],
+    ],
+  },
+];

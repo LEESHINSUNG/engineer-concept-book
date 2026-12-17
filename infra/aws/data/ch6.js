@@ -1,0 +1,298 @@
+/* 챕터 6. CloudWatch */
+window.BOOK.chapters.find((c) => c.id === "ch6").concepts = [
+  /* ---------- 6-1 CloudWatch ---------- */
+  {
+    id: "cloudwatch", file: "ch6/01-cloudwatch.html",
+    title: "CloudWatch: AWS의 관측 센터",
+    summary: "CloudWatch는 AWS 자원과 앱의 지표·로그·이벤트를 모아 보여 주고, 경보로 알리거나 자동 조치를 실행하는 모니터링 서비스다",
+    analogy: {
+      icon: "🏥", title: "병원 중앙 관제실",
+      text: [
+        "중앙 관제실은 병실마다 <b>심박·혈압(지표)</b>을 화면에 띄우고, <b>간호 기록(로그)</b>을 모으고, 이상하면 <b>호출벨(경보)</b>을 울려요.",
+        "CloudWatch는 AWS의 관제실이에요. 보고, 기록하고, 알리고, <b>자동으로 조치</b>까지 해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "src", kind: "box", label: "EC2·RDS·ALB·Lambda", x: 30, y: 140, w: 220, h: 60, color: "orange" },
+        { id: "cw", kind: "zone", label: "CloudWatch", x: 290, y: 20, w: 260, h: 320, color: "blue" },
+        { id: "m", kind: "box", label: "지표 (Metrics)", x: 310, y: 60, w: 220, h: 42, color: "green" },
+        { id: "l", kind: "box", label: "로그 (Logs)", x: 310, y: 115, w: 220, h: 42, color: "purple" },
+        { id: "a", kind: "box", label: "경보 (Alarms)", x: 310, y: 170, w: 220, h: 42, color: "red" },
+        { id: "d", kind: "box", label: "대시보드", x: 310, y: 225, w: 220, h: 42, color: "blue" },
+        { id: "e", kind: "box", label: "이벤트 → EventBridge", x: 310, y: 280, w: 220, h: 42, color: "orange" },
+        { id: "sns", kind: "box", label: "SNS → 메일·슬랙", x: 600, y: 120, w: 170, h: 44, color: "red", hidden: true },
+        { id: "act", kind: "box", label: "ASG 확장 · EC2 복구", x: 600, y: 190, w: 170, h: 44, color: "green", hidden: true },
+      ],
+      links: [{ from: "src", to: "m" }, { from: "src", to: "l" }, { from: "m", to: "a" }, { id: "ls", from: "a", to: "sns", hidden: true }, { id: "la", from: "a", to: "act", hidden: true }],
+    },
+    steps: [
+      { title: "자동 수집", text: "대부분의 AWS 서비스는 기본 <b>지표</b>를 CloudWatch로 자동 전송해요. 별도 설치 없이 CPU·요청 수·오류 수를 볼 수 있어요.",
+        do: [{ move: { path: "src m", label: "지표", color: "green" } }] },
+      { title: "로그", text: "Lambda·API Gateway 등은 로그를 바로 보내고, EC2·온프레미스는 <b>CloudWatch 에이전트</b>로 로그와 메모리·디스크 지표를 보내요.",
+        do: [{ move: { path: "src l", label: "로그", color: "purple" } }] },
+      { title: "경보", text: "지표가 기준을 넘으면 <b>경보</b>가 ALARM 상태가 되고 알림·자동 조치를 실행해요.",
+        do: [{ show: "sns ls" }, { move: { path: "m a sns", label: "ALARM", color: "red" } }] },
+      { title: "자동 조치", text: "경보로 <b>오토 스케일링</b>을 늘리거나 EC2를 <b>복구·재부팅</b>할 수 있어요. 사람이 깨기 전에 시스템이 먼저 대응해요.",
+        do: [{ show: "act la" }, { hl: "act" }] },
+      { title: "한눈에 보기", text: "<b>대시보드</b>로 서비스 상태를 한 화면에 모으고, 이벤트는 <b>EventBridge</b>로 이어져 자동화에 쓰여요.",
+        do: [{ hl: "d e" }] },
+    ],
+    explain: [
+      "<b>Amazon CloudWatch</b>는 AWS 자원, 애플리케이션, 온프레미스 서버를 모니터링하는 관측(observability) 서비스예요. 주요 기능은 (1) <b>지표(Metrics)</b> — 시계열 수치 데이터 수집·저장·통계(6-2), (2) <b>경보(Alarms)</b> — 지표가 임계값을 넘으면 SNS 알림, 오토 스케일링, EC2 작업(중지·종료·재부팅·복구), Systems Manager 작업 실행, (3) <b>로그(Logs)</b> — 로그 수집·검색·보관·분석(6-4), (4) <b>대시보드</b> — 지표·로그 쿼리를 한 화면에, (5) <b>이벤트</b> — 상태 변화에 반응하는 규칙(현재 EventBridge, 6-3)이에요.",
+      "<b>경보의 동작</b>: 경보는 하나의 지표(또는 수식)를 감시하며 <b>OK · ALARM · INSUFFICIENT_DATA</b> 세 상태를 가져요. 설정 요소는 기간(period, 예: 5분), 통계(평균·최대·합계·p99), 임계값, <b>평가 기간 수와 경보 데이터 포인트 수</b>(예: 5개 중 3개 초과 시 ALARM — 순간 튀는 값에 반응하지 않게), 누락 데이터 처리 방식이에요. 여러 경보를 AND·OR로 묶는 <b>복합 경보</b>로 알림 소음을 줄이고, <b>이상 탐지</b>로 고정 임계값 대신 학습한 정상 범위를 벗어날 때 알릴 수 있어요.",
+      "<b>관련 기능</b>: Container Insights(ECS·EKS), Lambda Insights, Application Signals(애플리케이션 성능), <b>Synthetics</b>(카나리 스크립트로 외부에서 주기적 접속 확인), RUM(실제 사용자 브라우저 모니터링), X-Ray 연동 트레이싱 등이 CloudWatch 아래에 있어요. 요금은 사용자 지정 지표 수, API 호출, 경보 수, 로그 수집·저장량, 대시보드 수 등에 부과되므로 무엇을 얼마나 오래 볼지 정하는 게 비용 관리의 핵심이에요(기본 지표와 일정 무료 사용량 있음).",
+    ],
+    points: [
+      "CloudWatch = <b>지표 · 로그 · 경보 · 대시보드 · 이벤트</b>",
+      "AWS 서비스 지표는 <b>자동 수집</b>",
+      "EC2 메모리·디스크·로그는 <b>CloudWatch 에이전트</b>",
+      "경보: <b>OK · ALARM · INSUFFICIENT_DATA</b>, N개 중 M개",
+      "경보 → <b>SNS 알림 · 오토 스케일링 · EC2 복구</b>",
+    ],
+    practice: [
+      { tag: "AWS", text: "운영 서비스의 최소 경보 세트로 ALB 5xx 비율, 대상 응답 시간 p95, RDS CPU·여유 스토리지·연결 수, EC2 상태 확인 실패를 걸고 SNS → 메일·슬랙(Chatbot)으로 보내세요. '5분 중 3분 초과' 같은 조건으로 순간 튐에 의한 오탐을 줄여요." },
+      { tag: "Django", text: "Django 앱 서버 EC2에 CloudWatch 에이전트를 설치해 메모리 사용률과 Gunicorn 로그를 보내세요. EC2 기본 지표에는 메모리가 없어서, 메모리 누수로 인한 장애를 기본 설정으로는 알아채기 어려워요." },
+    ],
+    tables: [{
+      title: "CloudWatch 기능",
+      head: ["기능", "역할", "절"],
+      rows: [
+        ["지표", "시계열 수치 수집·통계", "6-2"],
+        ["이벤트 (EventBridge)", "상태 변화·일정에 반응", "6-3"],
+        ["로그", "로그 수집·검색·보관", "6-4"],
+        ["경보", "임계값 초과 시 알림·조치", "6-1 · 6-2"],
+        ["대시보드", "지표·로그를 한 화면에", "6-1"],
+      ],
+    }],
+    terms: [
+      ["CloudWatch", "AWS의 모니터링·관측 서비스"],
+      ["경보(Alarm)", "지표 임계값 초과 시 상태를 바꾸고 조치하는 기능"],
+      ["복합 경보", "여러 경보를 논리식으로 묶은 경보"],
+      ["CloudWatch 에이전트", "서버의 로그·추가 지표를 보내는 에이전트"],
+      ["Synthetics", "스크립트로 외부에서 서비스를 주기적으로 점검하는 기능"],
+    ],
+  },
+
+  /* ---------- 6-2 지표 ---------- */
+  {
+    id: "metrics", file: "ch6/02-metrics.html",
+    title: "CloudWatch 지표",
+    summary: "지표는 네임스페이스·이름·차원으로 식별되는 시계열 데이터다. 기간과 통계(평균·최대·백분위)로 집계해 보고 경보를 건다",
+    analogy: {
+      icon: "📈", title: "체온 기록표",
+      text: [
+        "체온 기록표에는 <b>누구(차원)</b>의 <b>무엇(지표 이름)</b>을 <b>언제(시간)</b> 쟀는지가 적혀 있어요.",
+        "의사는 '하루 평균'뿐 아니라 '<b>가장 높았던 값</b>'도 봐요. 지표도 평균만 보면 가끔 튀는 문제를 놓쳐서 <b>최대·p99</b>를 함께 봐요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "ns", kind: "box", label: "네임스페이스: AWS/EC2", x: 30, y: 30, w: 240, h: 42, color: "blue" },
+        { id: "name", kind: "box", label: "지표 이름: CPUUtilization", x: 30, y: 85, w: 240, h: 42, color: "orange" },
+        { id: "dim", kind: "box", label: "차원: InstanceId=i-0abc", x: 30, y: 140, w: 240, h: 42, color: "purple" },
+        { id: "pts", kind: "box", label: "데이터 포인트: 시각 + 값", x: 30, y: 195, w: 240, h: 42, color: "green" },
+        { id: "stat", kind: "box", label: "기간 5분 · 통계 평균 / 최대 / p99", x: 320, y: 85, w: 300, h: 50, color: "orange", hidden: true },
+        { id: "alarm", kind: "box", label: "경보: 3/5 기간 > 80%", x: 320, y: 175, w: 300, h: 50, color: "red", hidden: true },
+        { id: "custom", kind: "box", label: "사용자 지정: PutMetricData · EMF · 에이전트", x: 30, y: 280, w: 590, h: 46, color: "purple", hidden: true },
+      ],
+      links: [{ id: "l1", from: "pts", to: "stat", hidden: true }, { id: "l2", from: "stat", to: "alarm", hidden: true }],
+    },
+    steps: [
+      { title: "식별", text: "<b>네임스페이스</b>(AWS/EC2 등) + <b>지표 이름</b> + <b>차원</b>(InstanceId 같은 이름=값)이 지표 하나를 정해요.",
+        do: [{ hl: "ns name dim" }] },
+      { title: "데이터 포인트", text: "지표는 <b>시각과 값</b>의 연속(시계열)이에요. EC2 기본 모니터링은 5분, 세부 모니터링은 1분 간격이에요.",
+        do: [{ hl: "pts" }] },
+      { title: "통계", text: "<b>기간</b>마다 평균·합계·최소·최대·<b>백분위(p95·p99)</b>로 집계해요. 지연은 평균보다 p99가 사용자 체감에 가까워요.",
+        do: [{ show: "stat l1" }, { move: { path: "pts stat", label: "집계", color: "orange" } }] },
+      { title: "경보", text: "집계 값에 <b>임계값과 평가 조건</b>을 걸어 경보를 만들어요.",
+        do: [{ show: "alarm l2" }, { move: { path: "stat alarm", label: "> 80%", color: "red" } }] },
+      { title: "사용자 지정 지표", text: "주문 수·큐 길이·메모리처럼 기본에 없는 값은 <b>PutMetricData</b>, 로그 기반 <b>EMF</b>, <b>에이전트</b>로 보내요.",
+        do: [{ show: "custom" }, { hl: "custom" }] },
+    ],
+    explain: [
+      "<b>CloudWatch 지표(Metric)</b>는 시간 순서로 기록된 데이터 포인트의 집합이에요. 지표는 <b>네임스페이스</b>(AWS/EC2, AWS/RDS, AWS/ApplicationELB, 또는 사용자 정의 MyApp), <b>지표 이름</b>(CPUUtilization, RequestCount), <b>차원</b>(InstanceId, LoadBalancer, DBInstanceIdentifier 같은 이름=값 쌍, 최대 30개)으로 고유하게 식별돼요. 각 데이터 포인트는 타임스탬프, 값, 단위를 가져요.",
+      "<b>해상도와 보관</b>: EC2는 <b>기본 모니터링</b>(5분 간격, 무료)과 <b>세부 모니터링</b>(1분, 유료)이 있고, 사용자 지정 지표는 표준 해상도(1분)나 <b>고해상도</b>(최소 1초)로 보낼 수 있어요. 오래된 데이터는 자동으로 거칠게 집계돼 보관돼요 — 1분 미만 데이터 3시간, 1분 데이터 15일, 5분 데이터 63일, 1시간 데이터 455일(약 15개월). 조회할 때는 <b>기간(period)</b>과 <b>통계</b>(Average, Sum, Minimum, Maximum, SampleCount, 백분위 p50·p90·p99 등)를 골라요. 지표 수식(Metric Math)으로 오류율 = 5xx ÷ 요청 수 같은 계산 지표도 만들어요.",
+      "<b>기본 지표의 빈틈과 사용자 지정 지표</b>: EC2 기본 지표에는 CPU·네트워크·디스크 IO·상태 확인은 있지만 <b>메모리 사용률과 디스크 사용 공간은 없어요</b>(하이퍼바이저 밖에서 볼 수 없어서). 이런 값은 <b>CloudWatch 에이전트</b>로 수집해요. 비즈니스 지표(주문 수, 결제 실패 수, 큐 백로그)는 SDK의 PutMetricData나, 구조화된 로그 한 줄로 지표를 만드는 <b>EMF(Embedded Metric Format)</b>로 보내요. 사용자 지정 지표는 '지표 이름 + 차원 조합'마다 과금되므로 사용자 ID처럼 값이 무수히 많은 차원은 피해야 해요.",
+    ],
+    points: [
+      "지표 = <b>네임스페이스 + 이름 + 차원</b>의 시계열",
+      "EC2: 기본 <b>5분</b> · 세부 <b>1분</b>, 고해상도 <b>1초</b>",
+      "<b>기간 + 통계</b>(평균·최대·<b>p99</b>), Metric Math",
+      "EC2 <b>메모리·디스크 공간</b>은 에이전트로",
+      "사용자 지정: <b>PutMetricData · EMF</b>, 차원 폭증 주의",
+    ],
+    practice: [
+      { tag: "Django", text: "결제 실패 수 같은 비즈니스 지표는 aws-embedded-metrics 라이브러리로 EMF 형식 로그를 남기면 별도 API 호출 없이 CloudWatch 지표가 만들어져요. 'PaymentFailed' 지표에 경보를 걸면 기술 지표만으로는 못 잡는 장애를 알 수 있어요." },
+      { tag: "AWS", text: "ALB 응답 시간 경보는 Average 대신 p95나 p99로 거세요. 평균은 대부분의 빠른 요청에 묻혀 일부 사용자가 겪는 심각한 지연을 잘 드러내지 못해요." },
+    ],
+    tables: [{
+      title: "자주 보는 기본 지표",
+      head: ["서비스", "지표", "용도"],
+      rows: [
+        ["EC2", "CPUUtilization · StatusCheckFailed", "부하·장애"],
+        ["ALB", "RequestCount · HTTPCode_Target_5XX_Count · TargetResponseTime", "트래픽·오류·지연"],
+        ["RDS", "CPUUtilization · FreeStorageSpace · DatabaseConnections", "DB 상태"],
+        ["Lambda", "Invocations · Errors · Duration · Throttles", "함수 상태"],
+        ["SQS", "ApproximateNumberOfMessagesVisible", "백로그"],
+      ],
+    }],
+    terms: [
+      ["네임스페이스", "지표를 구분하는 그룹 이름"],
+      ["차원", "지표를 세분화하는 이름=값 쌍"],
+      ["백분위(p99)", "값의 99%가 그 이하인 지점"],
+      ["Metric Math", "여러 지표를 수식으로 계산하는 기능"],
+      ["EMF", "로그 안에 지표를 담아 보내는 형식"],
+    ],
+  },
+
+  /* ---------- 6-3 이벤트 ---------- */
+  {
+    id: "events", file: "ch6/03-events.html",
+    title: "이벤트 (CloudWatch Events · EventBridge)",
+    summary: "AWS 자원의 상태 변화나 일정에 맞춰 규칙이 이벤트를 골라 Lambda·SNS·SQS 같은 대상으로 보낸다. CloudWatch Events는 EventBridge로 발전했다",
+    analogy: {
+      icon: "📡", title: "사내 방송 시스템",
+      text: [
+        "'<b>3층 화재 경보</b>'가 울리면 방송 시스템이 규칙에 따라 <b>소방팀·관리실·전 직원</b>에게 각각 알려요. '매일 18시 퇴근 방송'처럼 <b>정해진 시간 방송</b>도 해요.",
+        "EventBridge는 AWS 안의 방송 시스템이에요. <b>어떤 일이 일어나면(이벤트) → 규칙에 맞으면 → 대상에게</b> 전달해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "e1", kind: "box", label: "EC2 상태 변경: stopped", x: 30, y: 40, w: 230, h: 44, color: "orange" },
+        { id: "e2", kind: "box", label: "GuardDuty 위협 탐지", x: 30, y: 110, w: 230, h: 44, color: "red" },
+        { id: "e3", kind: "box", label: "일정: 매일 02:00 (cron)", x: 30, y: 180, w: 230, h: 44, color: "blue" },
+        { id: "e4", kind: "box", label: "사용자 앱 이벤트", x: 30, y: 250, w: 230, h: 44, color: "purple" },
+        { id: "bus", kind: "zone", label: "이벤트 버스 · 규칙(이벤트 패턴)", x: 300, y: 60, w: 220, h: 220, color: "blue" },
+        { id: "rule", kind: "box", label: "aws.ec2 · stopped", x: 315, y: 140, w: 190, h: 60, color: "blue" },
+        { id: "t1", kind: "box", label: "Lambda", x: 570, y: 40, w: 200, h: 44, color: "orange" },
+        { id: "t2", kind: "box", label: "SNS → 알림", x: 570, y: 110, w: 200, h: 44, color: "red" },
+        { id: "t3", kind: "box", label: "SQS · Step Functions", x: 570, y: 180, w: 200, h: 44, color: "green" },
+        { id: "t4", kind: "box", label: "ECS 작업 실행", x: 570, y: 250, w: 200, h: 44, color: "purple" },
+      ],
+      links: [{ from: "e1", to: "rule" }, { from: "e2", to: "rule" }, { from: "e3", to: "rule" }, { from: "e4", to: "rule" }, { from: "rule", to: "t1" }, { from: "rule", to: "t2" }, { from: "rule", to: "t3" }, { from: "rule", to: "t4" }],
+    },
+    steps: [
+      { title: "이벤트", text: "AWS 서비스의 <b>상태 변화</b>(EC2 중지, 배포 실패, 보안 탐지)가 JSON 이벤트로 <b>이벤트 버스</b>에 들어와요.",
+        do: [{ move: { path: "e1 rule", label: "이벤트 JSON", color: "orange" } }] },
+      { title: "규칙과 패턴", text: "<b>규칙</b>의 <b>이벤트 패턴</b>(source, detail-type, detail 필드)과 일치하는 이벤트만 골라요.",
+        do: [{ hl: "rule" }] },
+      { title: "대상", text: "일치하면 <b>Lambda·SNS·SQS·Step Functions·ECS 작업</b> 등 대상으로 보내요. 하나의 규칙에 여러 대상을 둘 수 있어요.",
+        do: [{ move: [{ path: "rule t1", label: "호출", color: "orange" }, { path: "rule t2", label: "알림", color: "red", delay: 300 }] }] },
+      { title: "일정", text: "<b>cron·rate 식</b>으로 정해진 시간에 대상을 실행해요. 지금은 일정 전용 <b>EventBridge Scheduler</b>가 권장돼요.",
+        do: [{ move: { path: "e3 rule t4", label: "02:00", color: "blue" } }] },
+      { title: "이름의 변화", text: "<b>CloudWatch Events</b>가 확장되어 <b>Amazon EventBridge</b>가 됐어요. 같은 API 위에 사용자 버스·SaaS 연동·스키마 등이 더해졌어요.",
+        do: [{ hl: "bus" }] },
+    ],
+    explain: [
+      "<b>CloudWatch Events</b>는 AWS 자원의 변화를 거의 실시간 이벤트 스트림으로 전달하는 기능이었고, 지금은 이를 확장한 <b>Amazon EventBridge</b>로 제공돼요(같은 API·같은 기본 이벤트 버스를 공유하므로 기존 규칙도 그대로 EventBridge에서 보여요). 구성 요소는 (1) <b>이벤트</b> — 무엇이 일어났는지 담은 JSON(source, detail-type, detail, time, region…), (2) <b>이벤트 버스</b> — 이벤트를 받는 통로(기본 버스는 AWS 서비스 이벤트, 사용자 정의 버스, 파트너 SaaS 버스), (3) <b>규칙</b> — 이벤트 패턴으로 이벤트를 골라, (4) <b>대상</b>으로 보내요.",
+      "<b>대표 활용</b>: EC2 인스턴스 상태 변경 시 알림, Auto Scaling 시작·종료 이벤트 처리, CodePipeline·CodeBuild 실패 알림, GuardDuty·Security Hub 탐지 결과를 슬랙·티켓으로, AWS Health 이벤트(예정된 유지 보수) 알림, S3 객체 생성 이벤트로 처리 파이프라인 시작, 사용자 앱이 PutEvents로 '주문 생성' 같은 도메인 이벤트를 발행해 여러 서비스가 구독하는 <b>이벤트 기반 아키텍처</b>. 대상은 Lambda, SNS, SQS, Step Functions, ECS 작업, Kinesis, API 대상(외부 HTTP), 다른 버스 등이에요. 입력 변환으로 대상에 보낼 JSON을 가공할 수 있어요.",
+      "<b>예약 실행</b>: 규칙에 이벤트 패턴 대신 일정 식(rate(5 minutes), cron(0 17 ? * MON-FRI *) — UTC 기준)을 쓰면 정기 작업을 실행할 수 있어요. 지금은 시간대 지정, 일회성 일정, 대규모 일정, 재시도 정책을 지원하는 <b>EventBridge Scheduler</b>가 권장돼요(챕터 14의 Lambda 예약 실행). 운영 팁: 대상 실패에 대비해 <b>재시도 정책과 DLQ(SQS)</b>를 설정하고, 이벤트 패턴은 샌드박스에서 테스트하고, 크로스 계정·리전으로 이벤트를 모아 중앙에서 처리할 수 있어요.",
+    ],
+    points: [
+      "CloudWatch Events → <b>Amazon EventBridge</b>",
+      "<b>이벤트 → 버스 → 규칙(패턴) → 대상</b>",
+      "대상: <b>Lambda · SNS · SQS · Step Functions · ECS</b>",
+      "일정: cron·rate, 권장은 <b>EventBridge Scheduler</b>",
+      "실패 대비 <b>재시도 · DLQ</b>",
+    ],
+    practice: [
+      { tag: "AWS", text: "'EC2 인스턴스가 stopped·terminated 상태가 되면 슬랙으로 알림' 규칙을 만들어 보세요. 이벤트 패턴에 source: aws.ec2, detail-type: EC2 Instance State-change Notification, detail.state: [stopped, terminated]를 넣고 대상을 SNS(→ Chatbot)로 두면 돼요." },
+      { tag: "Django", text: "매일 새벽 정리 작업(만료 세션 삭제, 리포트 생성)을 EC2 cron 대신 EventBridge Scheduler → ECS 작업(manage.py 명령 실행)으로 옮기면, 서버가 교체되거나 여러 대가 돼도 작업이 중복·누락되지 않아요." },
+    ],
+    tables: [{
+      title: "이벤트 규칙 예",
+      head: ["이벤트", "패턴 핵심", "대상"],
+      rows: [
+        ["EC2 중지", "aws.ec2 · state=stopped", "SNS 알림"],
+        ["빌드 실패", "aws.codebuild · FAILED", "슬랙 알림"],
+        ["S3 업로드", "aws.s3 · Object Created", "Lambda 처리"],
+        ["보안 탐지", "aws.guardduty · Finding", "티켓·알림"],
+        ["매일 02:00", "cron 일정", "ECS 작업"],
+      ],
+    }],
+    terms: [
+      ["EventBridge", "이벤트를 규칙에 따라 대상으로 라우팅하는 서버리스 서비스"],
+      ["이벤트 버스", "이벤트를 받아 규칙에 전달하는 통로"],
+      ["이벤트 패턴", "규칙이 일치시킬 이벤트 필드 조건"],
+      ["EventBridge Scheduler", "일정 기반으로 대상을 실행하는 서비스"],
+      ["DLQ", "처리 실패한 메시지를 모아 두는 대기열"],
+    ],
+  },
+
+  /* ---------- 6-4 로그 ---------- */
+  {
+    id: "logs", file: "ch6/04-logs.html",
+    title: "CloudWatch Logs",
+    summary: "로그를 로그 그룹·스트림으로 모아 보관하고, Logs Insights로 검색·분석하며, 지표 필터로 지표와 경보를 만든다",
+    analogy: {
+      icon: "📚", title: "도서관 서고",
+      text: [
+        "책(로그)은 <b>분야별 서가(로그 그룹)</b>에, 같은 저자의 책은 <b>한 칸(로그 스트림)</b>에 꽂혀 있어요.",
+        "사서에게 '<b>지난주 오류 관련 책만 찾아 줘</b>'라고 하면 검색해 주고(Logs Insights), 오래된 책은 <b>보관 기간</b>이 지나면 정리해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "src", kind: "box", label: "Lambda·ECS·에이전트", x: 30, y: 140, w: 210, h: 56, color: "orange" },
+        { id: "grp", kind: "zone", label: "로그 그룹 /app/django-prod (보관 30일)", x: 280, y: 20, w: 290, h: 200, color: "purple" },
+        { id: "s1", kind: "box", label: "스트림: i-0abc", x: 300, y: 65, w: 250, h: 40, color: "purple" },
+        { id: "s2", kind: "box", label: "스트림: i-0def", x: 300, y: 120, w: 250, h: 40, color: "purple" },
+        { id: "s3", kind: "box", label: "스트림: ecs/task-1", x: 300, y: 170, w: 250, h: 40, color: "purple" },
+        { id: "ins", kind: "box", label: "Logs Insights 쿼리", x: 610, y: 30, w: 160, h: 50, color: "blue", hidden: true },
+        { id: "mf", kind: "box", label: "지표 필터 → 경보", x: 610, y: 105, w: 160, h: 50, color: "red", hidden: true },
+        { id: "sub", kind: "box", label: "구독 필터 → Lambda", x: 610, y: 180, w: 160, h: 50, color: "green", hidden: true },
+        { id: "exp", kind: "box", label: "S3 내보내기 · Live Tail", x: 280, y: 260, w: 290, h: 46, color: "blue", hidden: true },
+      ],
+      links: [{ from: "src", to: "s1" }, { from: "src", to: "s3" }, { id: "l1", from: "grp", to: "ins", hidden: true }, { id: "l2", from: "grp", to: "mf", hidden: true }, { id: "l3", from: "grp", to: "sub", hidden: true }],
+    },
+    steps: [
+      { title: "그룹과 스트림", text: "<b>로그 그룹</b>은 같은 앱·용도의 로그 묶음(보관 기간·권한 단위), <b>로그 스트림</b>은 출처(인스턴스·컨테이너)별 순서 있는 로그 이벤트예요.",
+        do: [{ hl: "grp s1 s2 s3" }, { move: { path: "src s1", label: "로그", color: "orange" } }] },
+      { title: "보관 기간", text: "기본값은 <b>만료 없음</b>이라 계속 쌓이며 과금돼요. 그룹마다 <b>보관 기간</b>(예: 30일)을 꼭 정해요.",
+        do: [{ hl: "grp" }] },
+      { title: "Logs Insights", text: "전용 쿼리 언어로 <b>필터·집계·정렬</b>을 해요. '최근 1시간 ERROR를 경로별로 세기' 같은 분석이 몇 초 만에 돼요.",
+        do: [{ show: "ins l1" }, { move: { path: "grp ins", label: "쿼리", color: "blue" } }] },
+      { title: "지표 필터", text: "로그에서 패턴(예: \"ERROR\")을 세어 <b>지표</b>로 만들고, 그 지표에 <b>경보</b>를 걸어요.",
+        do: [{ show: "mf l2" }, { move: { path: "grp mf", label: "ERROR 수", color: "red" } }] },
+      { title: "내보내기·연동", text: "<b>구독 필터</b>로 Lambda·Firehose·OpenSearch에 실시간 전달하고, 장기 보관은 <b>S3로 내보내요</b>. Live Tail로 실시간 확인도 해요.",
+        do: [{ show: "sub l3 exp" }, { hl: "sub exp" }] },
+    ],
+    explain: [
+      "<b>Amazon CloudWatch Logs</b>는 애플리케이션·시스템·AWS 서비스 로그를 중앙에서 수집·저장·검색하는 서비스예요. 구조는 (1) <b>로그 이벤트</b> — 타임스탬프와 메시지 한 줄, (2) <b>로그 스트림</b> — 같은 출처(EC2 인스턴스, 컨테이너, Lambda 실행 환경)의 이벤트 순서열, (3) <b>로그 그룹</b> — 같은 보관·접근·모니터링 설정을 공유하는 스트림의 묶음(예: /aws/lambda/함수명, /ecs/서비스명)이에요. Lambda·API Gateway·ECS(awslogs 드라이버)·VPC Flow Logs·RDS 등은 직접 보내고, EC2·온프레미스는 <b>CloudWatch 에이전트</b>로 파일 로그를 보내요.",
+      "<b>보관과 비용</b>: 로그 그룹의 기본 보관 기간은 '<b>만료 안 함</b>'이라 방치하면 저장 비용이 계속 늘어요. 그룹마다 1일~10년 등으로 보관 기간을 설정하고, 오래 보관할 로그는 S3로 내보내 수명 주기 정책으로 저렴한 스토리지 클래스에 둬요. 접근 빈도가 낮은 로그를 위한 저렴한 <b>Infrequent Access 로그 클래스</b>도 있어요(일부 기능 제한). 수집(GB) 요금이 큰 편이라 DEBUG 로그를 운영에서 끄는 것만으로도 비용이 크게 줄어요. 민감 정보는 데이터 보호 정책으로 마스킹할 수 있어요.",
+      "<b>분석과 연동</b>: (1) <b>Logs Insights</b> — fields, filter, stats, sort, parse 같은 명령으로 대화형 쿼리(예: filter @message like /ERROR/ | stats count(*) by bin(5m)), JSON 로그는 필드가 자동 인식되므로 <b>구조화된(JSON) 로그</b>가 분석에 유리, (2) <b>지표 필터</b> — 패턴 일치 횟수나 추출 값으로 사용자 지정 지표를 만들어 경보, (3) <b>구독 필터</b> — Lambda, Kinesis Data Streams·Firehose, OpenSearch로 실시간 전달, (4) <b>S3 내보내기</b>, (5) <b>Live Tail</b> — 실시간 스트리밍 확인, (6) 이상 탐지·패턴 분석 기능. CloudTrail 로그를 CloudWatch Logs로 보내 보안 이벤트 경보를 거는 것도 흔한 패턴이에요.",
+    ],
+    points: [
+      "<b>로그 그룹</b>(설정 단위) · <b>로그 스트림</b>(출처별)",
+      "기본 보관 = <b>만료 없음</b> → 반드시 기간 설정",
+      "<b>Logs Insights</b>로 검색·집계, <b>JSON 로그</b>가 유리",
+      "<b>지표 필터 → 경보</b>",
+      "<b>구독 필터 · S3 내보내기 · Live Tail</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "Django LOGGING을 python-json-logger 같은 JSON 포매터로 바꾸고 request_id·user_id·path·status를 필드로 남기세요. Logs Insights에서 'filter status >= 500 | stats count(*) by path'처럼 바로 집계할 수 있어 장애 분석 시간이 크게 줄어요." },
+      { tag: "AWS", text: "계정의 로그 그룹 목록을 보존 기간 기준으로 정렬해 'Never expire'인 그룹을 찾아보세요. Lambda 함수마다 자동 생성된 그룹이 대부분이고, 일괄로 30~90일을 설정하면 매달 쌓이던 저장 비용이 멈춰요." },
+    ],
+    tables: [{
+      title: "CloudWatch Logs 기능",
+      head: ["기능", "용도"],
+      rows: [
+        ["보관 기간", "그룹별 자동 삭제 (기본: 만료 없음)"],
+        ["Logs Insights", "대화형 검색·집계 쿼리"],
+        ["지표 필터", "로그 패턴 → 지표 → 경보"],
+        ["구독 필터", "Lambda · Firehose · OpenSearch로 실시간 전달"],
+        ["S3 내보내기", "장기·저비용 보관"],
+        ["Live Tail", "실시간 로그 스트리밍 확인"],
+      ],
+    }],
+    terms: [
+      ["로그 그룹", "보관·권한 설정을 공유하는 로그 스트림 묶음"],
+      ["로그 스트림", "같은 출처의 로그 이벤트 순서열"],
+      ["Logs Insights", "CloudWatch Logs의 대화형 쿼리 기능"],
+      ["지표 필터", "로그 패턴을 지표로 바꾸는 설정"],
+      ["구독 필터", "로그를 다른 서비스로 실시간 전달하는 설정"],
+    ],
+  },
+];

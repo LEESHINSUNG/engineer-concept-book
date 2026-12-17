@@ -1,0 +1,22 @@
+window.BOOK = {
+  key: "frontend", category: "개발 엔지니어", engineer: "프론트엔드 엔지니어", icon: "🎨",
+  intro: "roadmap.sh 프론트엔드 로드맵의 모든 토픽을 16개 챕터로 나눠, React·Next.js로 이미 만들고 있는 화면 뒤의 '원리'와 '다른 선택지'를 채워 나갑니다.",
+  chapters: [
+    { id: "ch1", no: 1, title: "인터넷과 브라우저", desc: "인터넷·HTTP·도메인·DNS·호스팅, 브라우저가 화면을 그리는 과정" },
+    { id: "ch2", no: 2, title: "HTML·CSS와 접근성", desc: "시맨틱 HTML, 접근성, CSS 레이아웃·모던 CSS, Tailwind, 디자인 시스템" },
+    { id: "ch3", no: 3, title: "JavaScript와 TypeScript", desc: "JavaScript 핵심, 타입 검사기, 웹 API, 개발자 도구" },
+    { id: "ch4", no: 4, title: "버전 관리", desc: "Git, 저장소 호스팅(GitHub·GitLab)과 협업 흐름" },
+    { id: "ch5", no: 5, title: "패키지 매니저", desc: "npm·pnpm·Yarn·Bun, 의존성과 lock 파일" },
+    { id: "ch6", no: 6, title: "빌드 도구와 코드 품질", desc: "번들러(Vite·esbuild·Rollup·Rolldown·Parcel·SWC), 린터·포매터(ESLint·Prettier·Biome)" },
+    { id: "ch7", no: 7, title: "프레임워크 고르기", desc: "React·Vue·Angular·Svelte·SolidJS" },
+    { id: "ch8", no: 8, title: "데이터 연동과 인증", desc: "GraphQL·Apollo·Relay, 프론트엔드 인증 전략" },
+    { id: "ch9", no: 9, title: "테스트", desc: "Vitest·Jest·Playwright·Cypress" },
+    { id: "ch10", no: 10, title: "웹 보안", desc: "CORS·HTTPS·CSP·OWASP" },
+    { id: "ch11", no: 11, title: "웹 컴포넌트와 PWA", desc: "Custom Elements·Shadow DOM·HTML Templates, PWA·서비스 워커" },
+    { id: "ch12", no: 12, title: "렌더링 전략과 메타 프레임워크", desc: "SSR·SSG, Next.js·Nuxt·SvelteKit·Astro·TanStack Start·React Router, 정적 사이트 생성기" },
+    { id: "ch13", no: 13, title: "성능과 배포", desc: "웹 성능·Lighthouse·캐시, Vercel·Netlify·Cloudflare·GitHub Pages·Render·Railway" },
+    { id: "ch14", no: 14, title: "모바일·데스크톱 앱", desc: "React Native·Flutter·Ionic, Electron·Tauri" },
+    { id: "ch15", no: 15, title: "프론트엔드 AI 기능", desc: "LLM 원리, 생성형 AI 기능 구현, 프롬프트·에이전트·MCP·스트리밍, OpenAI·Anthropic·Gemini" },
+    { id: "ch16", no: 16, title: "AI 개발 도구", desc: "AI 코딩·리뷰·문서화·리팩터링, Claude Code·Cursor·Copilot·Antigravity·Skills" },
+  ],
+};

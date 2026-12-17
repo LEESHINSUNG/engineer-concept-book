@@ -1,0 +1,581 @@
+/* 챕터 15. AI 개발 도구 */
+window.BOOK.chapters.find((c) => c.id === "ch15").concepts = [
+  /* ---------- 15-1 소프트웨어 개발에서의 AI 활용 ---------- */
+  {
+    id: "ai-dev", file: "ch15/01-ai-dev.html",
+    title: "소프트웨어 개발에서의 AI 활용",
+    summary: "설계·구현·테스트·리뷰·문서·운영까지 개발 전 과정에 AI가 들어왔다. 속도는 AI가, 방향과 책임은 사람이",
+    analogy: {
+      icon: "🏗️", title: "현장 감독과 숙련공 팀",
+      text: [
+        "예전엔 혼자 벽돌을 한 장씩 쌓았다면, 이제는 <b>손이 엄청 빠른 숙련공 팀</b>이 생긴 셈이에요. 다만 이 팀은 가끔 도면을 잘못 읽어요.",
+        "개발자는 <b>현장 감독</b>이 돼요. 무엇을 지을지 정하고(명세), 작업을 맡기고, <b>검수하고 책임</b>져요. 감독이 도면을 볼 줄 알아야 하는 건 그대로예요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "s1", kind: "box", label: "요구·설계", x: 20, y: 150, w: 120, h: 50, color: "blue" },
+        { id: "s2", kind: "box", label: "구현", x: 170, y: 150, w: 110, h: 50, color: "green" },
+        { id: "s3", kind: "box", label: "테스트", x: 310, y: 150, w: 110, h: 50, color: "green" },
+        { id: "s4", kind: "box", label: "리뷰", x: 450, y: 150, w: 110, h: 50, color: "orange" },
+        { id: "s5", kind: "box", label: "문서", x: 590, y: 150, w: 90, h: 50, color: "purple" },
+        { id: "s6", kind: "box", label: "운영", x: 700, y: 150, w: 90, h: 50, color: "gray" },
+        { id: "ai", kind: "box", label: "AI: 초안 · 자동 완성 · 테스트 생성 · 1차 리뷰 · 문서화 · 로그 분석", x: 60, y: 40, w: 680, h: 44, color: "purple", hidden: true },
+        { id: "hu", kind: "box", label: "사람: 목표 설정 · 설계 판단 · 검증 · 보안 · 책임", x: 120, y: 280, w: 560, h: 44, color: "blue", hidden: true },
+      ],
+      links: [{ from: "s1", to: "s2" }, { from: "s2", to: "s3" }, { from: "s3", to: "s4" }, { from: "s4", to: "s5" }, { from: "s5", to: "s6" }],
+    },
+    steps: [
+      { title: "개발 전 과정에 AI", text: "요구 정리·설계 초안, 코드 생성, 테스트 작성, PR 리뷰, 문서화, 장애 로그 분석까지 <b>모든 단계</b>에 AI 도구가 들어와 있어요.",
+        do: [{ show: "ai" }, { hl: "s1 s2 s3 s4 s5 s6" }] },
+      { title: "자동 완성 → 대화 → 에이전트", text: "도구는 <b>한 줄 자동 완성</b>에서 <b>채팅</b>으로, 이제는 여러 파일을 읽고 고치고 테스트까지 돌리는 <b>코딩 에이전트</b>로 진화했어요.",
+        do: [{ move: { path: "s1 s2 s3", label: "에이전트가 연속 처리", color: "purple" } }] },
+      { title: "사람의 역할", text: "<b>무엇을 왜</b> 만들지 정하고, 설계를 판단하고, 결과를 <b>검증</b>하고, 보안·품질을 <b>책임</b>지는 건 사람이에요.",
+        do: [{ show: "hu" }, { hl: "hu" }] },
+      { title: "잘 쓰는 팀의 조건", text: "좋은 <b>테스트·CI</b>, 명확한 <b>코딩 규칙 문서</b>, 작은 PR. AI가 만든 코드도 같은 기준으로 검증되는 환경이 있어야 AI 속도를 안전하게 써요.",
+        do: [{ hl: "s3 s4" }, { note: { id: "n1", x: 400, y: 230, text: "테스트·CI가 AI의 안전망", color: "green" } }] },
+      { title: "주의할 점", text: "그럴듯하지만 틀린 코드, 존재하지 않는 라이브러리, 보안 취약점, 라이선스, <b>비밀 정보 유출</b>(사내 코드·키를 외부 서비스에 보내는 정책) — 회사 규정을 먼저 확인해요.",
+        do: [{ clearNotes: true }, { note: { id: "n2", x: 400, y: 230, text: "회사 AI 사용 정책 먼저", color: "red" } }] },
+    ],
+    explain: [
+      "<b>AI의 소프트웨어 개발 활용</b>: 요구 사항 정리·사용자 스토리 작성, 설계 대안 비교, <b>코드 생성·자동 완성</b>, 테스트 생성, 디버깅·오류 설명, <b>코드 리뷰</b>, <b>리팩터링</b>·레거시 마이그레이션(언어·프레임워크 버전 업), <b>문서화</b>(README, API 문서, 주석), 커밋 메시지·PR 설명, 로그·장애 분석, 데이터 쿼리 작성, 코드베이스 이해(온보딩). 도구 형태: IDE 확장(Copilot), AI 네이티브 에디터(Cursor, Antigravity), 터미널·에이전트형(Claude Code), PR 봇, 채팅 앱.",
+      "<b>진화 단계</b>: ① 자동 완성(다음 줄 제안) → ② 채팅(질문·설명·코드 블록) → ③ 에디터 내 다중 파일 편집 → ④ <b>에이전트</b>(목표를 받아 코드 탐색·수정·명령 실행·테스트·수정 반복, 챕터 14의 에이전트 개념) → ⑤ 비동기 백그라운드 에이전트(이슈를 맡기면 PR로 돌려줌). 단계가 올라갈수록 사람의 역할은 '타이핑'에서 '<b>명세·리뷰·의사결정</b>'으로 이동해요. 바이브 코딩(결과만 보고 코드를 거의 읽지 않는 방식)은 프로토타입엔 빠르지만 운영 코드엔 위험해요.",
+      "<b>도입 원칙</b>: 회사의 AI 사용 정책(코드·데이터 전송 범위, 승인 도구, 학습 미사용 옵션) 준수, 비밀 정보 제외(.env, 키), AI 생성 코드도 동일한 리뷰·테스트·보안 스캔, 작은 단위로 맡기고 자주 확인, 팀 규칙을 문서화해 AI에게 제공(CLAUDE.md, rules 파일), 생산성 측정은 줄 수가 아니라 리드 타임·결함률로. 기본기(설계·디버깅·보안)가 있어야 AI 출력의 옳고 그름을 판단할 수 있어요.",
+    ],
+    points: [
+      "AI는 <b>설계 · 구현 · 테스트 · 리뷰 · 문서 · 운영</b> 전 과정에",
+      "진화: <b>자동 완성 → 채팅 → 에이전트 → 백그라운드 에이전트</b>",
+      "사람: <b>목표 · 설계 판단 · 검증 · 책임</b>",
+      "안전망: <b>테스트 · CI · 리뷰 · 팀 규칙 문서</b>",
+      "<b>회사 AI 정책·비밀 정보</b> 먼저 확인",
+    ],
+    practice: [
+      { tag: "실무", text: "SES·SI 현장에서는 고객사마다 AI 도구 사용 허용 범위가 달라요(사용 금지, 승인된 도구만, 코드 전송 금지 등). 프로젝트 투입 시 '어떤 AI 도구를 어떤 데이터로 써도 되는지'를 계약·보안 규정으로 먼저 확인하고, 허용 범위를 팀 README에 적어 두면 사고를 막을 수 있어요." },
+      { tag: "PM", text: "PM 관점에서 AI 도구 도입 효과는 '코드 줄 수'가 아니라 리드 타임(이슈 → 배포), 리뷰 대기 시간, 결함 재발률로 측정하세요. 도입 전후 2~3개월 지표를 비교하면 경영진에게 설명하기 좋아요." },
+    ],
+    tables: [{
+      title: "개발 단계별 AI 활용",
+      head: ["단계", "AI가 돕는 일", "사람이 할 일"],
+      rows: [
+        ["요구·설계", "요구 정리, 설계안 비교, 다이어그램 초안", "우선순위·트레이드오프 결정"],
+        ["구현", "코드 생성·자동 완성, 보일러플레이트", "구조 판단, 핵심 로직 검토"],
+        ["테스트", "테스트 케이스 생성, 경계값 제안", "무엇을 보증할지 결정"],
+        ["리뷰", "1차 리뷰, 버그·보안 지적", "설계·의도 리뷰, 최종 승인"],
+        ["문서", "README·API 문서·주석 초안", "정확성 확인"],
+        ["운영", "로그 분석, 원인 가설", "조치 결정"],
+      ],
+    }],
+    terms: [
+      ["AI 지원 개발", "AI 도구로 개발 과정을 보조·자동화하는 것"],
+      ["코딩 에이전트", "목표를 받아 코드 탐색·수정·실행을 반복하는 AI"],
+      ["바이브 코딩", "코드를 거의 읽지 않고 AI 결과만 보며 개발하는 방식"],
+      ["백그라운드 에이전트", "작업을 맡기면 비동기로 처리해 결과(PR)를 돌려주는 에이전트"],
+      ["AI 사용 정책", "회사가 정한 AI 도구·데이터 사용 규칙"],
+    ],
+  },
+
+  /* ---------- 15-2 AI 지원 코딩 ---------- */
+  {
+    id: "ai-coding", file: "ch15/02-ai-coding.html",
+    title: "AI 지원 코딩",
+    summary: "좋은 맥락 + 작은 작업 단위 + 계획 먼저 + 테스트로 확인. AI와 함께 코딩하는 실전 루프",
+    analogy: {
+      icon: "🧑‍🏫", title: "유능한 신입과 페어 프로그래밍",
+      text: [
+        "손은 엄청 빠르지만 <b>우리 프로젝트 사정은 모르는</b> 신입이에요. '이거 만들어'만 하면 엉뚱하게 만들고, <b>규칙·예시·완료 기준</b>을 주면 훌륭하게 해내요.",
+        "그리고 한 번에 큰 일을 맡기기보다 <b>작게 나눠</b> 맡기고 중간중간 확인해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "ctx", kind: "box", label: "① 맥락: 관련 파일 · 규칙 · 예시", x: 30, y: 30, w: 330, h: 44, color: "blue" },
+        { id: "plan", kind: "box", label: "② 계획 먼저 (수정 범위 확인)", x: 440, y: 30, w: 330, h: 44, color: "purple" },
+        { id: "impl", kind: "box", label: "③ 작은 단위로 구현", x: 440, y: 150, w: 330, h: 44, color: "green" },
+        { id: "test", kind: "box", label: "④ 테스트 · 린트로 검증", x: 440, y: 270, w: 330, h: 44, color: "orange" },
+        { id: "rev", kind: "box", label: "⑤ diff 리뷰 → 커밋", x: 30, y: 270, w: 330, h: 44, color: "gray" },
+      ],
+      links: [{ from: "ctx", to: "plan" }, { from: "plan", to: "impl" }, { from: "impl", to: "test" }, { from: "test", to: "rev" }, { from: "rev", to: "ctx", dashed: true }],
+    },
+    steps: [
+      { title: "맥락을 준다", text: "관련 파일, 기존 패턴(비슷한 뷰·테스트), 팀 규칙, <b>완료 기준</b>을 알려 줘요. 'orders 앱의 기존 시리얼라이저 스타일로, 테스트 포함'처럼 구체적으로.",
+        do: [{ hl: "ctx" }] },
+      { title: "계획 먼저", text: "바로 코드를 쓰게 하지 말고 <b>어떤 파일을 어떻게 바꿀지 계획</b>을 먼저 받아 검토해요. 방향이 틀리면 여기서 고치는 게 가장 싸요.",
+        do: [{ move: { path: "ctx plan", label: "계획 요청", color: "purple" } }] },
+      { title: "작은 단위로", text: "한 번에 기능 전체가 아니라 <b>모델 → API → 테스트</b>처럼 작게 나눠 진행해요. 큰 변경일수록 오류가 숨어요.",
+        do: [{ move: { path: "plan impl", label: "1단계씩", color: "green" } }] },
+      { title: "테스트로 확인", text: "AI가 '완료했다'고 해도 <b>테스트·린트·타입 검사</b>로 확인해요. 테스트를 먼저 쓰게 하고 통과할 때까지 고치게 하면 품질이 올라가요.",
+        do: [{ move: { path: "impl test", label: "pytest · ruff", color: "orange" } }] },
+      { title: "diff를 읽고 커밋", text: "변경 내용(<b>diff</b>)을 직접 읽고 이해한 것만 커밋해요. 이해 못한 코드는 내가 책임질 수 없는 코드예요.",
+        do: [{ move: { path: "test rev", label: "리뷰", color: "gray" } }, { note: { id: "n1", x: 195, y: 180, text: "이해한 것만 커밋", color: "red" } }] },
+    ],
+    explain: [
+      "<b>AI 지원 코딩</b>은 AI가 실시간 제안, 반복 작업 자동화, 오류 탐지, 자연어 설명으로부터의 코드 생성을 통해 개발을 돕는 방식이에요. 형태: 인라인 자동 완성(타이핑 중 제안), 채팅(질문·설명·코드 생성), 에디터 내 편집 명령, 에이전트 모드(여러 파일 수정 + 명령 실행).",
+      "<b>효과적인 실천</b>: ① <b>맥락 관리</b> — 관련 파일·기존 예시 지정, 프로젝트 규칙 파일(CLAUDE.md, .cursor/rules, copilot-instructions.md, AGENTS.md)에 기술 스택·명령어·코딩 규칙·금지 사항 기록 ② <b>계획 → 구현 분리</b>(plan mode) ③ <b>작은 작업 단위</b>, 자주 커밋 ④ <b>검증 루프</b>: 테스트 먼저(TDD) 또는 테스트 추가 요청, 린트·타입 검사·CI ⑤ <b>diff 리뷰</b> ⑥ 막히면 새 대화로 맥락 초기화, 실패 원인을 구체적으로 알려 주기.",
+      "<b>잘 맞는 작업 / 주의할 작업</b>: 잘 맞음 — 보일러플레이트(CRUD, 시리얼라이저, 폼), 테스트 작성, 정규식·SQL, 익숙하지 않은 라이브러리 사용법, 에러 메시지 해석, 데이터 변환 스크립트, 프로토타입. 주의 — 보안 민감 코드(인증·권한·암호화), 동시성, 성능 최적화, 도메인 규칙이 복잡한 로직, 최신 라이브러리(학습 이후 변경된 API: 문서를 함께 제공). 패키지 이름 환각(존재하지 않거나 악성 패키지 설치: 슬롭스쿼팅)에도 주의해요.",
+    ],
+    points: [
+      "<b>맥락</b>: 관련 파일 · 기존 예시 · 규칙 파일 · 완료 기준",
+      "<b>계획 먼저</b> 받고 검토 → 그다음 구현",
+      "<b>작은 단위</b>로 나눠 진행·자주 커밋",
+      "<b>테스트·린트·타입 검사</b>로 확인 (AI의 '완료'를 믿지 않기)",
+      "<b>diff를 읽고 이해한 것만</b> 커밋",
+    ],
+    practice: [
+      { tag: "Django", text: "요청 예: 'orders/serializers.py의 OrderSerializer 스타일을 따라 RefundSerializer를 만들고, orders/views.py에 RefundViewSet(소유자만 조회)을 추가해. tests/test_refund.py에 권한·검증 실패 케이스 포함 테스트를 먼저 쓰고, pytest와 ruff가 통과할 때까지 고쳐. 마이그레이션도 생성해.' — 파일, 기존 예시, 권한 요구, 완료 기준이 다 들어 있어요." },
+      { tag: "React", text: "React 컴포넌트를 맡길 때는 기존 컴포넌트 하나를 예시로 지정하고(스타일·상태 관리 방식), 'TanStack Query 사용, 로딩·오류 상태 포함, Testing Library 테스트 작성'처럼 팀 규칙을 명시하세요. 새 라이브러리는 공식 문서 링크나 버전을 함께 주면 옛 API를 쓰는 실수가 줄어요." },
+    ],
+    tables: [{
+      title: "AI에게 잘 맞는 일 vs 조심할 일",
+      head: ["잘 맞는 일", "조심할 일"],
+      rows: [
+        ["CRUD·보일러플레이트", "인증·권한·암호화"],
+        ["테스트 작성", "동시성·트랜잭션 경계"],
+        ["정규식·SQL·변환 스크립트", "성능 최적화"],
+        ["에러 메시지 해석", "복잡한 도메인 규칙"],
+        ["낯선 라이브러리 사용 예", "최신 버전 API (문서 함께 제공)"],
+      ],
+    }],
+    terms: [
+      ["AI 지원 코딩", "AI의 제안·생성으로 코딩을 돕는 방식"],
+      ["인라인 자동 완성", "타이핑 중 다음 코드를 제안하는 기능"],
+      ["규칙 파일", "프로젝트 규칙을 AI에게 알려 주는 문서 (CLAUDE.md 등)"],
+      ["plan mode", "실행 전에 계획만 세우게 하는 모드"],
+      ["diff", "변경 전후 코드의 차이"],
+      ["슬롭스쿼팅", "AI가 지어낸 패키지 이름을 노린 악성 패키지 공격"],
+    ],
+  },
+
+  /* ---------- 15-3 AI 코드 리뷰 ---------- */
+  {
+    id: "ai-code-review", file: "ch15/03-ai-code-review.html",
+    title: "AI 기반 코드 리뷰",
+    summary: "PR마다 AI가 1차 리뷰로 버그·보안·규칙 위반을 짚고, 사람은 설계와 의도에 집중한다",
+    analogy: {
+      icon: "🔍", title: "맞춤법 검사기 + 선배의 검토",
+      text: [
+        "보고서를 내기 전에 <b>맞춤법·형식 검사기</b>가 오타와 누락을 먼저 잡아 주면, 선배는 <b>논리와 방향</b>만 보면 돼요.",
+        "AI 리뷰는 아주 똑똑한 검사기예요. 다만 '이 기능이 정말 필요한가'는 선배(사람 리뷰어)가 판단해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "pr", icon: "🔀", label: "PR 생성", x: 80, y: 175, size: 48 },
+        { id: "ci", kind: "box", label: "CI: 테스트 · 린트 · 보안 스캔", x: 200, y: 40, w: 260, h: 44, color: "gray" },
+        { id: "ai", kind: "box", label: "AI 리뷰: 버그 · 보안 · 규칙 · 누락 테스트", x: 200, y: 150, w: 300, h: 50, color: "purple" },
+        { id: "hu", kind: "box", label: "사람 리뷰: 설계 · 의도 · 도메인", x: 200, y: 270, w: 300, h: 44, color: "blue" },
+        { id: "cm", kind: "box", label: "💬 L42: owner 필터 누락", x: 540, y: 125, w: 250, h: 60, color: "red", hidden: true },
+        { id: "mg", icon: "✅", label: "병합", x: 700, y: 290, size: 40 },
+      ],
+      links: [{ from: "pr", to: "ci" }, { from: "pr", to: "ai" }, { from: "pr", to: "hu" }, { from: "hu", to: "mg" }],
+    },
+    steps: [
+      { title: "PR이 열리면 자동 실행", text: "PR이 생성되면 CI와 함께 <b>AI 리뷰 봇</b>이 변경 사항(diff)과 주변 코드를 읽어요.",
+        do: [{ move: [{ path: "pr ci", label: "자동", color: "gray" }, { path: "pr ai", label: "자동", color: "purple", delay: 300 }] }] },
+      { title: "줄 단위 코멘트", text: "AI가 <b>버그 가능성, 보안 문제, 누락된 예외 처리·테스트, 팀 규칙 위반</b>을 해당 줄에 코멘트로 남겨요.",
+        do: [{ show: "cm" }, { hl: "cm" }] },
+      { title: "작성자가 먼저 정리", text: "작성자는 AI 지적을 보고 <b>사람 리뷰 전에</b> 고치거나 '해당 없음'으로 답해요. 리뷰어의 시간이 절약돼요.",
+        do: [{ hl: "ai" }] },
+      { title: "사람은 더 높은 수준에", text: "사람 리뷰어는 <b>설계가 맞는지, 요구를 충족하는지, 유지보수 가능한지</b>에 집중해요. 최종 승인은 사람이 해요.",
+        do: [{ hl: "hu" }, { move: { path: "hu mg", label: "승인", color: "green" } }] },
+      { title: "한계", text: "AI 리뷰는 <b>오탐</b>(괜찮은 코드 지적)과 <b>미탐</b>(중요한 문제 놓침)이 있어요. 비즈니스 맥락은 모르고요. 규칙 파일로 팀 기준을 알려 주고, 지적 품질을 주기적으로 점검해요.",
+        do: [{ note: { id: "n1", x: 650, y: 40, text: "오탐·미탐 있음", color: "orange" } }] },
+    ],
+    explain: [
+      "<b>AI 코드 리뷰</b>는 머신러닝 모델이 소스 코드 변경을 분석해 버그, 보안 취약점, 스타일 위반, 성능 문제 등을 찾아 주는 것이에요. 정적 분석(ruff, ESLint, Bandit, SonarQube)이 규칙 기반이라면, LLM 리뷰는 <b>의미와 맥락</b>을 읽어 '이 조건이면 null이 들어올 수 있다', '권한 확인이 빠졌다' 같은 지적을 해요. 둘은 보완 관계예요.",
+      "<b>도구</b>: GitHub Copilot 코드 리뷰(PR에 리뷰어로 지정), Claude Code(GitHub Actions 연동·로컬 /review 명령), Cursor Bugbot, CodeRabbit, Gemini Code Assist의 GitHub 리뷰 등. 구성 팁: 리뷰 기준 문서(보안 체크리스트, 팀 규칙)를 제공, 지적 심각도 구분, 노이즈 많은 카테고리 끄기, 자동 수정 제안은 사람이 확인 후 적용.",
+      "<b>운영 원칙</b>: AI 리뷰는 <b>사람 리뷰를 대체하지 않고 보완</b>(최종 책임·승인은 사람), 작성자가 AI 지적을 먼저 처리해 사람 리뷰 시간 단축, PR을 작게 유지(AI·사람 모두 큰 diff에 약함), 오탐·미탐 사례를 모아 규칙 개선, 코드가 외부 서비스로 전송되는 것에 대한 보안 정책 확인. AI가 작성한 코드를 같은 AI가 리뷰하면 같은 맹점을 공유할 수 있어 다른 관점(다른 모델·사람)을 섞는 게 좋아요.",
+    ],
+    points: [
+      "AI 리뷰 = PR의 <b>1차 리뷰</b> (버그·보안·누락·규칙)",
+      "정적 분석(규칙) + LLM 리뷰(의미·맥락)는 <b>보완 관계</b>",
+      "작성자가 먼저 정리 → 사람은 <b>설계·의도</b>에 집중",
+      "<b>오탐·미탐</b> 존재, 최종 승인은 <b>사람</b>",
+      "<b>작은 PR</b> + 팀 기준 문서 제공",
+    ],
+    practice: [
+      { tag: "GitHub", text: "저장소에 AI 리뷰를 붙이는 방법: GitHub Copilot 코드 리뷰를 브랜치 규칙으로 자동 요청하거나, Claude Code GitHub Actions를 설치해 PR 코멘트에서 @claude로 리뷰·수정을 요청할 수 있어요. 리뷰 기준(권한 검사, N+1, 마이그레이션 호환성 등)을 저장소 문서로 두고 참조하게 하세요." },
+      { tag: "Django", text: "Django PR에서 AI 리뷰에 특히 시킬 만한 체크: get_queryset의 소유자 필터, select_related 누락(N+1), 트랜잭션 안의 외부 호출, 마이그레이션의 하위 호환성(컬럼 삭제·이름 변경), 시크릿 하드코딩. 이 목록을 리뷰 지침 파일로 만들어 두면 지적 품질이 크게 올라가요." },
+    ],
+    tables: [{
+      title: "정적 분석 vs AI 리뷰 vs 사람 리뷰",
+      head: ["", "정적 분석", "AI (LLM) 리뷰", "사람 리뷰"],
+      rows: [
+        ["방식", "규칙 기반", "의미·맥락 이해", "경험·도메인 판단"],
+        ["강점", "빠르고 일관, 오탐 적음", "로직 버그·누락·보안 패턴", "설계·요구 적합성·트레이드오프"],
+        ["약점", "규칙 밖은 못 봄", "오탐·미탐, 비즈니스 맥락 부족", "느림, 피로·편차"],
+        ["예", "ruff, ESLint, Bandit", "Copilot 리뷰, Claude Code, CodeRabbit", "팀 리뷰어"],
+      ],
+    }],
+    terms: [
+      ["AI 코드 리뷰", "AI가 코드 변경을 분석해 문제를 지적하는 것"],
+      ["정적 분석", "실행하지 않고 코드를 규칙으로 검사하는 것"],
+      ["오탐 / 미탐", "문제없는 걸 지적 / 실제 문제를 놓침"],
+      ["PR", "변경을 병합하기 전에 검토를 요청하는 단위"],
+      ["리뷰 지침", "팀이 정한 리뷰 기준 문서"],
+    ],
+  },
+
+  /* ---------- 15-4 AI 문서 생성 ---------- */
+  {
+    id: "ai-docs", file: "ch15/04-ai-docs.html",
+    title: "AI로 문서 생성하기",
+    summary: "코드를 읽고 README·API 문서·주석·변경 이력 초안을 만든다. 코드에서 생성하고, 사람이 사실을 확인한다",
+    analogy: {
+      icon: "📝", title: "회의록 자동 작성",
+      text: [
+        "회의 녹음을 넣으면 AI가 <b>회의록 초안</b>을 써 줘요. 빠르고 편하지만 사람 이름이나 결정 사항이 틀릴 수 있어서 <b>참석자가 한 번 확인</b>해요.",
+        "코드 문서도 같아요. 코드에서 초안을 뽑고, <b>사실(동작·제약)</b>은 개발자가 확인해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "code", kind: "box", label: "코드 · 테스트 · 커밋 이력", x: 30, y: 150, w: 210, h: 50, color: "blue" },
+        { id: "ai", icon: "🤖", label: "AI", x: 330, y: 175, size: 48 },
+        { id: "d1", kind: "box", label: "README · 설치·실행 방법", x: 470, y: 30, w: 310, h: 40, color: "green" },
+        { id: "d2", kind: "box", label: "API 문서 (OpenAPI 설명 보강)", x: 470, y: 90, w: 310, h: 40, color: "green" },
+        { id: "d3", kind: "box", label: "docstring · 주석 · 아키텍처 설명", x: 470, y: 150, w: 310, h: 40, color: "green" },
+        { id: "d4", kind: "box", label: "PR 설명 · 변경 이력 · 릴리스 노트", x: 470, y: 210, w: 310, h: 40, color: "green" },
+        { id: "chk", kind: "box", label: "사람 확인 → 코드와 함께 PR로 갱신", x: 200, y: 300, w: 400, h: 40, color: "orange", hidden: true },
+      ],
+      links: [{ from: "code", to: "ai" }, { from: "ai", to: "d1" }, { from: "ai", to: "d2" }, { from: "ai", to: "d3" }, { from: "ai", to: "d4" }],
+    },
+    steps: [
+      { title: "코드가 원천", text: "AI가 <b>실제 코드·테스트·설정</b>을 읽고 문서를 써요. 상상으로 쓰는 게 아니라 코드에서 뽑으니 현실과 가까워요.",
+        do: [{ move: { path: "code ai", label: "읽기", color: "blue" } }] },
+      { title: "다양한 문서 초안", text: "README(설치·실행), API 설명, docstring, 아키텍처 개요, PR 설명, 릴리스 노트를 빠르게 만들어요.",
+        do: [{ move: [{ path: "ai d1", label: "초안", color: "green" }, { path: "ai d2", label: "초안", color: "green", delay: 300 }, { path: "ai d3", label: "초안", color: "green", delay: 600 }, { path: "ai d4", label: "초안", color: "green", delay: 900 }] }] },
+      { title: "레거시 이해에 특히 유용", text: "문서 없는 오래된 코드의 <b>흐름 설명, 데이터 모델 정리, 다이어그램(Mermaid) 초안</b>을 만들게 하면 인수인계·온보딩이 빨라져요.",
+        do: [{ hl: "d3" }] },
+      { title: "사실 확인은 사람이", text: "AI가 쓴 문서는 <b>그럴듯한 오류</b>(없는 옵션, 틀린 기본값)를 담을 수 있어요. 명령어를 실제로 실행해 보고, 코드와 대조해 확인해요.",
+        do: [{ show: "chk" }, { hl: "chk" }] },
+      { title: "코드와 함께 갱신", text: "문서는 <b>코드와 같은 PR</b>에서 갱신해요. 'API를 바꿨으면 문서도 갱신'을 AI에게 함께 맡기면 문서가 낡지 않아요.",
+        do: [{ note: { id: "n1", x: 130, y: 60, text: "Docs as Code", color: "purple" } }] },
+    ],
+    explain: [
+      "<b>AI 문서 생성</b>은 코드·주석·테스트·커밋 이력 같은 산출물을 분석해 API 레퍼런스, README, 튜토리얼, 주석 등을 만들고 유지하는 것이에요. 대상: README(목적·설치·실행·환경 변수), docstring·타입 설명, API 문서(OpenAPI 설명·예시 보강, 챕터 6), 아키텍처·데이터 흐름 설명과 다이어그램(Mermaid), ADR 초안, PR 설명·커밋 메시지·변경 이력·릴리스 노트, 운영 런북, 온보딩 가이드, 다국어 번역(한국어·일본어 문서 동시 유지).",
+      "<b>원칙</b>: <b>코드를 원천으로</b>(문서가 코드와 어긋나면 코드가 진실), 생성 문서는 <b>사람이 검증</b>(명령 실행, 기본값·제약 확인), <b>Docs as Code</b>(문서를 저장소에 두고 PR로 리뷰·갱신), 자동 생성 가능한 건 도구로(drf-spectacular·Sphinx autodoc·TypeDoc) + 설명·예시만 AI로 보강, '왜'(설계 이유·트레이드오프)는 사람의 기억이 필요하니 AI 초안에 사람이 덧붙여요. 주석은 '무엇'보다 '왜'를 적게 해요.",
+      "<b>활용 팁</b>: 대상 독자(신규 입사자, API 사용자, 운영자)와 형식(템플릿)을 지정, 기존 좋은 문서를 예시로 제공, 사내 용어집 제공, 레거시 분석 시 '확실한 것 / 추정한 것'을 구분해 쓰게 하기, 문서 린트(마크다운 링크 검사)와 CI에서 문서 빌드. AI 코딩 도구에게 주는 규칙 파일(CLAUDE.md 등) 자체가 사람에게도 유용한 프로젝트 문서가 되기도 해요.",
+    ],
+    points: [
+      "AI 문서 = <b>코드를 읽고</b> README·API·주석·변경 이력 <b>초안</b>",
+      "<b>레거시 이해·인수인계</b>에 특히 유용 (흐름·다이어그램)",
+      "<b>사실 확인은 사람</b> (명령 실행, 코드 대조)",
+      "<b>Docs as Code</b>: 코드와 같은 PR로 갱신",
+      "'무엇'은 AI, <b>'왜'</b>는 사람이 덧붙이기",
+    ],
+    practice: [
+      { tag: "Django", text: "인수인계 문서 요청 예: 'orders 앱의 모델 관계를 Mermaid ER 다이어그램으로, 주문 상태 전이를 상태 다이어그램으로 그리고, 확실한 내용과 코드에서 추정한 내용을 구분해서 docs/orders.md로 작성해.' 결과를 실제 코드·DB와 대조한 뒤 커밋하면 신규 투입자 온보딩 시간이 크게 줄어요." },
+      { tag: "실무", text: "일본 고객사 납품 문서(設計書·運用手順書)를 AI로 초안 작성할 때는 고객사 템플릿과 용어 표기 규칙(全角/半角, 用語集)을 함께 주고, 최종 문서는 반드시 사람이 검수해요. 한국어로 정리한 내부 문서를 일본어 납품 문서로 옮기는 번역 초안에도 유용해요." },
+    ],
+    tables: [{
+      title: "문서 종류별 AI 활용",
+      head: ["문서", "AI 역할", "사람 확인 포인트"],
+      rows: [
+        ["README", "설치·실행·환경 변수 정리", "명령 실제 실행"],
+        ["API 문서", "설명·예시·오류 케이스 보강", "응답 형식·권한 일치"],
+        ["docstring·주석", "함수 설명 초안", "'왜'를 덧붙이기"],
+        ["아키텍처·다이어그램", "흐름 분석·Mermaid 초안", "실제 구조와 대조"],
+        ["PR·릴리스 노트", "변경 요약", "영향 범위·주의 사항"],
+      ],
+    }],
+    terms: [
+      ["Docs as Code", "문서를 코드처럼 저장소에서 관리·리뷰하는 방식"],
+      ["docstring", "함수·클래스에 붙는 설명 문자열"],
+      ["Mermaid", "텍스트로 다이어그램을 그리는 문법"],
+      ["릴리스 노트", "버전별 변경 사항 안내 문서"],
+      ["런북", "운영 작업·장애 대응 절차서"],
+    ],
+  },
+
+  /* ---------- 15-5 AI 리팩터링 ---------- */
+  {
+    id: "ai-refactoring", file: "ch15/05-ai-refactoring.html",
+    title: "AI로 리팩터링하기",
+    summary: "동작은 그대로, 구조만 개선한다. 테스트로 동작을 고정하고, 작은 단계로, 기계적인 대량 변경은 AI에게",
+    analogy: {
+      icon: "🏠", title: "살면서 하는 집 리모델링",
+      text: [
+        "리모델링 중에도 <b>집은 계속 사용</b>해야 해요(동작 유지). 그래서 방 하나씩, 공사 전후로 <b>수도·전기가 잘 되는지</b> 확인하며 진행해요.",
+        "AI는 힘이 센 인부예요. 벽지 수백 장을 빨리 바꾸지만, <b>공사 전후 점검(테스트)</b>이 없으면 어디 배관을 건드렸는지 몰라요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "t", kind: "box", label: "① 테스트로 현재 동작 고정", x: 30, y: 40, w: 300, h: 44, color: "green" },
+        { id: "before", kind: "box", label: "300줄 뷰 함수 · 중복 · 깊은 if", x: 30, y: 150, w: 300, h: 50, color: "red" },
+        { id: "ai", icon: "🤖", label: "AI 리팩터링", x: 420, y: 175, size: 50 },
+        { id: "after", kind: "box", label: "서비스 함수 분리 · 이름 개선 · 중복 제거", x: 510, y: 150, w: 280, h: 50, color: "blue" },
+        { id: "chk", kind: "box", label: "② 단계마다 테스트 통과 · 작은 커밋", x: 470, y: 40, w: 320, h: 44, color: "orange", hidden: true },
+        { id: "bulk", kind: "box", label: "대량 기계적 변경: Django 업그레이드 · API 교체 · 타입 힌트 추가", x: 60, y: 290, w: 680, h: 40, color: "purple", hidden: true },
+      ],
+      links: [{ from: "before", to: "ai" }, { from: "ai", to: "after" }, { from: "t", to: "before", dashed: true }],
+    },
+    steps: [
+      { title: "먼저 테스트로 고정", text: "리팩터링은 <b>외부 동작을 바꾸지 않는</b> 구조 개선이에요. 테스트가 없다면 먼저 AI에게 <b>현재 동작을 기록하는 테스트</b>(특성 테스트)를 쓰게 해요.",
+        do: [{ hl: "t" }] },
+      { title: "냄새를 찾는다", text: "AI에게 <b>긴 함수, 중복, 깊은 중첩, 애매한 이름, 거대한 클래스</b> 같은 코드 냄새와 개선 계획을 먼저 물어봐요.",
+        do: [{ hl: "before" }] },
+      { title: "작은 단계로 적용", text: "함수 추출 → 이름 변경 → 중복 제거처럼 <b>한 단계씩</b> 적용하고, 매 단계 <b>테스트가 통과</b>하는지 확인하고 커밋해요.",
+        do: [{ show: "chk" }, { move: { path: "before ai after", label: "1단계씩", color: "blue" } }] },
+      { title: "대량 변경에 강하다", text: "<b>프레임워크 버전 업그레이드</b>, 폐기된 API 교체, 타입 힌트 추가, 로깅 형식 통일처럼 <b>수백 곳의 기계적 변경</b>은 AI가 특히 빨라요.",
+        do: [{ show: "bulk" }, { hl: "bulk" }] },
+      { title: "기능 변경과 섞지 않기", text: "리팩터링 PR과 기능 추가 PR을 <b>분리</b>해야 리뷰가 쉽고 문제가 생겼을 때 원인을 찾기 쉬워요. AI가 '김에' 동작을 바꾸지 않았는지 diff로 확인해요.",
+        do: [{ note: { id: "n1", x: 650, y: 240, text: "리팩터링 ≠ 기능 변경", color: "red" } }] },
+    ],
+    explain: [
+      "<b>리팩터링</b>(Martin Fowler)은 외부 동작을 바꾸지 않고 내부 구조를 개선하는 것이에요. 목적: 가독성, 유지보수성, 테스트 용이성, 성능 기반 마련. 대표 기법: 함수·클래스 추출, 이름 변경, 조건문 단순화(가드 절), 중복 제거, 매개변수 객체 도입, 다형성으로 조건 대체, 계층 분리(뷰 → 서비스).",
+      "<b>AI 활용</b>: 코드 냄새 분석과 개선안 제시, 특성 테스트(characterization test) 생성으로 현재 동작 고정, 단계적 리팩터링 실행, <b>대규모 기계적 변경</b>(Django·React 메이저 버전 업그레이드, 폐기 API 교체, Python 2→3 같은 언어 이전, 타입 힌트·로깅 일괄 적용), 레거시 코드 설명. 결정적 변환 도구(IDE 리팩터링, libcst·codemod, ruff --fix, django-upgrade, pyupgrade)와 조합하면 더 안전해요 — 규칙으로 되는 건 도구로, 판단이 필요한 건 AI로.",
+      "<b>안전 원칙</b>: 테스트 먼저(없으면 만들고 시작), 작은 단계 + 매 단계 테스트 + 작은 커밋, 리팩터링과 기능 변경 PR 분리, diff에서 의도치 않은 동작 변경 확인(예외 타입, 반환값, 쿼리 수, 트랜잭션 경계), 공개 API 시그니처 변경 시 호출부 전부 확인, 성능 리팩터링은 측정으로 증명. 범위가 큰 이전 작업은 계획 문서(체크리스트)를 먼저 만들게 하고 진행 상황을 그 문서에 기록하게 하면 긴 작업도 잃어버리지 않아요.",
+    ],
+    points: [
+      "리팩터링 = <b>동작은 그대로, 구조만 개선</b>",
+      "<b>테스트로 현재 동작 고정</b> (없으면 특성 테스트부터)",
+      "<b>작은 단계 + 매번 테스트 + 작은 커밋</b>",
+      "AI 강점: <b>대량 기계적 변경</b> (버전 업그레이드·API 교체)",
+      "<b>리팩터링 PR ≠ 기능 PR</b>, diff로 동작 변경 확인",
+    ],
+    practice: [
+      { tag: "Django", text: "Django 메이저 버전 업그레이드 예: ① django-upgrade·pyupgrade로 기계적 변환 ② AI에게 릴리스 노트의 폐기·변경 사항 목록과 코드베이스를 대조해 영향 지점 체크리스트(docs/upgrade-5.2.md) 작성 요청 ③ 항목별로 수정 + 테스트 ④ 경고(-W error::DeprecationWarning)로 남은 폐기 사용처 확인. 체크리스트 파일이 긴 작업의 진행 기록이 돼요." },
+      { tag: "실무", text: "300줄짜리 뷰 함수를 정리할 때 요청 예: '이 뷰의 현재 동작을 고정하는 테스트를 먼저 써. 그다음 비즈니스 로직을 services.py로 추출하는 계획을 단계별로 제안하고, 내가 승인하면 한 단계씩 적용하면서 매번 pytest를 돌려. 동작은 절대 바꾸지 마.'" },
+    ],
+    tables: [{
+      title: "결정적 도구 vs AI",
+      head: ["작업", "결정적 도구", "AI"],
+      rows: [
+        ["이름 변경·이동", "IDE 리팩터링 (안전)", "호출부 많을 때 보조"],
+        ["문법 현대화", "pyupgrade, django-upgrade, ruff --fix", "규칙 밖 케이스"],
+        ["구조 개선 (함수 추출 등)", "IDE 일부", "✅ 판단이 필요한 분리"],
+        ["프레임워크 업그레이드", "codemod 일부", "✅ 릴리스 노트 대조·잔여 수정"],
+        ["레거시 이해", "—", "✅ 흐름 설명·테스트 생성"],
+      ],
+    }],
+    terms: [
+      ["리팩터링", "외부 동작을 유지하며 내부 구조를 개선하는 것"],
+      ["코드 냄새", "구조적 문제를 암시하는 코드 특징"],
+      ["특성 테스트", "현재 동작을 그대로 기록해 고정하는 테스트"],
+      ["codemod", "코드를 규칙에 따라 자동 변환하는 도구"],
+      ["가드 절", "조건이 안 맞으면 일찍 반환해 중첩을 줄이는 기법"],
+    ],
+  },
+
+  /* ---------- 15-6 Claude Code ---------- */
+  {
+    id: "claude-code", file: "ch15/06-claude-code.html",
+    title: "Claude Code",
+    summary: "터미널·IDE·데스크톱·웹에서 코드베이스를 읽고, 파일을 고치고, 명령을 실행하는 Anthropic의 에이전트형 코딩 도구",
+    analogy: {
+      icon: "🧑‍🔧", title: "내 컴퓨터에 앉은 동료 개발자",
+      text: [
+        "채팅창에 코드를 복사해 붙이는 대신, 동료가 <b>내 프로젝트 폴더를 직접 열어 보고</b> 파일을 고치고 테스트를 돌려요.",
+        "동료는 <b>CLAUDE.md</b>(팀 규칙 메모)를 먼저 읽고, 위험한 명령은 <b>실행 전에 물어봐요</b>.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "dev", icon: "🧑‍💻", label: "개발자", x: 70, y: 175, size: 46 },
+        { id: "cc", kind: "box", label: "Claude Code (에이전트 루프)", x: 190, y: 145, w: 220, h: 60, color: "orange" },
+        { id: "md", kind: "box", label: "CLAUDE.md: 스택 · 명령어 · 규칙", x: 160, y: 30, w: 280, h: 40, color: "gray" },
+        { id: "fs", kind: "box", label: "파일 읽기·수정", x: 520, y: 30, w: 260, h: 40, color: "blue" },
+        { id: "sh", kind: "box", label: "명령 실행: pytest · git · npm", x: 520, y: 100, w: 260, h: 40, color: "green" },
+        { id: "mcp", kind: "box", label: "MCP 서버: GitHub · DB · 문서", x: 520, y: 170, w: 260, h: 40, color: "purple" },
+        { id: "ext", kind: "box", label: "확장: 명령 · 서브에이전트 · 훅 · Skills", x: 520, y: 240, w: 260, h: 40, color: "gray" },
+        { id: "perm", kind: "box", label: "권한 확인: 파일 수정·명령 실행 전 승인", x: 120, y: 300, w: 340, h: 40, color: "red", hidden: true },
+      ],
+      links: [{ from: "dev", to: "cc" }, { from: "md", to: "cc", dashed: true }, { from: "cc", to: "fs" }, { from: "cc", to: "sh" }, { from: "cc", to: "mcp" }, { from: "cc", to: "ext", dashed: true }],
+    },
+    steps: [
+      { title: "목표를 자연어로", text: "'환불 API 추가하고 테스트까지 통과시켜 줘'처럼 <b>목표</b>를 말하면, Claude Code가 관련 코드를 <b>스스로 찾아 읽어요</b>.",
+        do: [{ move: { path: "dev cc", label: "목표", color: "orange" } }] },
+      { title: "CLAUDE.md로 프로젝트 이해", text: "저장소의 <b>CLAUDE.md</b>에 기술 스택, 빌드·테스트 명령, 코딩 규칙을 적어 두면 매 세션 자동으로 읽어요. /init으로 초안을 만들 수 있어요.",
+        do: [{ hl: "md" }, { move: { path: "md cc", label: "규칙 로드", color: "gray" } }] },
+      { title: "파일 수정 + 명령 실행", text: "여러 파일을 수정하고, <b>테스트·린트·git</b> 명령을 실행하고, 실패하면 원인을 보고 다시 고쳐요. 생각 → 행동 → 관찰의 에이전트 루프예요.",
+        do: [{ move: [{ path: "cc fs", label: "edit", color: "blue" }, { path: "cc sh", label: "pytest", color: "green", delay: 400 }, { path: "sh cc", label: "2 failed → 수정", color: "red", delay: 900 }] }] },
+      { title: "권한과 안전", text: "파일 수정·명령 실행 전에 <b>승인을 요청</b>하고(허용 목록 설정 가능), 계획만 세우는 <b>plan mode</b>도 있어요. 변경은 git으로 확인·되돌리기 쉬워요.",
+        do: [{ show: "perm" }, { hl: "perm" }] },
+      { title: "확장과 자동화", text: "<b>MCP</b>로 외부 도구 연결, 반복 작업은 <b>슬래시 명령·Skills</b>, 역할별 <b>서브에이전트</b>, 이벤트 <b>훅</b>, 비대화형 실행(claude -p)과 <b>GitHub Actions</b>로 CI 자동화까지 돼요.",
+        do: [{ hl: "mcp ext" }] },
+    ],
+    explain: [
+      "<b>Claude Code</b>는 Anthropic의 <b>에이전트형 코딩 도구</b>예요(모델 자체가 아니라 Claude 모델을 사용하는 도구). 터미널 CLI를 중심으로 IDE 확장(VS Code·JetBrains), 데스크톱 앱, 웹·모바일에서도 쓸 수 있어요. 할 수 있는 일: 코드베이스 탐색·설명, 여러 파일 편집, 셸 명령 실행(테스트·빌드·git), 버그 수정과 기능 구현, PR 작성, 코드 리뷰, 대규모 리팩터링.",
+      "<b>주요 기능</b>: <b>CLAUDE.md</b>(프로젝트·사용자 수준 지침 메모리, /init으로 생성), <b>권한 모드</b>(도구별 허용·거부 규칙, 수정 전 승인, plan mode), <b>슬래시 명령</b>(내장 /review·/compact 등과 사용자 정의 명령), <b>서브에이전트</b>(독립 컨텍스트로 조사·리뷰를 맡기는 전문 에이전트), <b>훅</b>(도구 실행 전후에 포매터·검사 자동 실행), <b>MCP</b> 서버 연결(GitHub, DB, 문서 등), <b>Skills</b>(15-8), <b>비대화형 모드</b>(claude -p)로 스크립트·CI에서 실행, <b>GitHub Actions</b> 통합(@claude 멘션으로 이슈·PR 작업), Agent SDK로 같은 엔진을 자체 에이전트에 사용.",
+      "<b>잘 쓰는 법</b>: CLAUDE.md에 실행 명령·규칙·주의 사항을 짧고 정확하게, 큰 작업은 plan mode로 계획 검토 후 실행, 테스트 명령을 알려 주고 통과까지 맡기기, 컨텍스트가 길어지면 /compact나 새 세션, 조사는 서브에이전트에 맡겨 메인 컨텍스트를 깨끗하게, 위험한 명령은 허용 목록에서 제외, 변경은 작은 커밋 단위로 확인. 다른 도구들과의 차이는 IDE 안의 보조보다 <b>터미널 중심의 자율 에이전트</b>에 가깝다는 점이에요(다음 페이지 비교).",
+    ],
+    points: [
+      "Claude Code = Anthropic의 <b>에이전트형 코딩 도구</b> (모델이 아니라 도구)",
+      "코드 탐색 · <b>여러 파일 수정</b> · <b>명령 실행</b> · 테스트 반복",
+      "<b>CLAUDE.md</b>로 프로젝트 규칙 전달, <b>plan mode</b>·권한 승인",
+      "확장: <b>MCP · 슬래시 명령 · 서브에이전트 · 훅 · Skills</b>",
+      "<b>claude -p · GitHub Actions</b>로 자동화",
+    ],
+    practice: [
+      { tag: "Django", text: "Django 저장소의 CLAUDE.md 예: '## 명령: 테스트 `pytest -n auto`, 린트 `ruff check . && ruff format --check .`, 마이그레이션 확인 `python manage.py makemigrations --check` / ## 규칙: 비즈니스 로직은 services.py, 목록 API는 소유자 필터 필수, 새 엔드포인트는 테스트 필수 / ## 금지: settings/prod.py 수정 금지, .env 읽기 금지'. 짧을수록 잘 지켜요." },
+      { tag: "실무", text: "정적 문서 사이트처럼 반복 작업이 있는 프로젝트라면 '새 개념 페이지 추가 → 목차 갱신 → 빌드 → 커밋' 절차를 슬래시 명령이나 Skill로 만들어 두면 매번 같은 품질로 처리할 수 있어요." },
+    ],
+    tables: [{
+      title: "Claude Code 주요 기능",
+      head: ["기능", "용도"],
+      rows: [
+        ["CLAUDE.md", "프로젝트 규칙·명령어를 매 세션 자동 로드"],
+        ["plan mode", "수정 없이 계획만 세워 검토"],
+        ["권한 설정", "도구·명령별 허용/거부, 수정 전 승인"],
+        ["슬래시 명령", "반복 프롬프트를 명령으로 저장"],
+        ["서브에이전트", "독립 컨텍스트로 조사·리뷰 위임"],
+        ["훅", "도구 실행 전후 자동 처리 (포맷·검사)"],
+        ["MCP", "GitHub·DB 등 외부 도구 연결"],
+        ["claude -p / GitHub Actions", "비대화형·CI 자동화"],
+      ],
+    }],
+    terms: [
+      ["Claude Code", "Anthropic의 에이전트형 코딩 도구"],
+      ["CLAUDE.md", "Claude Code가 읽는 프로젝트 지침 파일"],
+      ["서브에이전트", "별도 컨텍스트에서 특정 작업을 맡는 하위 에이전트"],
+      ["훅", "특정 이벤트에 자동 실행되는 명령"],
+      ["비대화형 모드", "스크립트·CI에서 한 번 실행하고 끝나는 모드"],
+    ],
+  },
+
+  /* ---------- 15-7 Copilot · Cursor · Antigravity ---------- */
+  {
+    id: "ai-ides", file: "ch15/07-ai-ides.html",
+    title: "Copilot · Cursor · Antigravity",
+    summary: "IDE 확장형 Copilot, AI 네이티브 에디터 Cursor, 에이전트 우선 IDE Antigravity. 작업 방식에 맞게 고른다",
+    analogy: {
+      icon: "🚗", title: "운전 보조 단계",
+      text: [
+        "<b>Copilot</b>은 내 차에 다는 <b>운전 보조 장치</b>예요. 익숙한 차(VS Code·JetBrains) 그대로 쓰면서 도움을 받아요.",
+        "<b>Cursor</b>는 처음부터 보조 기능을 중심으로 만든 <b>새 차</b>, <b>Antigravity</b>는 여러 대의 <b>자율 주행 차를 관제실에서 지휘</b>하는 방식에 가까워요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "cp", kind: "box", label: "GitHub Copilot: 기존 IDE 확장 + GitHub 통합", x: 20, y: 30, w: 370, h: 56, color: "gray" },
+        { id: "cu", kind: "box", label: "Cursor: VS Code 기반 AI 네이티브 에디터", x: 410, y: 30, w: 370, h: 56, color: "blue" },
+        { id: "ag", kind: "box", label: "Google Antigravity: 에이전트 우선 IDE (관리 화면)", x: 20, y: 140, w: 370, h: 56, color: "green" },
+        { id: "cc", kind: "box", label: "Claude Code: 터미널 중심 에이전트", x: 410, y: 140, w: 370, h: 56, color: "orange" },
+        { id: "common", kind: "box", label: "공통: 자동 완성 · 채팅 · 에이전트 모드 · 규칙 파일 · MCP · 여러 모델", x: 60, y: 270, w: 680, h: 44, color: "purple", hidden: true },
+      ],
+      links: [],
+    },
+    steps: [
+      { title: "GitHub Copilot", text: "VS Code·JetBrains·Visual Studio 등에 붙는 <b>확장</b>. 인라인 자동 완성, Copilot Chat, 에디터 <b>에이전트 모드</b>, 이슈를 맡기면 PR을 만드는 <b>코딩 에이전트</b>, PR <b>코드 리뷰</b>까지 GitHub와 깊게 통합돼요.",
+        do: [{ hl: "cp" }] },
+      { title: "Cursor", text: "VS Code를 기반으로 만든 <b>AI 네이티브 에디터</b>. 강력한 <b>Tab 자동 완성</b>(다음 수정 위치 예측), 코드베이스 인덱싱, <b>Agent</b>로 여러 파일 편집, 프로젝트 규칙, 백그라운드 에이전트, Bugbot 리뷰.",
+        do: [{ hl: "cu" }] },
+      { title: "Google Antigravity", text: "Google의 <b>에이전트 우선 IDE</b>. 일반 편집기 화면과 함께 여러 에이전트를 동시에 지휘하는 <b>관리 화면</b>이 있고, 에이전트가 작업 계획·스크린샷·브라우저 녹화 같은 <b>아티팩트</b>로 진행을 보여 줘요. Gemini 모델 중심이에요.",
+        do: [{ hl: "ag" }] },
+      { title: "기능은 서로 닮아 간다", text: "자동 완성, 채팅, 에이전트 모드, 규칙 파일, MCP 연결, 여러 모델 선택은 이제 <b>대부분 공통</b>이에요. 차이는 <b>작업 방식</b>(IDE 안 보조 vs 에이전트 지휘 vs 터미널)과 조직 환경이에요.",
+        do: [{ show: "common" }, { hl: "common" }] },
+      { title: "고르는 기준", text: "회사가 허용한 도구인가(보안·계약), 기존 IDE를 유지해야 하나, GitHub 중심 워크플로인가, 자율 에이전트를 많이 쓰나, 비용(좌석·사용량). <b>두 가지를 함께</b> 쓰는 개발자도 많아요(에디터 + 터미널 에이전트).",
+        do: [{ hl: "cc" }, { note: { id: "n1", x: 400, y: 225, text: "회사 허용 → 작업 방식 → 비용", color: "orange" } }] },
+    ],
+    explain: [
+      "<b>GitHub Copilot</b>(GitHub): 처음엔 OpenAI 모델 기반 자동 완성으로 시작해, 지금은 여러 회사의 모델(OpenAI·Anthropic·Google 등)을 선택할 수 있는 종합 도구가 됐어요. 기능: 인라인 제안, Copilot Chat(IDE·GitHub.com), <b>에이전트 모드</b>(VS Code 등에서 다중 파일 편집·명령 실행), <b>Copilot 코딩 에이전트</b>(이슈를 할당하면 GitHub Actions 환경에서 작업해 PR 생성), PR 코드 리뷰, copilot-instructions.md 규칙, MCP 지원, 조직 단위 정책·감사 관리(Business·Enterprise). 기존 IDE를 바꾸지 않아도 되고 GitHub와의 통합이 강점이에요.",
+      "<b>Cursor</b>(Anysphere): VS Code 포크 기반 AI 네이티브 에디터라 VS Code 확장·설정을 대부분 그대로 써요. 기능: Tab(다중 줄·다음 편집 위치 예측 자동 완성), 코드베이스 인덱싱과 @ 참조(파일·문서·웹), <b>Agent</b>(다중 파일 편집·터미널 실행), 프로젝트 규칙(.cursor/rules), 백그라운드·클라우드 에이전트, Bugbot(PR 리뷰), MCP, 여러 모델 선택. 에디터 경험 자체를 AI 중심으로 재설계한 게 특징이에요.",
+      "<b>Google Antigravity</b>(2025년 11월 발표): '에이전트 우선' 개발 플랫폼. 익숙한 <b>에디터 화면</b> + 여러 에이전트를 여러 작업 공간에서 동시에 실행·감독하는 <b>관리 화면</b>(Manager), 에이전트가 에디터·터미널·<b>브라우저</b>를 직접 조작하며 작업, 진행 상황을 <b>아티팩트</b>(작업 목록, 구현 계획, 스크린샷, 브라우저 녹화)로 보여 주고 사용자가 아티팩트에 피드백. Gemini 모델 중심이며 다른 회사 모델도 일부 선택할 수 있어요. 공통 흐름: 도구들은 기능적으로 수렴 중이고, 선택은 조직 정책·작업 방식·비용·선호 모델로 결정돼요.",
+    ],
+    points: [
+      "<b>Copilot</b>: 기존 IDE 확장 + <b>GitHub 통합</b> (코딩 에이전트·PR 리뷰)",
+      "<b>Cursor</b>: VS Code 기반 <b>AI 네이티브 에디터</b> (Tab · Agent · rules)",
+      "<b>Antigravity</b>: Google의 <b>에이전트 우선 IDE</b> (관리 화면 · 아티팩트 · 브라우저)",
+      "자동 완성·채팅·에이전트·규칙 파일·MCP는 <b>대부분 공통</b>",
+      "선택 기준: <b>회사 허용 · 작업 방식 · 비용</b>",
+    ],
+    practice: [
+      { tag: "실무", text: "팀에서 여러 AI 도구를 섞어 쓰면 규칙 파일이 흩어지기 쉬워요(CLAUDE.md, .cursor/rules, .github/copilot-instructions.md, AGENTS.md). 공통 규칙은 한 문서에 두고 각 파일에서 참조하게 하면 도구가 달라도 같은 규칙을 따르게 할 수 있어요." },
+      { tag: "React", text: "프론트엔드 작업은 에디터 내 Tab 자동 완성·인라인 편집이 특히 효율적이고, 브라우저 확인이 필요한 UI 수정은 브라우저를 직접 조작하는 에이전트(Antigravity, Claude Code의 브라우저 연동 등)가 화면을 보며 고칠 수 있어 유리해요." },
+    ],
+    tables: [{
+      title: "AI 코딩 도구 비교 (개념 수준)",
+      head: ["", "GitHub Copilot", "Cursor", "Google Antigravity", "Claude Code"],
+      rows: [
+        ["형태", "기존 IDE 확장", "AI 네이티브 에디터 (VS Code 기반)", "에이전트 우선 IDE", "터미널 중심 에이전트 (+ IDE·앱)"],
+        ["강점", "GitHub 통합, 조직 관리", "Tab 자동 완성, 에디터 경험", "다중 에이전트 지휘, 아티팩트, 브라우저", "자율 작업, 확장성 (훅·서브에이전트)"],
+        ["비동기 작업", "코딩 에이전트 (이슈 → PR)", "백그라운드 에이전트", "관리 화면의 병렬 에이전트", "GitHub Actions, 웹 세션"],
+        ["규칙 파일", "copilot-instructions.md", ".cursor/rules", "규칙·워크플로 설정", "CLAUDE.md"],
+        ["주 모델", "여러 회사 모델 선택", "여러 회사 모델 선택", "Gemini 중심", "Claude"],
+      ],
+    }],
+    terms: [
+      ["GitHub Copilot", "GitHub의 AI 코딩 지원 도구"],
+      ["Cursor", "VS Code 기반의 AI 네이티브 코드 에디터"],
+      ["Google Antigravity", "Google의 에이전트 우선 개발 환경"],
+      ["에이전트 모드", "에디터 안에서 다중 파일 편집·명령 실행을 하는 모드"],
+      ["아티팩트", "에이전트가 작업 결과·계획을 보여 주는 산출물"],
+      ["코딩 에이전트 (Copilot)", "이슈를 받아 자동으로 PR을 만드는 비동기 에이전트"],
+    ],
+  },
+
+  /* ---------- 15-8 Skills ---------- */
+  {
+    id: "skills", file: "ch15/08-skills.html",
+    title: "Skills (에이전트 스킬)",
+    summary: "작업 절차·스크립트·참고 자료를 폴더로 묶어 두면, AI가 필요할 때만 불러와 같은 방식으로 일을 처리한다",
+    analogy: {
+      icon: "📒", title: "업무 매뉴얼 서랍",
+      text: [
+        "신입에게 회사의 모든 매뉴얼을 첫날 다 외우게 하지 않아요. 서랍에 <b>매뉴얼 목차</b>만 붙여 두고, 일이 생기면 <b>해당 매뉴얼만 꺼내</b> 보게 해요.",
+        "Skills는 AI의 매뉴얼 서랍이에요. 평소엔 <b>제목과 설명</b>만 보고 있다가, 관련 작업이 오면 그 스킬의 지시·스크립트를 펼쳐 써요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "agent", kind: "box", label: "에이전트 (컨텍스트)", x: 30, y: 140, w: 200, h: 70, color: "purple" },
+        { id: "idx", kind: "box", label: "항상 로드: 스킬 이름 + 설명 (짧게)", x: 30, y: 30, w: 330, h: 40, color: "gray" },
+        { id: "sk", kind: "box", label: "release-notes/  SKILL.md · scripts/ · templates/", x: 400, y: 30, w: 380, h: 40, color: "blue" },
+        { id: "md", kind: "box", label: "SKILL.md: name · description · 단계별 지시", x: 400, y: 120, w: 380, h: 40, color: "green", hidden: true },
+        { id: "sc", kind: "box", label: "scripts/collect_changes.py (실행)", x: 400, y: 190, w: 380, h: 40, color: "orange", hidden: true },
+        { id: "req", icon: "🧑", label: "릴리스 노트 써 줘", x: 120, y: 290, size: 40 },
+      ],
+      links: [{ from: "idx", to: "agent", dashed: true }, { from: "req", to: "agent" }, { id: "l1", from: "agent", to: "md", hidden: true }, { id: "l2", from: "agent", to: "sc", hidden: true }],
+    },
+    steps: [
+      { title: "스킬 = 폴더", text: "스킬은 <b>SKILL.md</b>(이름·설명·지시)와 필요한 <b>스크립트·템플릿·참고 문서</b>를 담은 폴더예요. 팀의 반복 작업 절차를 패키지로 만든 거예요.",
+        do: [{ hl: "sk" }] },
+      { title: "평소엔 설명만", text: "에이전트는 처음에 각 스킬의 <b>이름과 짧은 설명</b>만 알고 있어요. 수십 개를 설치해도 컨텍스트를 거의 차지하지 않아요(<b>점진적 공개</b>).",
+        do: [{ hl: "idx" }, { move: { path: "idx agent", label: "목차만", color: "gray" } }] },
+      { title: "필요할 때 펼친다", text: "'릴리스 노트 써 줘'라는 요청이 오면 설명이 맞는 스킬을 골라 <b>SKILL.md 전체</b>를 읽고 지시대로 진행해요.",
+        do: [{ show: "md l1" }, { move: [{ path: "req agent", label: "요청", color: "blue" }, { path: "agent md", label: "SKILL.md 로드", color: "green", delay: 600 }] }] },
+      { title: "스크립트는 실행", text: "결정적으로 해야 하는 일(변경 목록 수집, 파일 변환)은 스킬에 포함된 <b>스크립트를 실행</b>해요. 모델이 매번 새로 짜는 것보다 정확하고 토큰도 아껴요.",
+        do: [{ show: "sc l2" }, { move: { path: "agent sc", label: "python 실행", color: "orange" } }] },
+      { title: "도구·MCP와의 관계", text: "<b>MCP</b>는 외부 시스템에 <b>연결</b>하는 통로, <b>Skills</b>는 그걸 포함해 일을 <b>어떻게</b> 처리할지에 대한 절차·노하우예요. 둘을 함께 써요.",
+        do: [{ note: { id: "n1", x: 590, y: 290, text: "MCP = 연결 · Skills = 방법", color: "purple" } }] },
+    ],
+    explain: [
+      "<b>Skills</b>는 AI 에이전트가 특정 작업을 수행하는 방법을 담은 재사용 가능한 패키지예요. roadmap.sh는 '테스트 실행, 배포, DB 조회 같은 행동을 AI가 필요할 때 호출하게 해 정확도와 효율을 높이고 작업마다 필요한 컨텍스트를 최소화하는 것'으로 설명해요. 대표적인 형식이 Anthropic이 2025년 10월 공개한 <b>Agent Skills</b>로, 이후 개방형 규격으로 공개돼 여러 AI 도구가 같은 형식을 지원하는 방향으로 가고 있어요. Claude Code, Claude 앱, Claude API에서 쓸 수 있어요.",
+      "<b>구조</b>: 스킬 폴더 = <b>SKILL.md</b>(YAML 프런트매터의 <b>name</b>·<b>description</b> + 본문의 단계별 지시·예시·주의 사항) + 선택 파일(scripts/의 실행 스크립트, references/의 상세 문서, assets/의 템플릿). <b>점진적 공개</b>(progressive disclosure): ① 시작 시 모든 스킬의 이름·설명만 로드 → ② 작업과 관련 있으면 SKILL.md 본문 로드 → ③ 본문이 가리키는 추가 문서·스크립트는 필요할 때만 읽거나 실행. 그래서 많은 스킬을 설치해도 컨텍스트 낭비가 적어요.",
+      "<b>잘 만드는 법</b>: description에 '<b>언제 써야 하는지</b>'를 구체적으로(트리거가 되는 요청·파일 형식), 본문은 짧고 단계적으로, 정확해야 하는 처리는 스크립트로, 예시 입력·출력 포함, 팀 규칙·템플릿을 스킬에 묶어 일관성 확보, 버전 관리(Git)와 팀 공유. <b>보안</b>: 스킬은 지시와 실행 코드를 포함하므로 <b>신뢰할 수 있는 출처의 스킬만</b> 설치하고 내용을 검토해요. 슬래시 명령(사람이 직접 호출)·서브에이전트(독립 작업자)·MCP(외부 연결)와 역할이 다르고, 함께 조합해 써요.",
+    ],
+    points: [
+      "Skill = <b>SKILL.md + 스크립트·템플릿·참고 문서</b> 폴더",
+      "<b>점진적 공개</b>: 평소엔 이름·설명만, 필요할 때 본문 로드",
+      "정확해야 하는 처리는 <b>스크립트 실행</b>",
+      "description에 <b>언제 쓰는지</b>를 구체적으로",
+      "<b>MCP = 연결</b>, <b>Skills = 처리 방법</b> · 신뢰한 스킬만 설치",
+    ],
+    practice: [
+      { tag: "Django", text: "팀 스킬 예 'django-new-endpoint': SKILL.md에 '새 DRF 엔드포인트 요청 시 사용' 설명 + 단계(시리얼라이저 → 뷰셋(소유자 필터) → 라우터 → 테스트 → makemigrations --check → pytest) + templates/의 테스트 템플릿 + scripts/check_endpoint.py(라우트·권한 클래스 누락 검사). 누가 요청하든 같은 품질로 엔드포인트가 만들어져요." },
+      { tag: "실무", text: "반복되는 문서 작업(주간 보고, 회의록 정리처럼 형식이 정해진 작업)도 스킬로 만들기 좋아요. 형식 규칙과 예시를 SKILL.md에 넣어 두면 매번 같은 형식으로 결과가 나오고, 형식을 바꿀 때도 파일 하나만 고치면 돼요." },
+    ],
+    tables: [{
+      title: "Skills vs MCP vs 슬래시 명령 vs 서브에이전트",
+      head: ["", "역할", "호출", "예"],
+      rows: [
+        ["Skills", "작업 절차·노하우 + 스크립트", "에이전트가 상황에 맞게 자동 선택", "릴리스 노트 작성법, 엔드포인트 생성 절차"],
+        ["MCP", "외부 시스템 연결 (도구·데이터)", "모델이 도구 호출", "GitHub, DB, Slack 연결"],
+        ["슬래시 명령", "자주 쓰는 프롬프트 단축", "사람이 직접 입력", "/review, /deploy-check"],
+        ["서브에이전트", "독립 컨텍스트의 전문 작업자", "에이전트가 위임", "코드 조사, 보안 리뷰"],
+      ],
+    }, {
+      title: "SKILL.md 구성",
+      head: ["부분", "내용"],
+      rows: [["name", "스킬 이름 (kebab-case)"], ["description", "무엇을 하고 언제 쓰는지 (선택의 기준)"], ["본문", "단계별 지시, 예시, 주의 사항, 추가 파일 안내"], ["scripts/ · references/ · assets/", "실행 코드 · 상세 문서 · 템플릿"]],
+    }],
+    terms: [
+      ["Agent Skills", "에이전트가 작업 방법을 불러 쓰는 폴더형 패키지"],
+      ["SKILL.md", "스킬의 이름·설명·지시를 담은 파일"],
+      ["점진적 공개", "필요한 정보만 단계적으로 불러오는 방식"],
+      ["프런트매터", "마크다운 파일 맨 위의 YAML 메타데이터"],
+      ["슬래시 명령", "사람이 /이름으로 호출하는 저장된 프롬프트"],
+    ],
+  },
+];

@@ -1,0 +1,576 @@
+/* 챕터 12. DynamoDB */
+window.BOOK.chapters.find((c) => c.id === "ch12").concepts = [
+  /* ---------- 12-1 DynamoDB ---------- */
+  {
+    id: "dynamodb", file: "ch12/01-dynamodb.html",
+    title: "Amazon DynamoDB",
+    summary: "DynamoDB는 서버 관리가 필요 없는 키-값·문서형 NoSQL DB다. 규모와 상관없이 한 자릿수 밀리초 응답을 목표로 하며, 접근 패턴 중심으로 설계한다",
+    analogy: {
+      icon: "🗃️", title: "번호표 사물함",
+      text: [
+        "번호표(키)만 말하면 <b>바로 해당 칸</b>을 열어 주는 거대한 사물함이에요. 칸이 몇억 개가 돼도 꺼내는 속도가 비슷해요.",
+        "대신 '<b>빨간 물건이 든 칸을 다 찾아 줘</b>' 같은 요청은 잘 못해요. 그래서 처음부터 <b>어떻게 찾을지</b>에 맞춰 번호표를 설계해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "app", kind: "box", label: "앱 · Lambda", x: 30, y: 140, w: 150, h: 56, color: "blue" },
+        { id: "ddb", kind: "zone", label: "DynamoDB 테이블 (서버리스)", x: 230, y: 20, w: 330, h: 300, color: "purple" },
+        { id: "p1", kind: "box", label: "파티션 1", x: 250, y: 70, w: 290, h: 44, color: "purple" },
+        { id: "p2", kind: "box", label: "파티션 2", x: 250, y: 130, w: 290, h: 44, color: "purple" },
+        { id: "p3", kind: "box", label: "파티션 3 … 자동 분할", x: 250, y: 190, w: 290, h: 44, color: "purple" },
+        { id: "az", kind: "box", label: "3개 AZ에 자동 복제", x: 250, y: 255, w: 290, h: 44, color: "green" },
+        { id: "feat", kind: "box", label: "스트림·TTL·트랜잭션", x: 590, y: 100, w: 180, h: 120, color: "orange", hidden: true },
+      ],
+      links: [{ from: "app", to: "p2" }],
+    },
+    steps: [
+      { title: "NoSQL 키-값", text: "DynamoDB는 <b>키로 항목을 읽고 쓰는</b> NoSQL DB예요. 고정된 테이블 스키마 없이 키만 정하면 돼요.",
+        do: [{ move: { path: "app p2", label: "GetItem(pk)", color: "blue" } }] },
+      { title: "서버리스", text: "인스턴스·스토리지·패치를 관리하지 않아요. 데이터가 늘면 <b>파티션이 자동으로 나뉘어</b> 확장돼요.",
+        do: [{ hl: "p1 p2 p3" }] },
+      { title: "고가용성", text: "데이터는 리전 안 <b>3개 AZ에 자동 복제</b>돼요. 별도 Multi-AZ 설정이 필요 없어요.",
+        do: [{ hl: "az" }] },
+      { title: "접근 패턴 우선", text: "SQL처럼 아무 조건으로나 조인·검색하기 어려워요. <b>어떤 키로 어떻게 읽을지</b>를 먼저 정하고 테이블을 설계해요(12-4).",
+        do: [{ hl: "ddb" }] },
+      { title: "부가 기능", text: "<b>스트림</b>(변경 이벤트), <b>TTL</b>(자동 삭제), <b>트랜잭션</b>, 여러 리전 복제 <b>글로벌 테이블</b>, 캐시 <b>DAX</b>를 제공해요.",
+        do: [{ show: "feat" }, { hl: "feat" }] },
+    ],
+    explain: [
+      "<b>Amazon DynamoDB</b>는 완전 관리형 <b>서버리스 NoSQL</b> 데이터베이스로, 키-값과 문서 데이터 모델을 지원해요. 서버·스토리지 프로비저닝, 패치, 복제, 확장을 AWS가 하고, 데이터는 리전 안 <b>3개 AZ에 동기 복제</b>돼요. 테이블 크기와 트래픽이 아무리 커져도 키 기반 조회는 <b>한 자릿수 밀리초</b> 응답을 목표로 설계돼 있어, 사용자 세션·장바구니·게임 상태·IoT 데이터·이벤트 기록처럼 대규모·고빈도 접근에 많이 써요.",
+      "<b>관계형 DB와의 차이</b>: (1) 스키마는 <b>기본 키만</b> 정하고 항목마다 속성이 달라도 돼요, (2) <b>조인이 없어요</b> — 함께 읽을 데이터는 같은 테이블·같은 파티션에 모아 두는 비정규화 설계, (3) 읽기는 <b>키 기반 GetItem·Query</b>가 중심이고, 전체를 훑는 Scan은 비싸고 느려요, (4) 그래서 '<b>접근 패턴을 먼저 정하고 그에 맞게 키를 설계</b>'하는 방식이에요(12-4). 대신 수평 확장성과 예측 가능한 성능을 얻어요. 복잡한 즉석 검색·집계·조인이 많다면 RDS가 더 맞아요.",
+      "<b>주요 기능</b>: 온디맨드·프로비저닝 <b>용량 모드</b>(12-6), <b>DynamoDB Streams</b>(12-5), <b>TTL</b>(만료 시각 속성으로 항목 자동 삭제, 추가 요금 없음), <b>트랜잭션</b>(여러 항목 원자적 처리), <b>글로벌 테이블</b>(여러 리전 다중 활성 복제), <b>DAX</b>(마이크로초 응답의 인메모리 캐시), <b>PITR·온디맨드 백업</b>(12-7), 기본 저장 시 암호화, IAM 세밀한 접근 제어(항목·속성 단위 조건), PartiQL(SQL 비슷한 문법), S3 내보내기·가져오기. 로컬 개발에는 <b>DynamoDB Local</b>(12-8)을 써요.",
+    ],
+    points: [
+      "DynamoDB = <b>서버리스 NoSQL</b> (키-값·문서)",
+      "<b>한 자릿수 ms</b>, 자동 파티션 확장, <b>3 AZ 복제</b>",
+      "조인 없음 → <b>접근 패턴 중심</b> 설계",
+      "<b>Query</b> 중심, <b>Scan</b>은 피하기",
+      "스트림 · TTL · 트랜잭션 · 글로벌 테이블 · DAX",
+    ],
+    practice: [
+      { tag: "Django", text: "Django의 주 데이터는 RDS(PostgreSQL)에 두고, API 호출 로그·알림 기록·속도 제한 카운터처럼 양이 많고 키로만 조회하는 데이터를 DynamoDB로 분리하는 구성이 흔해요. boto3의 resource('dynamodb').Table로 간단히 다룰 수 있어요." },
+      { tag: "AWS", text: "Lambda + API Gateway + DynamoDB는 서버를 하나도 관리하지 않는 대표적인 서버리스 조합이에요. 트래픽이 거의 없는 사내 도구는 온디맨드 모드로 두면 사용한 만큼만 비용이 나와요." },
+    ],
+    tables: [{
+      title: "RDS vs DynamoDB",
+      head: ["", "RDS (관계형)", "DynamoDB (NoSQL)"],
+      rows: [
+        ["스키마", "테이블 스키마 고정", "기본 키만 정의"],
+        ["조회", "SQL · 조인 · 자유로운 조건", "키 기반 Get · Query"],
+        ["확장", "주로 수직 + 읽기 복제본", "자동 수평 확장"],
+        ["운영", "인스턴스 관리", "서버리스"],
+        ["적합", "복잡한 관계·즉석 쿼리", "대규모·예측 가능한 접근"],
+      ],
+    }],
+    terms: [
+      ["NoSQL", "관계형 테이블·SQL이 아닌 데이터 모델의 DB"],
+      ["DynamoDB", "AWS의 서버리스 키-값·문서 NoSQL DB"],
+      ["TTL", "만료 시각이 지난 항목을 자동 삭제하는 기능"],
+      ["글로벌 테이블", "여러 리전에 다중 활성으로 복제되는 테이블"],
+      ["DAX", "DynamoDB 앞단의 인메모리 캐시"],
+    ],
+  },
+
+  /* ---------- 12-2 테이블·항목·속성 ---------- */
+  {
+    id: "tables-items", file: "ch12/02-tables-items.html",
+    title: "테이블 · 항목 · 속성",
+    summary: "테이블은 항목의 모음, 항목은 속성의 모음이다. 기본 키 외의 속성은 항목마다 달라도 되며, 항목 하나는 최대 400KB다",
+    analogy: {
+      icon: "🗂️", title: "명함 상자",
+      text: [
+        "<b>명함 상자(테이블)</b>에 <b>명함(항목)</b>이 들어 있어요. 명함마다 이름·전화는 있지만 어떤 명함엔 팩스, 어떤 명함엔 SNS 주소가 있어요.",
+        "모든 명함에 꼭 있어야 하는 건 <b>상자에서 찾는 기준(기본 키)</b>뿐이에요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "tbl", kind: "zone", label: "테이블: Users", x: 30, y: 20, w: 500, h: 310, color: "purple" },
+        { id: "i1", kind: "box", label: "{ userId: u1, name: 김, plan: pro }", x: 50, y: 65, w: 460, h: 42, color: "blue" },
+        { id: "i2", kind: "box", label: "{ userId: u2, name: 이, tags: [ a, b ] }", x: 50, y: 125, w: 460, h: 42, color: "blue" },
+        { id: "i3", kind: "box", label: "{ userId: u3, address: { city: 후쿠오카 } }", x: 50, y: 185, w: 460, h: 42, color: "blue" },
+        { id: "pk", kind: "box", label: "모든 항목에 필수: 기본 키 userId", x: 50, y: 255, w: 460, h: 42, color: "red", hidden: true },
+        { id: "types", kind: "box", label: "타입: 스칼라·문서·집합", x: 560, y: 65, w: 210, h: 100, color: "green", hidden: true },
+        { id: "lim", kind: "box", label: "항목 최대 400KB", x: 560, y: 200, w: 210, h: 50, color: "orange", hidden: true },
+      ],
+      links: [],
+    },
+    steps: [
+      { title: "테이블", text: "<b>테이블</b>은 항목의 모음이에요. 만들 때는 <b>기본 키</b>와 용량 모드 정도만 정해요.",
+        do: [{ hl: "tbl" }] },
+      { title: "항목", text: "<b>항목(item)</b>은 관계형 DB의 행 하나와 비슷해요. 개수 제한 없이 넣을 수 있어요.",
+        do: [{ hl: "i1 i2 i3" }] },
+      { title: "속성은 자유", text: "<b>속성(attribute)</b>은 항목마다 달라도 돼요. u1에는 plan, u2에는 tags, u3에는 address가 있어요. 단 <b>기본 키 속성은 필수</b>예요.",
+        do: [{ show: "pk" }, { hl: "pk" }] },
+      { title: "데이터 타입", text: "<b>스칼라</b>(문자열 S, 숫자 N, 바이너리 B, 불리언, NULL), <b>문서</b>(맵 M, 리스트 L), <b>집합</b>(SS·NS·BS)을 써요. 맵 안에 맵처럼 중첩할 수 있어요.",
+        do: [{ show: "types" }, { hl: "types i3" }] },
+      { title: "크기 제한", text: "항목 하나는 <b>최대 400KB</b>예요(속성 이름 포함). 큰 파일은 S3에 두고 키만 저장해요.",
+        do: [{ show: "lim" }, { hl: "lim" }] },
+    ],
+    explain: [
+      "<b>테이블(Table)</b>은 데이터의 모음이에요. 관계형 DB와 달리 테이블을 만들 때 모든 컬럼을 정의하지 않고, <b>기본 키 속성</b>(이름과 타입)과 용량 모드, 필요한 인덱스 정도만 정해요. 테이블 이름은 리전·계정 안에서 유일하고, 저장할 수 있는 항목 수와 전체 크기에는 사실상 제한이 없어요.",
+      "<b>항목(Item)</b>은 고유하게 식별되는 속성들의 모음으로, 관계형 DB의 행(row)에 해당해요. <b>속성(Attribute)</b>은 이름과 값의 쌍으로 열(column)에 해당하지만, 기본 키를 제외하면 <b>항목마다 다른 속성을 가져도 돼요</b>(스키마리스). 데이터 타입은 (1) <b>스칼라</b> — String(S), Number(N, 최대 38자리 정밀도), Binary(B), Boolean, Null, (2) <b>문서</b> — Map(M, JSON 객체), List(L, 순서 있는 배열), 최대 32단계 중첩, (3) <b>집합</b> — String Set, Number Set, Binary Set(중복 없음)이에요. 날짜는 ISO 8601 문자열이나 에포크 숫자(TTL은 에포크 초 숫자)로 저장해요.",
+      "<b>크기와 설계 팁</b>: 항목 하나는 <b>최대 400KB</b>이고 속성 이름의 길이도 크기에 포함돼요. 큰 데이터(이미지·문서)는 S3에 저장하고 객체 키만 항목에 넣어요. 읽기·쓰기 용량은 항목 크기 단위(읽기 4KB, 쓰기 1KB)로 소비되므로 자주 바뀌는 작은 데이터와 크고 거의 안 바뀌는 데이터를 별도 항목으로 나누면 비용이 줄어요. 숫자 속성은 UpdateItem의 ADD로 원자적 증가가 가능해 카운터에 유용하고, 조건식(ConditionExpression)으로 '없을 때만 생성', '버전이 같을 때만 갱신'(낙관적 잠금)을 구현해요.",
+    ],
+    points: [
+      "<b>테이블</b> = 항목 모음, 만들 때 <b>기본 키</b>만 정의",
+      "<b>항목</b> = 행, <b>속성</b> = 이름-값 (항목마다 달라도 됨)",
+      "타입: <b>스칼라 · 문서(M·L) · 집합</b>",
+      "항목 최대 <b>400KB</b>, 큰 파일은 <b>S3</b>",
+      "<b>조건식 · 원자적 증가</b> 활용",
+    ],
+    practice: [
+      { tag: "Django", text: "boto3로 put_item을 할 때 ConditionExpression='attribute_not_exists(pk)'를 넣으면 같은 키가 이미 있을 경우 덮어쓰지 않고 오류가 나요. 중복 결제·중복 가입 방지 같은 '한 번만' 처리에 유용해요." },
+      { tag: "실무", text: "boto3의 resource API는 Python float를 받지 않아 Decimal로 바꿔야 해요. json.loads(s, parse_float=Decimal)로 변환하거나, 금액은 원 단위 정수로 저장하는 습관을 들이면 오류와 정밀도 문제를 함께 피할 수 있어요." },
+    ],
+    tables: [{
+      title: "관계형 DB 용어와 비교",
+      head: ["관계형 DB", "DynamoDB", "차이"],
+      rows: [
+        ["테이블", "테이블", "스키마는 기본 키만"],
+        ["행 (row)", "항목 (item)", "최대 400KB"],
+        ["열 (column)", "속성 (attribute)", "항목마다 달라도 됨"],
+        ["기본 키", "파티션 키 (+ 정렬 키)", "12-3"],
+      ],
+    }],
+    terms: [
+      ["테이블", "DynamoDB 항목의 모음"],
+      ["항목(Item)", "기본 키로 식별되는 속성들의 모음"],
+      ["속성(Attribute)", "항목의 이름-값 데이터"],
+      ["조건식", "조건이 맞을 때만 쓰기를 수행하는 표현식"],
+      ["낙관적 잠금", "버전 값을 비교해 동시 수정 충돌을 막는 방식"],
+    ],
+  },
+
+  /* ---------- 12-3 기본 키와 보조 인덱스 ---------- */
+  {
+    id: "keys-indexes", file: "ch12/03-keys-indexes.html",
+    title: "기본 키와 보조 인덱스",
+    summary: "기본 키는 파티션 키만 쓰는 단순 키 또는 파티션 키+정렬 키의 복합 키다. 다른 기준으로 조회하려면 GSI·LSI 보조 인덱스를 만든다",
+    analogy: {
+      icon: "📚", title: "도서관 서가와 색인 카드",
+      text: [
+        "책은 <b>분야(파티션 키)</b>별 서가에, 서가 안에서는 <b>출간일(정렬 키)</b> 순서로 꽂혀 있어요. 분야와 기간만 알면 바로 찾아요.",
+        "'<b>저자별로</b> 찾고 싶다'면 저자 순서로 정리한 <b>색인 카드함(보조 인덱스)</b>을 따로 만들어요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "pk", kind: "box", label: "파티션 키 userId → 해시 → 파티션", x: 30, y: 30, w: 360, h: 46, color: "purple" },
+        { id: "sk", kind: "box", label: "정렬 키 orderDate → 파티션 안 정렬", x: 30, y: 95, w: 360, h: 46, color: "blue" },
+        { id: "q", kind: "box", label: "Query: userId=u1 AND orderDate > 2026-11", x: 30, y: 160, w: 360, h: 46, color: "green" },
+        { id: "scan", kind: "box", label: "Scan: 전체 읽기 → 느리고 비쌈", x: 30, y: 225, w: 360, h: 46, color: "red" },
+        { id: "gsi", kind: "box", label: "GSI: 다른 파티션·정렬 키 (status, date)", x: 430, y: 60, w: 340, h: 50, color: "orange", hidden: true },
+        { id: "lsi", kind: "box", label: "LSI: 같은 파티션 키 + 다른 정렬 키", x: 430, y: 150, w: 340, h: 50, color: "orange", hidden: true },
+        { id: "rule", kind: "box", label: "GSI 최종 일관 · 나중에 추가 OK / LSI 생성 시만", x: 430, y: 240, w: 340, h: 50, color: "red", hidden: true },
+      ],
+      links: [{ from: "pk", to: "sk" }, { from: "sk", to: "q" }],
+    },
+    steps: [
+      { title: "파티션 키", text: "<b>파티션 키</b> 값을 해시해 저장할 파티션을 정해요. 단순 키는 파티션 키만으로 항목을 유일하게 식별해요.",
+        do: [{ hl: "pk" }] },
+      { title: "정렬 키", text: "<b>복합 키</b>는 파티션 키 + <b>정렬 키</b>예요. 같은 파티션 키 안에서 정렬 키 순서로 저장돼 범위 조회가 빨라요.",
+        do: [{ hl: "sk" }] },
+      { title: "Query vs Scan", text: "<b>Query</b>는 파티션 키를 지정하고 정렬 키 조건으로 효율적으로 읽어요. <b>Scan</b>은 테이블 전체를 읽어 비싸요.",
+        do: [{ hl: "q scan" }] },
+      { title: "GSI", text: "<b>글로벌 보조 인덱스</b>는 완전히 <b>다른 파티션·정렬 키</b>로 조회하게 해요. 언제든 추가할 수 있고, 반영은 <b>최종 일관성</b>이에요.",
+        do: [{ show: "gsi" }, { hl: "gsi" }] },
+      { title: "LSI", text: "<b>로컬 보조 인덱스</b>는 같은 파티션 키에 <b>다른 정렬 키</b>예요. <b>테이블 생성 때만</b> 만들 수 있어요.",
+        do: [{ show: "lsi rule" }, { hl: "lsi rule" }] },
+    ],
+    explain: [
+      "<b>기본 키(Primary Key)</b>는 테이블의 각 항목을 유일하게 식별하며 두 종류가 있어요. (1) <b>단순 기본 키</b> — <b>파티션 키</b>(해시 키) 하나. DynamoDB는 파티션 키 값을 내부 해시 함수에 넣어 데이터를 저장할 물리 파티션을 결정해요. (2) <b>복합 기본 키</b> — 파티션 키 + <b>정렬 키</b>(범위 키). 같은 파티션 키를 가진 항목들은 함께 저장되고 정렬 키 순서로 정렬돼, '이 사용자의 최근 주문 10개', '2026-11 이후 주문'처럼 범위·정렬 조회를 효율적으로 할 수 있어요. 파티션 키는 값이 다양하게 분산되는 속성(사용자 ID 등)을 골라야 특정 파티션에 요청이 몰리는 <b>핫 파티션</b>을 피할 수 있어요.",
+      "<b>읽기 API</b>: (1) <b>GetItem</b> — 기본 키 전체로 항목 하나, (2) <b>Query</b> — 파티션 키를 반드시 지정하고 정렬 키에 =, <, >, between, begins_with 조건을 걸어 여러 항목을 정렬 순으로(역순 가능) 읽기, (3) <b>Scan</b> — 테이블·인덱스 전체를 읽고 필터 적용. 필터는 읽은 뒤에 적용되므로 소비 용량은 줄지 않아요. 그래서 자주 쓰는 조회는 Query로 가능하도록 키와 인덱스를 설계해요. 결과는 한 번에 최대 1MB씩 페이지로 나뉘어 와요.",
+      "<b>보조 인덱스</b>: (1) <b>GSI(Global Secondary Index)</b> — 테이블과 <b>다른 파티션 키·정렬 키</b>를 가진 인덱스. 언제든 추가·삭제 가능, 테이블당 기본 20개, 자체 용량(프로비저닝 모드)을 가지며 반영은 <b>최종 일관성</b>만 지원. (2) <b>LSI(Local Secondary Index)</b> — 테이블과 <b>같은 파티션 키 + 다른 정렬 키</b>. <b>테이블 생성 시에만</b> 만들 수 있고 테이블당 5개, 강한 일관성 읽기 가능, 단 같은 파티션 키 값의 데이터(항목 컬렉션)가 10GB를 넘을 수 없어요. 인덱스에 어떤 속성을 복사할지 <b>프로젝션</b>(KEYS_ONLY·INCLUDE·ALL)으로 정하고, 인덱스는 쓰기 때마다 갱신되므로 쓰기 비용이 늘어요. 대부분 GSI를 쓰고 LSI는 특수한 경우에만 써요.",
+    ],
+    points: [
+      "기본 키 = <b>파티션 키</b> 또는 <b>파티션 키 + 정렬 키</b>",
+      "파티션 키는 <b>값이 잘 분산</b>되게 (핫 파티션 방지)",
+      "<b>Query</b>(파티션 키 + 정렬 키 조건) ≫ <b>Scan</b>",
+      "<b>GSI</b>: 다른 키, 언제든 추가, 최종 일관성",
+      "<b>LSI</b>: 같은 파티션 키, <b>생성 시에만</b>, 10GB 제한",
+    ],
+    practice: [
+      { tag: "Django", text: "주문 테이블을 PK=userId, SK=createdAt(ISO 문자열)로 만들면 '마이페이지 최근 주문'은 Query(ScanIndexForward=False, Limit=10) 한 번으로 끝나요. 관리자 화면의 '상태별 주문 목록'이 필요하면 PK=status, SK=createdAt인 GSI를 추가해요." },
+      { tag: "실무", text: "콘솔에서 'Scan'으로 데이터를 둘러보는 건 괜찮지만, 코드에서 Scan + FilterExpression으로 검색 기능을 만들면 데이터가 늘수록 느려지고 비용이 커져요. 코드 리뷰에서 scan() 호출이 보이면 인덱스로 대체할 수 있는지 먼저 확인하세요." },
+    ],
+    tables: [{
+      title: "GSI vs LSI",
+      head: ["", "GSI", "LSI"],
+      rows: [
+        ["키", "다른 파티션 키 · 정렬 키", "같은 파티션 키 + 다른 정렬 키"],
+        ["생성 시점", "언제든", "테이블 생성 시에만"],
+        ["개수 (기본)", "20개", "5개"],
+        ["일관성", "최종 일관성만", "강한 일관성 가능"],
+        ["크기 제한", "없음", "파티션 키 값당 10GB"],
+      ],
+    }],
+    terms: [
+      ["파티션 키", "저장 파티션을 결정하는 기본 키 속성"],
+      ["정렬 키", "같은 파티션 안의 정렬·범위 조회 기준 속성"],
+      ["Query", "파티션 키 지정 + 정렬 키 조건으로 읽는 API"],
+      ["GSI", "다른 키로 조회하는 글로벌 보조 인덱스"],
+      ["핫 파티션", "요청이 특정 파티션에 몰리는 현상"],
+    ],
+  },
+
+  /* ---------- 12-4 데이터 모델링 ---------- */
+  {
+    id: "data-modeling", file: "ch12/04-data-modeling.html",
+    title: "데이터 모델링",
+    summary: "DynamoDB는 '데이터 구조'가 아니라 '접근 패턴'에서 출발해 설계한다. 함께 읽는 데이터는 같은 파티션에 모으고, 복합 정렬 키와 GSI로 여러 조회를 한 테이블에서 해결한다",
+    analogy: {
+      icon: "🍱", title: "도시락 미리 싸 두기",
+      text: [
+        "관계형 DB는 재료(정규화된 테이블)를 따로 두고 <b>먹을 때마다 조리(조인)</b>해요.",
+        "DynamoDB는 '<b>점심엔 이 조합을 먹는다</b>'를 미리 알고 <b>도시락으로 싸 둬요</b>. 꺼내기만 하면 되니 빠르지만, 메뉴(접근 패턴)를 먼저 알아야 해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "ap", kind: "box", label: "① 접근 패턴 목록 작성", x: 30, y: 30, w: 250, h: 44, color: "blue" },
+        { id: "key", kind: "box", label: "② 키 설계 (PK · SK · GSI)", x: 30, y: 95, w: 250, h: 44, color: "purple" },
+        { id: "tbl", kind: "zone", label: "단일 테이블 예 (PK / SK)", x: 320, y: 20, w: 450, h: 230, color: "purple" },
+        { id: "r1", kind: "box", label: "USER#u1 / PROFILE → 이름 · 이메일", x: 340, y: 60, w: 410, h: 40, color: "blue" },
+        { id: "r2", kind: "box", label: "USER#u1 / ORDER#2026-11-01#o9 → 금액", x: 340, y: 115, w: 410, h: 40, color: "green" },
+        { id: "r3", kind: "box", label: "USER#u1 / ORDER#2026-11-12#o12 → 금액", x: 340, y: 170, w: 410, h: 40, color: "green" },
+        { id: "q", kind: "box", label: "Query PK=USER#u1 → 프로필 + 주문 한 번에", x: 320, y: 280, w: 450, h: 46, color: "orange", hidden: true },
+        { id: "tips", kind: "box", label: "비정규화 · 희소 인덱스 · 쓰기 샤딩", x: 30, y: 200, w: 250, h: 60, color: "red", hidden: true },
+      ],
+      links: [{ from: "ap", to: "key" }, { from: "key", to: "tbl" }],
+    },
+    steps: [
+      { title: "접근 패턴 먼저", text: "'사용자 프로필 조회', '사용자 최근 주문 10개', '주문 ID로 주문 조회'처럼 <b>모든 조회·쓰기 패턴</b>을 먼저 적어요.",
+        do: [{ hl: "ap" }] },
+      { title: "키 설계", text: "각 패턴이 <b>GetItem이나 Query 한 번</b>으로 되도록 PK·SK·GSI를 정해요. 'USER#u1' 같은 <b>접두사가 붙은 키</b>를 자주 써요.",
+        do: [{ move: { path: "ap key", label: "패턴 → 키", color: "purple" } }] },
+      { title: "함께 읽는 건 함께", text: "프로필과 주문을 <b>같은 파티션 키</b>에 두고 정렬 키로 구분하면, 조인 없이 <b>한 번의 Query</b>로 같이 읽어요.",
+        do: [{ hl: "r1 r2 r3" }] },
+      { title: "복합 정렬 키", text: "'ORDER#날짜#ID'처럼 정렬 키를 조합하면 begins_with·범위 조건으로 <b>기간별·유형별 조회</b>가 가능해요.",
+        do: [{ show: "q" }, { hl: "r2 r3 q" }] },
+      { title: "그 밖의 기법", text: "<b>비정규화</b>(중복 저장), 일부 항목에만 속성을 둬 만드는 <b>희소 인덱스</b>, 인기 키를 나누는 <b>쓰기 샤딩</b> 등을 써요.",
+        do: [{ show: "tips" }, { hl: "tips" }] },
+    ],
+    explain: [
+      "<b>DynamoDB 데이터 모델링의 출발점은 접근 패턴</b>이에요. 관계형 DB는 엔터티를 정규화해 저장하고 쿼리할 때 조인하지만, DynamoDB는 조인이 없으므로 '<b>어떤 화면·API가 어떤 조건으로 무엇을 읽고 쓰는가</b>'를 먼저 전부 나열하고, 각 패턴이 GetItem·Query 한 번(많아야 몇 번)으로 처리되도록 키와 인덱스를 설계해요. 순서는 (1) 엔터티와 관계 파악(ER 다이어그램), (2) 접근 패턴 목록과 빈도·일관성 요구 정리, (3) 기본 키·정렬 키 설계, (4) 남은 패턴을 GSI로 해결, (5) NoSQL Workbench 등으로 샘플 데이터 검증이에요.",
+      "<b>핵심 기법</b>: (1) <b>함께 읽는 데이터는 같은 파티션에</b> — 사용자와 그 주문을 PK=USER#u1로 묶고 SK로 PROFILE·ORDER#…를 구분하면 한 번의 Query로 함께 읽어요(항목 컬렉션). (2) <b>복합 정렬 키</b> — ORDER#2026-11-12#o12처럼 계층·날짜를 조합해 begins_with·between으로 범위 조회. (3) <b>비정규화</b> — 조회에 필요한 값(상품명 등)을 중복 저장해 추가 조회를 없앰(갱신 시 일관성 관리 필요). (4) <b>단일 테이블 설계</b> — 여러 엔터티를 한 테이블에 두고 PK·SK 접두사로 구분, GSI를 여러 패턴에 겹쳐 쓰는 GSI 오버로딩. (5) <b>희소 인덱스</b> — 특정 속성이 있는 항목만 GSI에 들어가므로 '미처리 주문만' 같은 조회를 싸게. (6) <b>쓰기 샤딩</b> — 날짜처럼 값이 몰리는 키에 접미사(#0~#9)를 붙여 분산.",
+      "<b>주의와 판단</b>: 단일 테이블 설계는 성능과 비용에 유리하지만 설계가 어렵고 새로운 조회 패턴이 생기면 대응이 힘들 수 있어요. 엔터티별로 테이블을 나누는 다중 테이블 설계도 충분히 유효한 선택이고, 팀이 이해하고 유지할 수 있는 수준을 고르는 게 중요해요. 즉석 검색·집계가 많다면 DynamoDB 스트림으로 OpenSearch·분석 저장소에 복제하거나 처음부터 RDS를 쓰는 게 나아요. 키 값에는 사용자 입력을 그대로 넣지 말고 접두사와 ID 형식을 정해 일관되게 써요.",
+    ],
+    points: [
+      "출발점 = <b>접근 패턴 목록</b>",
+      "패턴마다 <b>GetItem · Query 한 번</b>이 되도록 키 설계",
+      "함께 읽는 데이터는 <b>같은 파티션 키</b>",
+      "<b>복합 정렬 키 · 비정규화 · GSI 오버로딩</b>",
+      "<b>희소 인덱스 · 쓰기 샤딩</b>, 단일 vs 다중 테이블 판단",
+    ],
+    practice: [
+      { tag: "실무", text: "DynamoDB 설계 리뷰 때는 ERD 대신 '접근 패턴 표'(패턴 이름 · 사용하는 키/인덱스 · 조건 · 예상 빈도)를 만드세요. 표에 없는 조회가 나중에 필요해지면 GSI 추가로 해결 가능한지 바로 판단할 수 있어요." },
+      { tag: "Django", text: "알림 기능이라면 PK=USER#{id}, SK=NOTI#{timestamp}로 저장하고, 읽지 않은 알림에만 unread=1 속성을 둔 뒤 GSI(PK=USER#{id}, SK=unread 정렬)를 만드세요. 읽음 처리 시 속성을 지우면 인덱스에서 빠지는 희소 인덱스가 돼요." },
+    ],
+    tables: [{
+      title: "접근 패턴 표 예",
+      head: ["접근 패턴", "키 · 인덱스", "조건"],
+      rows: [
+        ["사용자 프로필 조회", "테이블 PK=USER#id, SK=PROFILE", "GetItem"],
+        ["사용자 최근 주문 10개", "테이블 PK=USER#id", "SK begins_with ORDER#, 역순"],
+        ["주문 ID로 조회", "GSI1 PK=ORDER#oid", "GetItem 대신 Query"],
+        ["상태별 주문 목록", "GSI2 PK=STATUS#paid, SK=날짜", "날짜 범위"],
+      ],
+    }],
+    terms: [
+      ["접근 패턴", "애플리케이션이 데이터를 읽고 쓰는 방식의 목록"],
+      ["단일 테이블 설계", "여러 엔터티를 한 테이블에 저장하는 설계"],
+      ["비정규화", "조회 효율을 위해 데이터를 중복 저장하는 것"],
+      ["희소 인덱스", "특정 속성이 있는 항목만 포함되는 인덱스"],
+      ["쓰기 샤딩", "키에 접미사를 붙여 쓰기를 여러 파티션에 나누는 기법"],
+    ],
+  },
+
+  /* ---------- 12-5 스트림 ---------- */
+  {
+    id: "streams", file: "ch12/05-streams.html",
+    title: "DynamoDB Streams",
+    summary: "스트림은 테이블 항목의 생성·수정·삭제를 시간 순서대로 24시간 기록한다. Lambda로 받아 알림·집계·검색 색인·복제 같은 후속 처리를 한다",
+    analogy: {
+      icon: "📜", title: "변경 일지",
+      text: [
+        "창고 관리인이 '<b>몇 시에 어떤 칸의 물건이 들어오고 나갔는지</b>' 일지에 순서대로 적어 둬요.",
+        "다른 부서는 일지를 보고 <b>재고 보고서를 갱신</b>하거나 <b>알림을 보내요</b>. 창고 일은 멈추지 않아요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "app", kind: "box", label: "앱: PutItem · UpdateItem · DeleteItem", x: 30, y: 40, w: 280, h: 50, color: "blue" },
+        { id: "tbl", kind: "box", label: "DynamoDB 테이블", x: 30, y: 150, w: 280, h: 50, color: "purple" },
+        { id: "st", kind: "box", label: "스트림 (24시간 보관 · 순서 보장)", x: 360, y: 150, w: 260, h: 50, color: "orange" },
+        { id: "view", kind: "box", label: "보기 유형: 키만 · 새 이미지 · 이전 이미지 · 둘 다", x: 30, y: 250, w: 590, h: 44, color: "purple", hidden: true },
+        { id: "l1", kind: "box", label: "Lambda → 알림", x: 650, y: 60, w: 120, h: 44, color: "green", hidden: true },
+        { id: "l2", kind: "box", label: "→ 집계 테이블", x: 650, y: 130, w: 120, h: 44, color: "green", hidden: true },
+        { id: "l3", kind: "box", label: "→ OpenSearch", x: 650, y: 200, w: 120, h: 44, color: "green", hidden: true },
+      ],
+      links: [{ from: "app", to: "tbl" }, { from: "tbl", to: "st" }, { id: "a1", from: "st", to: "l1", hidden: true }, { id: "a2", from: "st", to: "l2", hidden: true }, { id: "a3", from: "st", to: "l3", hidden: true }],
+    },
+    steps: [
+      { title: "변경 기록", text: "스트림을 켜면 항목의 <b>생성·수정·삭제</b>가 일어날 때마다 <b>스트림 레코드</b>가 만들어져요.",
+        do: [{ move: { path: "app tbl st", label: "변경", color: "orange" } }] },
+      { title: "순서와 보관", text: "같은 항목의 변경은 <b>순서대로</b> 정확히 한 번 기록되고, 레코드는 <b>24시간</b> 보관돼요.",
+        do: [{ hl: "st" }] },
+      { title: "보기 유형", text: "레코드에 무엇을 담을지 골라요: <b>키만</b>, <b>새 이미지</b>, <b>이전 이미지</b>, <b>새·이전 둘 다</b>(무엇이 바뀌었는지 비교).",
+        do: [{ show: "view" }, { hl: "view" }] },
+      { title: "Lambda 트리거", text: "<b>Lambda</b>가 스트림을 읽어 알림 발송, 집계 갱신, 검색 색인 동기화, 다른 시스템 복제 같은 <b>후속 처리</b>를 해요.",
+        do: [{ show: "l1 l2 l3 a1 a2 a3" }, { move: [{ path: "st l1", label: "주문 생성", color: "green" }, { path: "st l3", label: "색인", color: "green", delay: 300 }] }] },
+      { title: "주의점", text: "처리 실패 시 <b>재시도·DLQ·부분 배치 응답</b>을 설정하고, 처리는 <b>멱등</b>하게 만들어요. 더 긴 보관이 필요하면 Kinesis Data Streams 연동을 써요.",
+        do: [{ hl: "st" }] },
+    ],
+    explain: [
+      "<b>DynamoDB Streams</b>는 테이블의 항목 수준 변경(INSERT·MODIFY·REMOVE)을 시간 순서대로 캡처하는 기능이에요. 테이블에서 스트림을 켜면 쓰기가 일어날 때마다 거의 실시간으로 <b>스트림 레코드</b>가 생성되고, 레코드는 <b>24시간</b> 동안 보관돼요. 같은 항목에 대한 변경은 순서대로 정확히 한 번 나타나요. 스트림은 내부적으로 샤드로 나뉘고, 소비자가 읽어 처리해요. 테이블의 읽기·쓰기 성능에는 영향을 주지 않아요.",
+      "<b>스트림 보기 유형(StreamViewType)</b>: (1) <b>KEYS_ONLY</b> — 변경된 항목의 키만, (2) <b>NEW_IMAGE</b> — 변경 후 항목 전체, (3) <b>OLD_IMAGE</b> — 변경 전 항목 전체, (4) <b>NEW_AND_OLD_IMAGES</b> — 변경 전후 모두(어떤 속성이 바뀌었는지 비교 가능). 소비 방법은 주로 <b>Lambda 이벤트 소스 매핑</b>으로, 배치 크기, 배치 창, 필터 조건(특정 이벤트만 호출), 실패 시 재시도 횟수·최대 레코드 나이, 실패 레코드를 보낼 <b>DLQ(SQS·SNS)</b>, 실패한 레코드만 다시 처리하는 <b>부분 배치 응답</b>을 설정해요.",
+      "<b>활용 패턴</b>: (1) <b>이벤트 기반 처리</b> — 주문 생성 시 확인 메일·알림, (2) <b>집계·구체화 뷰</b> — 카운터·랭킹 테이블 갱신, (3) <b>검색 색인</b> — OpenSearch에 동기화해 전문 검색 제공, (4) <b>복제·분석</b> — 다른 테이블·리전·데이터 레이크로 전달, (5) 감사 로그. <b>글로벌 테이블</b>도 내부적으로 스트림을 써요. 24시간보다 긴 보관이나 여러 소비자의 팬아웃이 필요하면 <b>Kinesis Data Streams for DynamoDB</b>로 변경을 Kinesis에 보낼 수 있어요. 재시도로 같은 레코드가 다시 처리될 수 있으니 소비 로직은 <b>멱등</b>하게 만들어요.",
+    ],
+    points: [
+      "스트림 = 항목 <b>생성·수정·삭제</b>를 순서대로 기록",
+      "<b>24시간</b> 보관, 테이블 성능 영향 없음",
+      "보기: <b>KEYS_ONLY · NEW · OLD · NEW_AND_OLD</b>",
+      "<b>Lambda</b> 트리거 → 알림 · 집계 · 검색 색인 · 복제",
+      "<b>재시도 · DLQ · 부분 배치 응답 · 멱등성</b>",
+    ],
+    practice: [
+      { tag: "AWS", text: "Lambda 이벤트 소스 매핑에 필터(예: eventName이 INSERT이고 NewImage.type.S가 ORDER인 경우만)를 걸면, 필요 없는 변경으로 Lambda가 호출되지 않아 비용과 노이즈가 줄어요." },
+      { tag: "Django", text: "DynamoDB에 저장된 주문을 Django 관리 화면(RDS)에서도 보고 싶다면, 스트림 → Lambda가 주문 요약을 RDS에 upsert하게 하세요. 주문 ID를 기본 키로 써서 같은 레코드를 여러 번 받아도 결과가 같게(멱등) 만들어요." },
+    ],
+    tables: [{
+      title: "스트림 보기 유형",
+      head: ["보기 유형", "담기는 내용", "용도"],
+      rows: [
+        ["KEYS_ONLY", "키만", "변경 알림, 필요 시 다시 조회"],
+        ["NEW_IMAGE", "변경 후 항목", "동기화 · 색인"],
+        ["OLD_IMAGE", "변경 전 항목", "삭제 감사 · 백업"],
+        ["NEW_AND_OLD_IMAGES", "전후 모두", "변경 비교 · 감사 로그"],
+      ],
+    }],
+    terms: [
+      ["DynamoDB Streams", "항목 변경을 순서대로 기록하는 기능"],
+      ["스트림 레코드", "한 번의 항목 변경을 담은 기록"],
+      ["이벤트 소스 매핑", "스트림·큐를 읽어 Lambda를 호출하는 설정"],
+      ["부분 배치 응답", "실패한 레코드만 재처리하게 알리는 응답"],
+      ["멱등성", "같은 처리를 여러 번 해도 결과가 같은 성질"],
+    ],
+  },
+
+  /* ---------- 12-6 용량 설정과 한도 ---------- */
+  {
+    id: "capacity", file: "ch12/06-capacity.html",
+    title: "용량 설정과 한도",
+    summary: "용량 모드는 요청당 과금하는 온디맨드와 RCU·WCU를 정하는 프로비저닝이 있다. 항목 400KB, 파티션 처리량, 1MB 페이지 등 한도를 알고 설계해야 한다",
+    analogy: {
+      icon: "🚕", title: "택시 vs 전세 버스",
+      text: [
+        "<b>온디맨드</b>는 탈 때마다 요금을 내는 택시예요. 손님이 들쭉날쭉해도 걱정 없지만 많이 타면 비싸져요.",
+        "<b>프로비저닝</b>은 좌석 수를 정해 빌리는 전세 버스예요. 꾸준히 많이 타면 싸지만 좌석을 넘으면 <b>못 타요(스로틀)</b>.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "od", kind: "box", label: "온디맨드: 요청당 과금 · 용량 계획 불필요", x: 30, y: 30, w: 360, h: 50, color: "green" },
+        { id: "pv", kind: "box", label: "프로비저닝: RCU · WCU 지정 + 자동 조정", x: 30, y: 100, w: 360, h: 50, color: "blue" },
+        { id: "rcu", kind: "box", label: "1 RCU = 4KB 강한 읽기 1회/초 (최종 일관 2회)", x: 30, y: 175, w: 360, h: 44, color: "purple" },
+        { id: "wcu", kind: "box", label: "1 WCU = 1KB 쓰기 1회/초 · 트랜잭션은 2배", x: 30, y: 230, w: 360, h: 44, color: "purple" },
+        { id: "th", kind: "box", label: "초과 → 스로틀링 · 재시도", x: 30, y: 290, w: 360, h: 40, color: "red", hidden: true },
+        { id: "lim", kind: "zone", label: "주요 한도", x: 430, y: 30, w: 340, h: 300, color: "orange" },
+        { id: "l1", kind: "box", label: "항목 최대 400KB", x: 450, y: 70, w: 300, h: 38, color: "orange", hidden: true },
+        { id: "l2", kind: "box", label: "Query·Scan 한 번에 최대 1MB", x: 450, y: 120, w: 300, h: 38, color: "orange", hidden: true },
+        { id: "l3", kind: "box", label: "파티션당 3,000 RCU · 1,000 WCU", x: 450, y: 170, w: 300, h: 38, color: "orange", hidden: true },
+        { id: "l4", kind: "box", label: "배치·트랜잭션 항목 수 · GSI 20 · LSI 5", x: 450, y: 220, w: 300, h: 38, color: "orange", hidden: true },
+        { id: "l5", kind: "box", label: "계정·리전 할당량 (테이블 수 등)", x: 450, y: 270, w: 300, h: 38, color: "orange", hidden: true },
+      ],
+      links: [],
+    },
+    steps: [
+      { title: "온디맨드", text: "읽기·쓰기 <b>요청 수만큼</b> 과금돼요. 트래픽 예측이 어렵거나 새 서비스·간헐적 사용에 적합해요.",
+        do: [{ hl: "od" }] },
+      { title: "프로비저닝", text: "초당 <b>읽기 용량 단위(RCU)·쓰기 용량 단위(WCU)</b>를 지정하고, <b>오토 스케일링</b>으로 사용률에 맞춰 조정해요. 꾸준한 트래픽이면 더 싸요.",
+        do: [{ hl: "pv" }] },
+      { title: "용량 단위", text: "<b>1 RCU</b> = 4KB까지 강한 일관 읽기 초당 1회(최종 일관이면 2회), <b>1 WCU</b> = 1KB까지 쓰기 초당 1회. 트랜잭션은 2배를 써요.",
+        do: [{ hl: "rcu wcu" }] },
+      { title: "스로틀링", text: "용량을 넘으면 <b>ProvisionedThroughputExceeded</b> 같은 스로틀 오류가 나요. SDK가 지수 백오프로 재시도하고, 핫 파티션도 원인이 돼요.",
+        do: [{ show: "th" }, { hl: "th" }] },
+      { title: "한도", text: "<b>항목 400KB, 페이지 1MB, 파티션당 처리량</b>, 배치·트랜잭션 항목 수, 인덱스 개수, 테이블 수 할당량을 알고 설계해요.",
+        do: [{ show: "l1 l2 l3 l4 l5" }, { hl: "lim" }] },
+    ],
+    explain: [
+      "<b>용량 모드</b>: (1) <b>온디맨드(On-demand)</b> — 읽기 요청 단위·쓰기 요청 단위로 사용한 만큼 과금, 용량 계획이 필요 없고 트래픽 급증에도 자동 대응(이전 최대치의 두 배까지 즉시, 그 이상은 점진적으로 확장). 새 서비스, 예측 불가능하거나 간헐적인 트래픽, 개발 환경에 적합. 테이블별 최대 처리량 한도를 설정해 비용 폭주를 막을 수 있어요. (2) <b>프로비저닝(Provisioned)</b> — 초당 RCU·WCU를 지정하고 시간당 과금. <b>오토 스케일링</b>으로 목표 사용률(예: 70%)에 맞춰 조정하고, 꾸준하고 예측 가능한 트래픽에서 더 저렴하며 예약 용량으로 더 할인받을 수 있어요. 모드 전환은 가능하지만 횟수 제한이 있어요.",
+      "<b>용량 단위 계산</b>: <b>1 RCU</b> = 최대 4KB 항목의 강한 일관성 읽기 초당 1회, 또는 최종 일관성 읽기 초당 2회(트랜잭션 읽기는 2 RCU). <b>1 WCU</b> = 최대 1KB 항목 쓰기 초당 1회(트랜잭션 쓰기는 2 WCU). 항목이 크면 올림해서 계산해요(6KB 강한 읽기 = 2 RCU, 2.5KB 쓰기 = 3 WCU). 인덱스가 있으면 쓰기마다 인덱스 갱신 용량도 소비돼요. 용량을 넘으면 <b>스로틀링</b>이 발생하고 SDK가 지수 백오프로 재시도해요. DynamoDB는 버스트 용량(사용하지 않은 용량을 잠시 저장)과 <b>적응형 용량</b>(트래픽이 몰리는 파티션에 자동으로 더 할당)으로 완화하지만, 파티션당 최대 처리량(약 3,000 RCU·1,000 WCU)을 넘는 핫 키는 설계로 해결해야 해요.",
+      "<b>주요 한도(Limits)</b>: (1) 항목 크기 <b>최대 400KB</b>, (2) Query·Scan 결과는 한 번에 <b>최대 1MB</b> — LastEvaluatedKey로 페이지 반복, (3) <b>BatchGetItem</b> 최대 100개 항목·16MB, <b>BatchWriteItem</b> 최대 25개 요청, (4) <b>트랜잭션</b>은 한 번에 최대 100개 작업·4MB, (5) 테이블당 <b>GSI 기본 20개</b>, <b>LSI 5개</b>, LSI 항목 컬렉션 10GB, (6) 파티션 키 값당 처리량 한도, (7) 계정·리전당 테이블 수와 계정 수준 처리량 할당량(Service Quotas에서 확인·증가 요청). 구체적인 수치는 바뀔 수 있으니 공식 문서에서 확인해요. 배치 API는 일부만 처리하고 UnprocessedItems를 돌려줄 수 있어 재시도 로직이 필수예요.",
+    ],
+    points: [
+      "<b>온디맨드</b>: 요청당 과금, 예측 불가 트래픽",
+      "<b>프로비저닝</b>: RCU·WCU + 오토 스케일링, 꾸준한 트래픽",
+      "<b>1 RCU</b> = 4KB 강한 읽기/초, <b>1 WCU</b> = 1KB 쓰기/초",
+      "초과 → <b>스로틀링</b>, 핫 파티션은 설계로 해결",
+      "한도: <b>400KB · 1MB 페이지 · 배치 25/100 · GSI 20 · LSI 5</b>",
+    ],
+    practice: [
+      { tag: "AWS", text: "새 서비스는 온디맨드로 시작해 몇 주간 CloudWatch의 ConsumedReadCapacityUnits·ConsumedWriteCapacityUnits를 관찰하세요. 사용량이 꾸준하고 예측 가능해지면 프로비저닝 + 오토 스케일링으로 바꿔 비용을 비교해 보세요." },
+      { tag: "Django", text: "boto3의 batch_writer()를 쓰면 25개 단위 분할과 UnprocessedItems 재시도를 자동으로 처리해 줘요. 직접 batch_write_item을 호출한다면 응답의 UnprocessedItems를 반드시 다시 보내야 데이터가 누락되지 않아요." },
+    ],
+    tables: [{
+      title: "용량 계산 예",
+      head: ["작업", "항목 크기", "소비 용량"],
+      rows: [
+        ["강한 일관 읽기", "6KB", "2 RCU"],
+        ["최종 일관 읽기", "6KB", "1 RCU"],
+        ["트랜잭션 읽기", "6KB", "4 RCU"],
+        ["쓰기", "2.5KB", "3 WCU"],
+        ["트랜잭션 쓰기", "2.5KB", "6 WCU"],
+      ],
+    }],
+    terms: [
+      ["RCU", "읽기 용량 단위 (4KB 강한 일관 읽기/초)"],
+      ["WCU", "쓰기 용량 단위 (1KB 쓰기/초)"],
+      ["온디맨드 모드", "요청 수만큼 과금하는 용량 모드"],
+      ["스로틀링", "용량 초과로 요청이 거부되는 것"],
+      ["적응형 용량", "몰리는 파티션에 처리량을 자동 재분배하는 기능"],
+    ],
+  },
+
+  /* ---------- 12-7 백업과 복원 ---------- */
+  {
+    id: "ddb-backup", file: "ch12/07-ddb-backup.html",
+    title: "백업과 복원",
+    summary: "DynamoDB는 성능 영향 없는 온디맨드 백업과, 최대 35일 안의 초 단위 시점으로 되돌리는 PITR을 제공한다. 복원은 새 테이블로 만들어진다",
+    analogy: {
+      icon: "📹", title: "블랙박스 녹화",
+      text: [
+        "<b>PITR</b>은 차량 블랙박스처럼 <b>최근 며칠을 계속 녹화</b>해서 '어제 오후 3시 12분 상태'로 돌려 볼 수 있어요.",
+        "<b>온디맨드 백업</b>은 중요한 순간에 따로 저장해 두는 <b>사진</b>이에요. 지울 때까지 남아요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "tbl", kind: "box", label: "운영 테이블 Orders", x: 30, y: 140, w: 200, h: 56, color: "purple" },
+        { id: "pitr", kind: "box", label: "PITR: 연속 백업 · 최대 35일 · 초 단위", x: 280, y: 40, w: 300, h: 50, color: "blue" },
+        { id: "od", kind: "box", label: "온디맨드 백업: 전체 · 삭제 전까지 보존", x: 280, y: 130, w: 300, h: 50, color: "green" },
+        { id: "awsb", kind: "box", label: "AWS Backup: 정책 · 다른 리전·계정 복사", x: 280, y: 220, w: 300, h: 50, color: "orange" },
+        { id: "new", kind: "box", label: "새 테이블로 복원", x: 620, y: 90, w: 150, h: 60, color: "purple", hidden: true },
+        { id: "s3", kind: "box", label: "S3 내보내기 (분석)", x: 620, y: 200, w: 150, h: 60, color: "blue", hidden: true },
+      ],
+      links: [{ from: "tbl", to: "pitr" }, { from: "tbl", to: "od" }, { from: "tbl", to: "awsb" }, { id: "ln", from: "pitr", to: "new", hidden: true }, { id: "ls", from: "pitr", to: "s3", hidden: true }],
+    },
+    steps: [
+      { title: "PITR", text: "<b>시점 복구</b>를 켜면 변경이 연속으로 백업돼 보존 기간(최대 35일) 안의 <b>원하는 초 단위 시점</b>으로 복원할 수 있어요.",
+        do: [{ move: { path: "tbl pitr", label: "연속 백업", color: "blue" } }] },
+      { title: "온디맨드 백업", text: "원할 때 <b>전체 백업</b>을 만들어요. 테이블 크기와 상관없이 빠르고, <b>성능에 영향이 없으며</b>, 지울 때까지 남아요.",
+        do: [{ move: { path: "tbl od", label: "백업", color: "green" } }] },
+      { title: "새 테이블로 복원", text: "복원은 항상 <b>새 테이블</b>로 만들어져요. 인덱스·암호화 설정을 고를 수 있고, 오토 스케일링·스트림·태그 등은 다시 설정해요.",
+        do: [{ show: "new ln" }, { move: { path: "pitr new", label: "복원", color: "purple" } }] },
+      { title: "AWS Backup", text: "<b>AWS Backup</b>으로 백업 일정·보존 정책을 관리하고, <b>다른 리전·계정으로 복사</b>해 재해·실수에 대비해요.",
+        do: [{ hl: "awsb" }] },
+      { title: "S3 내보내기", text: "PITR 데이터를 <b>S3로 내보내</b> Athena 등으로 분석해요. 테이블 용량을 쓰지 않아요. 반대로 S3에서 가져와 새 테이블도 만들 수 있어요.",
+        do: [{ show: "s3 ls" }, { move: { path: "pitr s3", label: "내보내기", color: "blue" } }] },
+    ],
+    explain: [
+      "<b>시점 복구(PITR, Point-In-Time Recovery)</b>를 테이블에서 켜면 DynamoDB가 변경을 지속적으로 백업해, 보존 기간(최대 <b>35일</b>, 필요에 따라 더 짧게 설정 가능) 안의 임의의 <b>초 단위 시점</b>으로 복원할 수 있어요. 복원 가능한 가장 최근 시각은 현재로부터 몇 분 전이에요. 실수로 잘못된 UPDATE·DELETE를 실행했을 때 가장 강력한 안전망이므로 <b>운영 테이블은 기본으로 켜는 게 좋아요</b>. 백업은 테이블 성능·처리량에 영향을 주지 않아요.",
+      "<b>온디맨드 백업</b>은 원하는 시점에 테이블 전체를 백업하는 기능으로, 테이블 크기와 무관하게 몇 초 안에 완료되고 성능 영향이 없으며, <b>직접 삭제할 때까지</b> 보존돼요(장기 보관·규정 준수용). 테이블을 삭제해도 백업은 남아요. <b>AWS Backup</b>을 쓰면 일정·보존 기간·수명 주기(콜드 스토리지 이동)를 정책으로 관리하고, 백업을 <b>다른 리전·다른 계정으로 복사</b>해 리전 장애나 계정 침해에도 대비할 수 있어요.",
+      "<b>복원과 데이터 이동</b>: PITR·백업 복원은 항상 <b>새 테이블</b>을 만들어요. 복원 시 GSI·LSI 포함 여부, 암호화 키, 용량 모드 등을 지정할 수 있지만 오토 스케일링 정책, IAM 정책, 스트림, TTL, 태그, CloudWatch 경보 등은 복원되지 않으므로 다시 설정해야 해요(IaC로 관리하면 편해요). 앱을 새 테이블로 전환하거나, 필요한 항목만 새 테이블에서 원래 테이블로 다시 써 넣는 방식으로 복구해요. <b>S3로 내보내기</b>(PITR 기반, 테이블 용량 미소비, DynamoDB JSON·Ion 형식)로 분석·데이터 레이크에 쓰고, <b>S3에서 가져오기</b>로 새 테이블에 대량 적재할 수 있어요.",
+    ],
+    points: [
+      "<b>PITR</b>: 연속 백업, 최대 <b>35일</b>, 초 단위 복원",
+      "<b>온디맨드 백업</b>: 전체·빠름·성능 영향 없음·삭제 전까지",
+      "복원 = 항상 <b>새 테이블</b> (일부 설정은 재구성)",
+      "<b>AWS Backup</b>: 정책 · 리전·계정 간 복사",
+      "<b>S3 내보내기·가져오기</b>로 분석·대량 적재",
+    ],
+    practice: [
+      { tag: "AWS", text: "Terraform의 aws_dynamodb_table에 point_in_time_recovery { enabled = true }를 기본값으로 넣어 두세요. 운영 테이블을 만들 때 PITR을 깜빡하는 일이 없어지고, 잘못된 배치 작업으로 데이터를 망쳐도 몇 분 전 상태로 되돌릴 수 있어요." },
+      { tag: "실무", text: "데이터를 대량 수정하는 스크립트를 실행하기 전에는 온디맨드 백업을 하나 만들고, 백업 ARN을 작업 기록에 남기세요. PITR이 켜져 있어도 '작업 직전 상태'를 명확히 표시해 두면 복구 판단이 빨라져요." },
+    ],
+    tables: [{
+      title: "PITR vs 온디맨드 백업",
+      head: ["", "PITR", "온디맨드 백업"],
+      rows: [
+        ["방식", "연속 백업", "특정 시점 전체 백업"],
+        ["복원 시점", "보존 기간 내 초 단위", "백업 시점"],
+        ["보존", "최대 35일", "삭제할 때까지"],
+        ["성능 영향", "없음", "없음"],
+        ["복원 결과", "새 테이블", "새 테이블"],
+      ],
+    }],
+    terms: [
+      ["PITR", "보존 기간 내 임의 시점으로 복원하는 연속 백업"],
+      ["온디맨드 백업", "원할 때 만드는 전체 테이블 백업"],
+      ["AWS Backup", "여러 서비스의 백업을 정책으로 관리하는 서비스"],
+      ["S3 내보내기", "테이블 데이터를 S3로 내보내는 기능"],
+    ],
+  },
+
+  /* ---------- 12-8 DynamoDB Local ---------- */
+  {
+    id: "ddb-local", file: "ch12/08-ddb-local.html",
+    title: "DynamoDB Local",
+    summary: "DynamoDB Local은 PC나 CI에서 실행하는 DynamoDB의 다운로드 버전이다. 비용·네트워크 없이 개발·테스트할 수 있지만 실제 서비스와 동작 차이가 있다",
+    analogy: {
+      icon: "🧪", title: "모의 주행 시뮬레이터",
+      text: [
+        "실제 도로에 나가기 전 <b>시뮬레이터</b>로 운전 연습을 하면 사고 걱정도, 기름값도 없어요.",
+        "다만 시뮬레이터는 <b>실제 도로의 모든 상황</b>(정체·노면)을 똑같이 재현하지 못해요. 마지막 점검은 실제 도로(AWS)에서 해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "dev", kind: "device", icon: "💻", label: "개발 PC · CI", x: 70, y: 160, size: 56 },
+        { id: "dk", kind: "box", label: "docker run amazon/dynamodb-local", x: 160, y: 40, w: 300, h: 46, color: "blue" },
+        { id: "loc", kind: "box", label: "DynamoDB Local :8000", x: 260, y: 140, w: 220, h: 56, color: "purple" },
+        { id: "sdk", kind: "box", label: "SDK endpoint_url = http://localhost:8000", x: 160, y: 250, w: 320, h: 46, color: "green" },
+        { id: "good", kind: "box", label: "무료 · 오프라인 · 빠른 테스트", x: 530, y: 60, w: 240, h: 50, color: "green", hidden: true },
+        { id: "diff", kind: "box", label: "차이: 용량·스로틀 미적용 · 일부 기능", x: 530, y: 150, w: 240, h: 60, color: "red", hidden: true },
+        { id: "wb", kind: "box", label: "NoSQL Workbench로 모델링·조회", x: 530, y: 250, w: 240, h: 50, color: "orange", hidden: true },
+      ],
+      links: [{ from: "dev", to: "loc" }, { from: "dk", to: "loc" }, { from: "sdk", to: "loc" }],
+    },
+    steps: [
+      { title: "로컬 실행", text: "<b>Docker 이미지</b>(amazon/dynamodb-local)나 JAR 파일로 PC에서 DynamoDB를 띄워요. 기본 포트는 8000이에요.",
+        do: [{ move: { path: "dk loc", label: "실행", color: "blue" } }] },
+      { title: "엔드포인트만 바꾸기", text: "SDK·CLI에서 <b>endpoint_url을 localhost</b>로 지정하면 같은 코드가 로컬 DB로 요청해요.",
+        do: [{ move: { path: "sdk loc", label: "API", color: "green" } }] },
+      { title: "장점", text: "<b>요금 없음, 인터넷 불필요</b>, 테스트마다 테이블을 만들고 지울 수 있어 <b>CI 통합 테스트</b>에 좋아요.",
+        do: [{ show: "good" }, { hl: "good" }] },
+      { title: "차이점", text: "<b>프로비저닝 용량·스로틀링이 적용되지 않고</b>, 일부 기능·한도 동작이 실제와 달라요. 성능·한도 테스트는 실제 AWS에서 해요.",
+        do: [{ show: "diff" }, { hl: "diff" }] },
+      { title: "도구", text: "<b>NoSQL Workbench</b>로 데이터 모델을 설계하고 로컬 테이블에 연결해 조회·시각화할 수 있어요.",
+        do: [{ show: "wb" }, { hl: "wb" }] },
+    ],
+    explain: [
+      "<b>DynamoDB Local</b>은 AWS가 제공하는 DynamoDB의 <b>다운로드 가능한 버전</b>으로, 인터넷 연결이나 AWS 계정 없이 개발 PC·CI 환경에서 DynamoDB API를 흉내 내요. 실행 방법은 (1) <b>Docker 이미지</b> amazon/dynamodb-local(docker run -p 8000:8000 amazon/dynamodb-local), (2) JAR 파일(Java 필요), (3) Maven 의존성(자바 테스트에 내장)이에요. 데이터는 기본적으로 메모리나 로컬 파일(-sharedDb, -dbPath 옵션)에 저장돼요.",
+      "<b>사용 방법</b>: 애플리케이션 코드는 그대로 두고 SDK 클라이언트의 <b>endpoint_url</b>만 http://localhost:8000으로 지정해요(AWS CLI는 --endpoint-url). 자격 증명은 아무 값이나 넣어도 되지만 리전·액세스 키 조합에 따라 다른 DB 파일로 구분될 수 있으니 -sharedDb 옵션으로 하나로 쓰는 게 편해요. 환경 변수로 엔드포인트를 주입하면 로컬·테스트·운영을 같은 코드로 전환할 수 있어요. <b>NoSQL Workbench</b>(GUI 도구)로 데이터 모델을 설계하고 로컬 연결로 데이터를 조회·쿼리할 수 있어요.",
+      "<b>한계와 주의</b>: DynamoDB Local은 기능 검증용이지 실제 서비스의 복제본이 아니에요. (1) <b>프로비저닝 처리량이 강제되지 않아</b> 스로틀링·핫 파티션 문제를 재현할 수 없고, (2) 일부 기능(예: 특정 고급 기능·관리 기능)이 지원되지 않거나 동작이 다를 수 있으며, (3) 성능 특성이 달라요. 그래서 단위·통합 테스트는 Local로 빠르게 돌리고, 용량·성능·IAM 권한·스트림 연동 같은 최종 확인은 <b>실제 AWS의 개발 계정</b>에서 해요. 대안으로 LocalStack처럼 여러 AWS 서비스를 흉내 내는 도구나, Python 테스트에서 moto 라이브러리를 쓰기도 해요.",
+    ],
+    points: [
+      "DynamoDB Local = <b>로컬 실행 DynamoDB</b> (Docker · JAR)",
+      "SDK <b>endpoint_url</b>만 localhost로",
+      "<b>무료 · 오프라인 · CI 테스트</b>",
+      "<b>용량·스로틀 미적용</b>, 일부 기능 차이",
+      "최종 확인은 <b>실제 AWS 개발 계정</b>, NoSQL Workbench 활용",
+    ],
+    practice: [
+      { tag: "Django", text: "docker-compose.yml에 dynamodb-local 서비스를 추가하고 settings에서 DYNAMODB_ENDPOINT = os.environ.get('DYNAMODB_ENDPOINT')로 읽어 boto3.resource('dynamodb', endpoint_url=...)에 넘기세요. 운영에서는 환경 변수를 비워 두면 실제 DynamoDB를 써요." },
+      { tag: "AWS", text: "GitHub Actions에서 services: 로 amazon/dynamodb-local 컨테이너를 띄우고, 테스트 시작 시 테이블을 생성·종료 시 삭제하면 AWS 비용 없이 DynamoDB 통합 테스트를 매 PR마다 돌릴 수 있어요." },
+    ],
+    tables: [{
+      title: "로컬 테스트 도구 비교",
+      head: ["도구", "범위", "특징"],
+      rows: [
+        ["DynamoDB Local", "DynamoDB", "AWS 공식, API 호환성 높음"],
+        ["moto", "여러 AWS 서비스 (Python)", "테스트 코드 안에서 모킹"],
+        ["LocalStack", "여러 AWS 서비스", "로컬에 AWS 환경 흉내"],
+        ["실제 개발 계정", "전체", "가장 정확, 비용 발생"],
+      ],
+    }],
+    terms: [
+      ["DynamoDB Local", "로컬에서 실행하는 DynamoDB 호환 버전"],
+      ["endpoint_url", "SDK가 요청을 보낼 서비스 주소 설정"],
+      ["NoSQL Workbench", "DynamoDB 모델링·조회용 GUI 도구"],
+      ["moto", "Python에서 AWS 서비스를 모킹하는 라이브러리"],
+    ],
+  },
+];

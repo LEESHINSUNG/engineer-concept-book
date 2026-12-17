@@ -1,0 +1,506 @@
+/* 챕터 10. 테스트와 CI/CD */
+window.BOOK.chapters.find((c) => c.id === "ch10").concepts = [
+  /* ---------- 10-1 테스트 개요 ---------- */
+  {
+    id: "testing", file: "ch10/01-testing.html",
+    title: "테스트 개요와 테스트 피라미드",
+    summary: "빠르고 많은 단위 테스트, 적당한 통합 테스트, 소수의 E2E 테스트. 고칠 용기를 주는 안전망",
+    analogy: {
+      icon: "🚗", title: "자동차 품질 검사",
+      text: [
+        "자동차 공장은 <b>부품 하나하나</b>(볼트, 브레이크 패드)를 빠르게 검사하고, <b>조립된 엔진</b>을 시험대에서 돌려 보고, 마지막에 <b>완성차로 시험 주행</b>을 해요.",
+        "시험 주행은 비싸고 오래 걸려서 몇 대만 해요. 대부분의 결함은 <b>부품 검사 단계</b>에서 싸고 빠르게 잡아요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "e2e", kind: "box", label: "E2E · 기능 (소수)", x: 310, y: 30, w: 180, h: 60, color: "red" },
+        { id: "int", kind: "box", label: "통합 테스트 (적당히)", x: 230, y: 110, w: 340, h: 70, color: "orange" },
+        { id: "unit", kind: "box", label: "단위 테스트 (많이)", x: 130, y: 200, w: 540, h: 80, color: "green" },
+        { id: "slow", kind: "box", label: "↑ 느림 · 비쌈 · 현실적", x: 600, y: 40, w: 190, h: 36, color: "gray", hidden: true },
+        { id: "fast", kind: "box", label: "↓ 빠름 · 쌈 · 원인 특정 쉬움", x: 560, y: 300, w: 230, h: 36, color: "gray", hidden: true },
+      ],
+      links: [],
+    },
+    steps: [
+      { title: "왜 테스트하나", text: "테스트는 '지금 동작한다'의 증명이 아니라 <b>'고쳐도 안 깨졌다'</b>를 빠르게 알려 주는 안전망이에요. 리팩터링·라이브러리 업그레이드를 할 용기를 줘요.",
+        do: [{ hl: "unit int e2e" }] },
+      { title: "단위 테스트: 바닥", text: "함수·클래스 하나를 <b>격리해서</b> 검사해요. 밀리초 단위로 빨라서 수천 개를 돌려도 금방 끝나고, 실패하면 원인 위치가 분명해요.",
+        do: [{ hl: "unit" }, { show: "fast" }] },
+      { title: "통합 테스트: 중간", text: "실제 DB·캐시·다른 모듈과 <b>함께</b> 동작하는지 봐요. ORM 쿼리, API 엔드포인트, 트랜잭션이 맞물리는지 확인해요.",
+        do: [{ hl: "int" }] },
+      { title: "E2E·기능 테스트: 꼭대기", text: "브라우저로 로그인 → 주문 → 결제처럼 <b>사용자 흐름 전체</b>를 확인해요. 현실과 가장 가깝지만 느리고 잘 깨져서(flaky) <b>핵심 흐름만</b> 둬요.",
+        do: [{ hl: "e2e" }, { show: "slow" }] },
+      { title: "좋은 테스트의 조건", text: "<b>빠르고, 독립적이고, 반복 가능하고, 스스로 판정하고, 제때</b> 작성(FIRST). 구현 세부가 아니라 <b>동작(결과)</b>을 검사해야 리팩터링에도 안 깨져요.",
+        do: [{ note: { id: "n1", x: 130, y: 320, text: "FIRST · 동작을 검사", color: "purple" } }] },
+    ],
+    explain: [
+      "<b>테스트 피라미드</b>(Mike Cohn): 아래에서 위로 단위 → 통합(서비스) → UI/E2E. 아래일수록 많고 빠르고 싸게. 반대 모양(E2E만 잔뜩)인 <b>아이스크림 콘</b>은 느리고 불안정한 안티 패턴이에요. 최근엔 통합 테스트 비중을 높인 <b>테스팅 트로피</b>(Kent C. Dodds: 정적 분석 → 단위 → 통합(가장 큼) → E2E) 관점도 많이 써요. 정답은 '<b>신뢰를 가장 싸게 얻는 조합</b>'이에요.",
+      "<b>테스트 구조</b>: Arrange(준비) – Act(실행) – Assert(검증), 또는 Given–When–Then. 테스트 이름은 '무엇을 하면 어떻게 된다'(test_cancel_paid_order_refunds). <b>FIRST</b>: Fast, Independent(순서 무관), Repeatable(환경 무관), Self-validating(사람 판단 불필요), Timely. 시간·랜덤·네트워크 같은 비결정 요소는 고정하거나 대체해요.",
+      "<b>커버리지</b>는 '테스트가 실행한 코드 비율'일 뿐 품질 보장은 아니에요. 낮은 커버리지는 위험 신호지만 100%를 목표로 의미 없는 테스트를 늘리는 건 낭비예요. 핵심 비즈니스 로직·버그가 났던 곳·경계값에 집중하고, 버그를 고칠 땐 <b>먼저 재현 테스트</b>를 쓰는 습관이 효과적이에요(회귀 방지). <b>TDD</b>(실패하는 테스트 → 최소 구현 → 리팩터링)는 설계를 개선하는 방법이기도 해요.",
+    ],
+    points: [
+      "테스트 = <b>고쳐도 안 깨졌음을 알려 주는 안전망</b>",
+      "피라미드: <b>단위(많이) → 통합 → E2E(소수)</b>",
+      "구조: <b>Arrange · Act · Assert</b>, 원칙: <b>FIRST</b>",
+      "구현이 아니라 <b>동작</b>을 검사",
+      "커버리지는 지표일 뿐, <b>버그는 재현 테스트부터</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "Django 프로젝트는 pytest + pytest-django 조합이 사실상 표준이에요. 픽스처(@pytest.fixture), 파라미터화(@pytest.mark.parametrize), 간결한 assert로 unittest보다 짧게 쓸 수 있고, pytest-cov로 커버리지, pytest-xdist(-n auto)로 병렬 실행을 해요." },
+      { tag: "React", text: "React는 Vitest(또는 Jest) + React Testing Library로 컴포넌트 단위·통합 테스트, Playwright로 E2E를 쓰는 구성이 일반적이에요. RTL은 '사용자가 보는 것'(getByRole, getByText)으로 찾게 해서 구현 세부에 덜 묶여요." },
+    ],
+    tables: [{
+      title: "테스트 종류 비교",
+      head: ["", "단위", "통합", "E2E · 기능"],
+      rows: [
+        ["범위", "함수·클래스 하나", "모듈 + DB·외부 연동", "사용자 흐름 전체"],
+        ["속도", "ms", "수십 ms ~ 초", "초 ~ 분"],
+        ["외부 의존", "대역(mock)으로 대체", "실제 DB 등 사용", "실제 시스템 전체"],
+        ["실패 시 원인 특정", "쉬움", "보통", "어려움"],
+        ["개수", "많이", "적당히", "핵심만"],
+      ],
+    }],
+    terms: [
+      ["테스트 피라미드", "단위를 많이, E2E를 적게 두는 테스트 구성 모델"],
+      ["회귀", "고친 뒤에 예전에 되던 것이 깨지는 것"],
+      ["AAA", "Arrange·Act·Assert 테스트 구조"],
+      ["커버리지", "테스트가 실행한 코드의 비율"],
+      ["TDD", "테스트를 먼저 쓰고 구현하는 개발 방식"],
+      ["flaky 테스트", "코드 변경 없이 성공·실패가 오락가락하는 테스트"],
+    ],
+  },
+
+  /* ---------- 10-2 단위 테스트 ---------- */
+  {
+    id: "unit-testing", file: "ch10/02-unit-testing.html",
+    title: "단위 테스트",
+    summary: "가장 작은 단위를 격리해 빠르게 검사한다. 경계값과 실패 경로까지, 순수 함수일수록 쉽다",
+    analogy: {
+      icon: "🔩", title: "부품 단품 검사",
+      text: [
+        "브레이크 패드만 따로 떼어 <b>시험 기계</b>에 넣고 '이 압력이면 이만큼 마찰'을 확인해요. 차 전체를 조립할 필요가 없어요.",
+        "그리고 정상 압력만이 아니라 <b>0, 최대치, 그 이상</b>(경계값)도 넣어 봐요. 고장은 대부분 경계에서 나요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "fn", kind: "box", label: "calc_shipping(weight, region)", x: 270, y: 140, w: 260, h: 60, color: "blue" },
+        { id: "t1", kind: "box", label: "1kg, 도쿄 → 800", x: 20, y: 40, w: 200, h: 36, color: "green" },
+        { id: "t2", kind: "box", label: "0kg → 0 (경계)", x: 20, y: 100, w: 200, h: 36, color: "orange" },
+        { id: "t3", kind: "box", label: "30kg 초과 → 예외", x: 20, y: 160, w: 200, h: 36, color: "red" },
+        { id: "t4", kind: "box", label: "음수 → ValueError", x: 20, y: 220, w: 200, h: 36, color: "red" },
+        { id: "r", kind: "box", label: "4 passed in 0.03s", x: 590, y: 150, w: 190, h: 40, color: "green", hidden: true },
+        { id: "aaa", kind: "box", label: "Arrange → Act → Assert", x: 270, y: 300, w: 260, h: 36, color: "purple", hidden: true },
+      ],
+      links: [{ from: "t1", to: "fn" }, { from: "t2", to: "fn" }, { from: "t3", to: "fn" }, { from: "t4", to: "fn" }, { id: "lr", from: "fn", to: "r", hidden: true }],
+    },
+    steps: [
+      { title: "대상은 하나", text: "배송비 계산 함수 하나만 떼어 검사해요. DB·네트워크 없이 <b>입력 → 출력</b>만 보니 아주 빨라요.",
+        do: [{ hl: "fn" }] },
+      { title: "정상 경로", text: "가장 흔한 입력(1kg, 도쿄)에서 기대 결과(800엔)가 나오는지 확인해요.",
+        do: [{ move: { path: "t1 fn", label: "assert == 800", color: "green" } }] },
+      { title: "경계값", text: "0, 최대치, 최대치+1처럼 <b>경계</b>를 꼭 넣어요. 'if weight > 30'과 '>= 30' 같은 실수는 경계에서만 드러나요.",
+        do: [{ move: { path: "t2 fn", label: "0", color: "orange" } }] },
+      { title: "실패 경로", text: "잘못된 입력에 <b>제대로 실패하는지</b>도 테스트해요(pytest.raises(ValueError)). 오류 처리 코드는 평소 실행되지 않아 버그가 숨어 있기 쉬워요.",
+        do: [{ move: [{ path: "t3 fn", label: "raises", color: "red" }, { path: "t4 fn", label: "raises", color: "red", delay: 400 }] }] },
+      { title: "결과는 즉시", text: "수백 개도 <b>몇 초 안에</b> 끝나서 저장할 때마다·커밋 전마다 돌릴 수 있어요. 각 테스트는 <b>AAA</b> 구조로 하나의 동작만 검사해요.",
+        do: [{ show: "r lr aaa" }, { hl: "r" }] },
+    ],
+    explain: [
+      "<b>단위 테스트</b>는 가장 작은 테스트 가능한 단위(함수, 메서드, 클래스)를 다른 부분과 <b>격리</b>해 검사해요. '단위'의 크기는 팀마다 달라요: 클래스 하나(고전파/런던파 논쟁: 협력 객체까지 실제로 쓰는가, 모두 mock으로 바꾸는가). 핵심은 <b>빠르고 결정적</b>이어야 한다는 거예요.",
+      "<b>무엇을 테스트하나</b>: 비즈니스 규칙(가격 계산, 할인, 상태 전이), 경계값(0, 1, 최대, 최대+1, 빈 목록, None), 실패 경로(예외, 검증 오류), 분기(if의 각 경우). <b>파라미터화 테스트</b>로 같은 테스트를 여러 입력으로 돌려 중복을 줄여요. 속성 기반 테스트(Hypothesis)는 무작위 입력을 대량 생성해 예상 못한 경계를 찾아줘요.",
+      "<b>테스트하기 쉬운 코드</b>: 순수 함수(같은 입력 → 같은 출력, 부수 효과 없음), 의존성 주입(시계·HTTP 클라이언트를 인자로 받기), 비즈니스 로직을 뷰·ORM에서 분리(서비스 계층, 도메인 모델). 테스트가 어렵다면 대개 <b>설계 신호</b>예요: 함수가 너무 많은 일을 하거나 숨은 의존이 있어요.",
+    ],
+    points: [
+      "가장 작은 단위를 <b>격리</b>, 밀리초 단위로 <b>빠르게</b>",
+      "정상 + <b>경계값</b> + <b>실패 경로</b>",
+      "<b>파라미터화</b>로 여러 입력, 하나의 테스트는 <b>하나의 동작</b>",
+      "<b>순수 함수·의존성 주입</b>이면 테스트가 쉽다",
+      "테스트가 어렵다 = <b>설계 개선 신호</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "@pytest.mark.parametrize('weight,expected', [(0, 0), (1, 800), (30, 2400)])로 경계값을 한 테스트에 모으세요. 비즈니스 로직을 views.py에서 services.py의 순수 함수로 빼내면 DB 없이 단위 테스트할 수 있어 테스트 속도가 크게 빨라져요." },
+      { tag: "React", text: "날짜 포맷·가격 계산 같은 유틸 함수는 Vitest로 단위 테스트하고, 컴포넌트는 render 후 screen.getByRole('button', { name: '주문' })처럼 사용자 관점으로 검사하세요. 시간 의존 코드는 vi.useFakeTimers()·vi.setSystemTime()으로 고정해요." },
+    ],
+    tables: [{
+      title: "경계값 테스트 예 (최대 30kg)",
+      head: ["입력", "의도", "기대"],
+      rows: [["-1", "범위 밖 (아래)", "ValueError"], ["0", "최솟값", "0"], ["1", "정상", "800"], ["30", "최댓값", "2400"], ["31", "범위 밖 (위)", "예외"]],
+    }],
+    terms: [
+      ["단위 테스트", "가장 작은 코드 단위를 격리해 검사하는 테스트"],
+      ["경계값 분석", "범위의 경계와 그 바로 안팎을 테스트하는 기법"],
+      ["파라미터화 테스트", "같은 테스트를 여러 입력으로 반복 실행"],
+      ["순수 함수", "같은 입력에 같은 출력, 부수 효과가 없는 함수"],
+      ["의존성 주입", "필요한 객체를 밖에서 넣어 주는 설계"],
+      ["속성 기반 테스트", "성질을 정의하고 무작위 입력으로 검증하는 테스트"],
+    ],
+  },
+
+  /* ---------- 10-3 테스트 대역 ---------- */
+  {
+    id: "test-doubles", file: "ch10/03-test-doubles.html",
+    title: "테스트 대역: Mock · Stub · Fake",
+    summary: "결제 API·이메일·시계처럼 느리거나 통제할 수 없는 의존성을 가짜로 바꿔 끼운다. 단, 과하면 독이다",
+    analogy: {
+      icon: "🎬", title: "영화 대역 배우",
+      text: [
+        "위험한 장면에는 <b>스턴트 대역</b>을 써요. 관객(테스트 대상)은 차이를 모르고, 촬영은 안전하고 빨라져요.",
+        "하지만 모든 장면을 대역으로 찍으면 <b>주연이 진짜 연기를 하는지</b> 알 수 없어요. 대역은 꼭 필요한 곳에만 써요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "svc", kind: "box", label: "OrderService.checkout()", x: 260, y: 140, w: 260, h: 60, color: "blue" },
+        { id: "pay", icon: "💳", label: "Stripe API (실제)", x: 680, y: 60, size: 44 },
+        { id: "mail", icon: "📧", label: "메일 발송 (실제)", x: 680, y: 290, size: 44 },
+        { id: "fpay", kind: "box", label: "Stub: 항상 '승인' 반환", x: 20, y: 40, w: 210, h: 40, color: "green", hidden: true },
+        { id: "fmail", kind: "box", label: "Mock: 호출됐는지 기록·검증", x: 20, y: 270, w: 210, h: 40, color: "purple", hidden: true },
+      ],
+      links: [{ id: "lp", from: "svc", to: "pay", dashed: true }, { id: "lm", from: "svc", to: "mail", dashed: true }, { id: "lfp", from: "fpay", to: "svc", hidden: true }, { id: "lfm", from: "svc", to: "fmail", hidden: true }],
+    },
+    steps: [
+      { title: "실제 의존성의 문제", text: "테스트마다 진짜 결제 API를 부르면 <b>느리고, 돈이 들고, 외부 장애에 흔들려요</b>. 진짜 메일이 고객에게 갈 수도 있어요.",
+        do: [{ move: [{ path: "svc pay", label: "실제 결제?!", color: "red" }, { path: "svc mail", label: "실제 메일?!", color: "red", delay: 400 }] }] },
+      { title: "Stub: 정해진 답", text: "<b>Stub</b>은 미리 정한 값을 돌려줘요. '결제 승인' 경우와 '카드 거절' 경우를 마음대로 만들어 각 분기를 테스트해요.",
+        do: [{ show: "fpay lfp" }, { hide: "lp" }, { move: { path: "fpay svc", label: "approved", color: "green" } }] },
+      { title: "Mock: 호출을 검증", text: "<b>Mock</b>은 '메일 발송이 <b>정확한 인자로 한 번</b> 호출됐는가'를 기록하고 검증해요(assert_called_once_with).",
+        do: [{ show: "fmail lfm" }, { hide: "lm" }, { move: { path: "svc fmail", label: "send(to=…)", color: "purple" } }] },
+      { title: "Fake: 가벼운 진짜", text: "<b>Fake</b>는 실제로 동작하는 가벼운 구현이에요: 인메모리 저장소, 로컬 메일 박스(Django locmem), SQLite, LocalStack(AWS).",
+        do: [{ note: { id: "n1", x: 390, y: 40, text: "Fake = 동작하는 가벼운 구현", color: "orange" } }] },
+      { title: "과한 Mock은 독", text: "모든 것을 mock하면 테스트가 <b>구현을 그대로 베낀</b> 꼴이 돼서, 리팩터링하면 깨지고 실제 버그는 못 잡아요. <b>내 소유가 아닌 경계</b>(외부 API, 시간, 메일)만 대역으로 바꿔요.",
+        do: [{ clearNotes: true }, { note: { id: "n2", x: 390, y: 240, text: "외부 경계만 대역으로", color: "red" } }] },
+    ],
+    explain: [
+      "<b>테스트 대역</b>(Test Double, Gerard Meszaros)의 종류: <b>Dummy</b>(자리만 채우는 값), <b>Stub</b>(정해진 응답 반환), <b>Spy</b>(호출을 기록), <b>Mock</b>(기대 호출을 미리 정하고 검증), <b>Fake</b>(동작하는 단순 구현: 인메모리 DB). 일상적으로는 이 전부를 'mock'이라 부르기도 해요.",
+      "<b>상태 검증 vs 행위 검증</b>: 결과값·상태를 확인(stub·fake와 잘 맞음)하는 게 기본이고, '어떤 메서드가 호출됐는가'를 확인하는 행위 검증(mock)은 <b>부수 효과가 바로 결과인 경우</b>(메일 발송, 결제 요청, 이벤트 발행)에 써요. 행위 검증이 많아질수록 테스트가 구현에 강하게 묶여요.",
+      "<b>원칙</b>: 소유하지 않은 타입을 직접 mock하지 말고 얇은 어댑터를 만든 뒤 그 어댑터를 대역으로(Don't mock what you don't own), 시간은 주입하거나 freezegun·time-machine으로 고정, HTTP는 responses·respx·VCR(녹화 재생)로, AWS는 moto·LocalStack, DB는 mock하지 말고 실제 테스트 DB(통합 테스트), 외부 API 계약은 계약 테스트(Pact)로 보완.",
+    ],
+    points: [
+      "대역 = <b>느리고·비싸고·통제 불가한 의존성</b>을 대체",
+      "<b>Stub</b> 정해진 답 · <b>Mock</b> 호출 검증 · <b>Fake</b> 가벼운 구현",
+      "기본은 <b>상태 검증</b>, 부수 효과는 <b>행위 검증</b>",
+      "<b>외부 경계만</b> 대역으로, 과한 mock은 리팩터링을 막음",
+      "시간 고정(freezegun), HTTP(responses), AWS(moto)",
+    ],
+    practice: [
+      { tag: "Django", text: "Django 테스트에서는 이메일이 자동으로 locmem 백엔드로 바뀌어 mail.outbox로 발송 내역을 확인할 수 있어요(Fake). 외부 API 호출은 unittest.mock.patch('orders.services.stripe_client.charge')나 responses 라이브러리로 HTTP 수준에서 가로채세요. patch 경로는 '정의된 곳'이 아니라 '사용되는 곳'을 지정해야 해요." },
+      { tag: "AWS", text: "S3 업로드·SQS 전송 코드는 moto의 @mock_aws 데코레이터로 실제 AWS 없이 테스트할 수 있어요. boto3 호출이 인메모리 가짜 AWS로 가서, 업로드한 객체를 다시 읽어 확인까지 할 수 있어요." },
+    ],
+    tables: [{
+      title: "테스트 대역 종류",
+      head: ["종류", "하는 일", "예"],
+      rows: [
+        ["Dummy", "자리만 채움 (사용 안 됨)", "필수 인자에 None 객체"],
+        ["Stub", "정해진 값 반환", "결제 API가 항상 '승인'"],
+        ["Spy", "호출 내역 기록", "몇 번, 어떤 인자로 호출됐나"],
+        ["Mock", "기대 호출을 정의·검증", "send_mail이 한 번 호출됐는지"],
+        ["Fake", "동작하는 단순 구현", "인메모리 저장소, locmem 메일, moto"],
+      ],
+    }],
+    terms: [
+      ["테스트 대역", "테스트에서 실제 의존성을 대신하는 객체"],
+      ["Stub", "미리 정한 응답을 돌려주는 대역"],
+      ["Mock", "기대한 호출이 일어났는지 검증하는 대역"],
+      ["Fake", "실제로 동작하는 단순한 대체 구현"],
+      ["patch", "테스트 중 특정 객체를 대역으로 바꿔 끼우는 것"],
+      ["계약 테스트", "서비스 간 요청·응답 약속을 검증하는 테스트"],
+    ],
+  },
+
+  /* ---------- 10-4 통합 테스트 ---------- */
+  {
+    id: "integration-testing", file: "ch10/04-integration-testing.html",
+    title: "통합 테스트",
+    summary: "실제 DB·캐시·API 엔드포인트와 함께 부품이 맞물리는지 확인한다. 테스트마다 깨끗한 상태가 핵심",
+    analogy: {
+      icon: "⚙️", title: "엔진 시험대",
+      text: [
+        "부품 검사를 통과한 피스톤·크랭크·연료 펌프를 <b>조립해 시험대에서 실제로 돌려요</b>. 각자 멀쩡해도 <b>맞물릴 때</b> 문제가 생길 수 있거든요.",
+        "시험이 끝나면 <b>시험대를 깨끗이 비우고</b> 다음 엔진을 올려요. 앞 시험의 기름이 남아 있으면 결과가 오염돼요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "client", icon: "🧪", label: "테스트 클라이언트", x: 90, y: 175, size: 50 },
+        { id: "api", kind: "box", label: "URL → 뷰 → Serializer → ORM", x: 230, y: 145, w: 290, h: 60, color: "blue" },
+        { id: "db", icon: "🐘", label: "테스트 DB (실제 PostgreSQL)", x: 690, y: 100, size: 48 },
+        { id: "rd", icon: "🟥", label: "Redis (컨테이너)", x: 690, y: 270, size: 44 },
+        { id: "tx", kind: "box", label: "테스트마다 트랜잭션 → 끝나면 롤백", x: 230, y: 290, w: 290, h: 40, color: "green", hidden: true },
+        { id: "tc", kind: "box", label: "Testcontainers / docker compose", x: 520, y: 20, w: 270, h: 36, color: "gray", hidden: true },
+      ],
+      links: [{ from: "client", to: "api" }, { from: "api", to: "db" }, { from: "api", to: "rd" }],
+    },
+    steps: [
+      { title: "엔드포인트를 실제로 호출", text: "테스트 클라이언트로 <code>POST /api/orders/</code>를 보내면 URL 라우팅, 인증, 시리얼라이저 검증, ORM 저장이 <b>한 번에</b> 실행돼요.",
+        do: [{ move: { path: "client api db", label: "POST /api/orders/", color: "blue" } }] },
+      { title: "응답과 DB 상태를 확인", text: "201 응답과 응답 본문, 그리고 <b>DB에 실제로 저장됐는지</b>(Order.objects.count() == 1)까지 확인해요.",
+        do: [{ move: { path: "db api client", label: "201 + 저장 확인", color: "green" } }] },
+      { title: "운영과 같은 DB로", text: "SQLite로 테스트하고 운영은 PostgreSQL이면 JSONField·전문 검색·제약 조건 차이로 <b>테스트는 통과, 운영은 실패</b>할 수 있어요. 컨테이너로 <b>같은 종류의 DB</b>를 띄워요.",
+        do: [{ show: "tc" }, { hl: "db rd" }] },
+      { title: "테스트마다 깨끗하게", text: "각 테스트를 <b>트랜잭션 안에서 실행하고 끝나면 롤백</b>해 다음 테스트에 데이터가 남지 않게 해요. 테스트 순서에 따라 결과가 바뀌면 안 돼요.",
+        do: [{ show: "tx" }, { hl: "tx" }] },
+      { title: "데이터는 팩토리로", text: "테스트 데이터는 공유 픽스처 파일 대신 <b>팩토리</b>(factory_boy)로 테스트 안에서 필요한 만큼 만들어요. 무엇을 준비했는지 테스트에 다 보여요.",
+        do: [{ note: { id: "n1", x: 375, y: 100, text: "OrderFactory(status='paid')", color: "purple" } }] },
+    ],
+    explain: [
+      "<b>통합 테스트</b>는 여러 구성 요소(모듈, DB, 캐시, 메시지 큐, 프레임워크)가 함께 올바르게 동작하는지 검사해요. 단위 테스트가 놓치는 것: ORM 쿼리 오류, 마이그레이션·제약 조건, 직렬화, 인증·권한 미들웨어, 트랜잭션 경계, N+1 쿼리, 설정 실수. 범위에 따라 좁은 통합(DB 접근 계층만)부터 넓은 통합(API 엔드포인트 전체)까지 있어요.",
+      "<b>환경 구성</b>: 운영과 같은 DB 엔진(PostgreSQL), Docker Compose 또는 <b>Testcontainers</b>(테스트 코드가 컨테이너를 띄우고 정리), CI에서는 서비스 컨테이너(GitHub Actions services). <b>격리</b>: 트랜잭션 롤백(Django TestCase), 테이블 비우기(TransactionTestCase, 느림), 테스트별 스키마·DB. 외부 서드파티 API는 여전히 대역(responses, WireMock)으로 두고, 내부 구성 요소는 실제를 써요.",
+      "<b>안정성</b>: 테스트 간 공유 상태 금지, 시간·랜덤 고정, 비동기 작업(Celery)은 테스트에서 동기 실행(CELERY_TASK_ALWAYS_EAGER) 또는 별도 통합 테스트, 쿼리 수 검증(assertNumQueries, django_assert_num_queries)으로 N+1 회귀 방지. 통합 테스트가 느려지면 병렬화(pytest-xdist)와 DB 재사용(--reuse-db)을 써요.",
+    ],
+    points: [
+      "통합 = <b>실제 DB·프레임워크와 함께</b> 맞물림 확인",
+      "API 호출 → <b>응답 + DB 상태</b> 둘 다 검증",
+      "운영과 <b>같은 DB 엔진</b> (Testcontainers, Compose)",
+      "테스트마다 <b>롤백</b>, 순서 무관하게 독립",
+      "데이터는 <b>팩토리</b>, N+1은 <b>쿼리 수 검증</b>",
+    ],
+    practice: [
+      { tag: "DRF", text: "pytest-django에서: def test_create_order(api_client, user): api_client.force_authenticate(user); res = api_client.post('/api/orders/', {...}, format='json'); assert res.status_code == 201; assert Order.objects.filter(owner=user).count() == 1. @pytest.mark.django_db 표시가 있어야 DB에 접근할 수 있고, 테스트가 끝나면 자동 롤백돼요." },
+      { tag: "CI", text: "GitHub Actions의 jobs.test.services에 postgres:16과 redis:7을 선언하면 테스트 실행 동안 컨테이너가 떠 있어요. 헬스 체크 옵션(--health-cmd pg_isready)을 넣어 DB가 준비된 뒤 테스트가 시작되게 하세요." },
+    ],
+    tables: [{
+      title: "Django 테스트 클래스",
+      head: ["클래스", "DB 격리 방식", "속도", "용도"],
+      rows: [
+        ["SimpleTestCase", "DB 접근 금지", "가장 빠름", "순수 로직·템플릿"],
+        ["TestCase", "트랜잭션 롤백", "빠름", "대부분의 통합 테스트"],
+        ["TransactionTestCase", "테이블 비우기", "느림", "트랜잭션·on_commit 동작 검증"],
+        ["LiveServerTestCase", "실제 서버 기동", "느림", "브라우저 E2E (Selenium 등)"],
+      ],
+    }],
+    terms: [
+      ["통합 테스트", "여러 구성 요소를 함께 실행해 연동을 검증하는 테스트"],
+      ["Testcontainers", "테스트 코드에서 실제 서비스 컨테이너를 띄우는 도구"],
+      ["팩토리", "테스트용 객체를 기본값과 함께 생성하는 도구 (factory_boy)"],
+      ["트랜잭션 롤백 격리", "테스트를 트랜잭션 안에서 실행하고 되돌리는 방식"],
+      ["서비스 컨테이너", "CI 작업 중에 함께 띄우는 DB 등의 컨테이너"],
+    ],
+  },
+
+  /* ---------- 10-5 기능 테스트 ---------- */
+  {
+    id: "functional-testing", file: "ch10/05-functional-testing.html",
+    title: "기능 테스트와 E2E",
+    summary: "사용자 입장에서 요구 사항대로 동작하는지 확인한다. 실제 브라우저로 핵심 흐름만, 안정적으로",
+    analogy: {
+      icon: "🛒", title: "미스터리 쇼퍼",
+      text: [
+        "가게 주인이 <b>손님인 척하는 조사원</b>을 보내요. 조사원은 주방 구조는 몰라요. 입장 → 주문 → 결제 → 영수증까지 <b>손님이 겪는 그대로</b> 해 보고 결과만 평가해요.",
+        "매번 모든 메뉴를 시켜 보진 않아요. <b>가장 중요한 주문 흐름</b>만 정기적으로 확인해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "pw", icon: "🎭", label: "Playwright (실제 브라우저)", x: 90, y: 175, size: 50 },
+        { id: "s1", kind: "box", label: "① 로그인", x: 220, y: 40, w: 130, h: 40, color: "blue" },
+        { id: "s2", kind: "box", label: "② 상품 담기", x: 380, y: 40, w: 130, h: 40, color: "blue" },
+        { id: "s3", kind: "box", label: "③ 결제", x: 540, y: 40, w: 130, h: 40, color: "blue" },
+        { id: "s4", kind: "box", label: "④ '주문 완료' 표시", x: 600, y: 120, w: 180, h: 40, color: "green" },
+        { id: "sys", kind: "box", label: "React + Django + DB (스테이징 전체)", x: 220, y: 200, w: 450, h: 50, color: "gray" },
+        { id: "fl", kind: "box", label: "sleep 대신 자동 대기 · data-testid · 독립 데이터", x: 160, y: 300, w: 480, h: 36, color: "orange", hidden: true },
+      ],
+      links: [{ from: "pw", to: "sys", dashed: true }],
+    },
+    steps: [
+      { title: "사용자 관점", text: "기능 테스트는 내부 구현이 아니라 <b>요구 사항</b>('로그인한 사용자는 주문할 수 있다')을 사용자 관점에서 확인해요(블랙박스).",
+        do: [{ hl: "sys" }] },
+      { title: "실제 브라우저로 흐름 재생", text: "Playwright가 <b>실제 브라우저</b>를 띄워 클릭·입력하며 로그인 → 담기 → 결제를 진행해요. 프론트·API·DB가 모두 진짜예요.",
+        do: [{ hl: "s1 s2 s3" }, { move: { path: "pw sys", label: "click · fill", color: "blue" } }] },
+      { title: "결과를 화면에서 확인", text: "마지막에 '주문 완료' 문구와 주문 번호가 <b>화면에 보이는지</b> 확인해요. 실패하면 스크린샷·영상·트레이스가 남아요.",
+        do: [{ hl: "s4" }] },
+      { title: "불안정성(flaky) 줄이기", text: "고정 sleep 대신 <b>자동 대기</b>(요소가 나타날 때까지), 깨지기 쉬운 CSS 대신 <b>역할·텍스트·data-testid</b>로 찾기, 테스트마다 <b>독립 데이터</b>.",
+        do: [{ show: "fl" }, { hl: "fl" }] },
+      { title: "핵심 흐름만", text: "E2E는 느리고 유지비가 커요. 회원가입, 로그인, 결제처럼 <b>깨지면 매출·신뢰에 직결되는 흐름</b>만 두고, 나머지는 아래 층 테스트로 덮어요. 배포 후 <b>스모크 테스트</b>로도 써요.",
+        do: [{ note: { id: "n1", x: 400, y: 160, text: "돈·신뢰에 직결되는 흐름만", color: "red" } }] },
+    ],
+    explain: [
+      "<b>기능 테스트</b>(Functional Testing)는 시스템이 <b>기능 요구 사항</b>대로 동작하는지 입력과 기대 출력으로 확인하는 블랙박스 테스트예요. 범위에 따라 API 수준 기능 테스트(HTTP로만 시나리오 검증)와 UI를 포함한 <b>E2E</b>(End-to-End) 테스트가 있어요. 관련 용어: <b>스모크 테스트</b>(배포 직후 핵심 기능이 살아 있는지 빠르게), <b>회귀 테스트</b>(기존 기능이 안 깨졌는지), <b>인수 테스트</b>(사용자·고객 기준 충족 여부, BDD의 Given-When-Then 시나리오).",
+      "<b>도구</b>: Playwright(Chromium·Firefox·WebKit, 자동 대기, 트레이스 뷰어, 병렬, 코드 생성기), Cypress, Selenium(오래된 표준, WebDriver), API 시나리오는 pytest + httpx나 Postman/Newman. BDD 도구 Behave·pytest-bdd로 기획자가 읽을 수 있는 시나리오를 쓸 수도 있어요.",
+      "<b>안정적인 E2E</b>: 테스트 전용 계정·데이터를 API로 만들고 정리, 외부 결제는 샌드박스 사용, 네트워크 모킹은 최소화(진짜 통합 확인이 목적), 재시도는 증상 완화일 뿐이니 flaky 원인을 추적, 실패 아티팩트(스크린샷·비디오·트레이스) 보관, PR마다 전체 실행이 부담이면 핵심 세트만 PR, 전체는 야간·배포 전에. 비기능 테스트(부하·성능: k6, Locust / 보안: ZAP)도 별도로 계획해요.",
+    ],
+    points: [
+      "기능 테스트 = <b>요구 사항</b>을 <b>사용자 관점</b>에서 (블랙박스)",
+      "E2E = <b>실제 브라우저 + 전체 시스템</b> (Playwright)",
+      "flaky 방지: <b>자동 대기 · 역할/testid 선택자 · 독립 데이터</b>",
+      "<b>핵심 흐름만</b> (가입·로그인·결제), 배포 후 <b>스모크</b>",
+      "실패 시 <b>스크린샷·트레이스</b>로 원인 추적",
+    ],
+    practice: [
+      { tag: "React", text: "Playwright 예: await page.goto('/login'); await page.getByLabel('이메일').fill('test@example.com'); await page.getByRole('button', { name: '로그인' }).click(); await expect(page.getByText('주문 완료')).toBeVisible(). npx playwright codegen으로 브라우저 조작을 녹화해 초안 코드를 만들 수 있어요." },
+      { tag: "Django", text: "pytest-playwright와 Django의 live_server 픽스처를 함께 쓰면 테스트용 Django 서버를 띄우고 그 주소로 Playwright를 돌릴 수 있어요. 관리자 화면 같은 Django 템플릿 화면의 핵심 흐름 검증에 유용해요." },
+    ],
+    tables: [{
+      title: "기능 테스트 관련 용어",
+      head: ["용어", "목적", "시점"],
+      rows: [
+        ["스모크 테스트", "핵심 기능이 살아 있는지 빠르게", "배포 직후"],
+        ["회귀 테스트", "기존 기능이 안 깨졌는지", "변경마다"],
+        ["E2E 테스트", "사용자 흐름 전체 검증", "PR·배포 전"],
+        ["인수 테스트", "요구 사항·고객 기준 충족", "릴리스 전"],
+        ["부하 테스트", "트래픽을 견디는지 (비기능)", "출시·이벤트 전"],
+      ],
+    }],
+    terms: [
+      ["기능 테스트", "요구 사항 기준으로 동작을 확인하는 블랙박스 테스트"],
+      ["E2E 테스트", "사용자 관점에서 시스템 전체 흐름을 검증"],
+      ["스모크 테스트", "기본 기능이 동작하는지 빠르게 보는 최소 테스트"],
+      ["Playwright", "여러 브라우저를 자동 조작하는 E2E 테스트 도구"],
+      ["BDD", "Given-When-Then 시나리오 중심의 행위 주도 개발"],
+      ["트레이스", "실패한 테스트의 단계별 기록 (DOM·네트워크·스크린샷)"],
+    ],
+  },
+
+  /* ---------- 10-6 CI ---------- */
+  {
+    id: "ci", file: "ch10/06-ci.html",
+    title: "지속적 통합 (CI)",
+    summary: "모든 푸시·PR마다 자동으로 빌드·린트·테스트·보안 검사를 돌린다. 문제를 가장 싸게 발견하는 습관",
+    analogy: {
+      icon: "🏭", title: "공장 입고 검수대",
+      text: [
+        "협력사에서 부품이 들어올 때마다 <b>입고 검수대</b>를 통과해야 창고(main 브랜치)에 들어가요. 검수는 사람이 아니라 <b>자동 기계</b>가 매번 똑같이 해요.",
+        "불량을 창고에 넣은 뒤 발견하면 찾기도 고치기도 비싸요. <b>들어오는 순간</b> 막는 게 가장 싸요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "dev", icon: "🧑‍💻", label: "개발자", x: 60, y: 175, size: 46 },
+        { id: "pr", icon: "🔀", label: "PR / push", x: 170, y: 175, size: 44 },
+        { id: "j1", kind: "box", label: "린트·포맷 (ruff)", x: 250, y: 30, w: 170, h: 40, color: "gray" },
+        { id: "j2", kind: "box", label: "타입 검사 (mypy)", x: 250, y: 90, w: 170, h: 40, color: "gray" },
+        { id: "j3", kind: "box", label: "테스트 + 커버리지", x: 250, y: 150, w: 170, h: 40, color: "blue" },
+        { id: "j4", kind: "box", label: "보안 스캔 (pip-audit)", x: 250, y: 210, w: 170, h: 40, color: "orange" },
+        { id: "j5", kind: "box", label: "Docker 빌드", x: 250, y: 270, w: 170, h: 40, color: "purple" },
+        { id: "ok", kind: "box", label: "✅ 모두 통과 → 리뷰 → main 병합", x: 480, y: 150, w: 300, h: 40, color: "green", hidden: true },
+        { id: "ng", kind: "box", label: "❌ 실패 → 병합 차단 · 알림", x: 480, y: 250, w: 300, h: 40, color: "red", hidden: true },
+      ],
+      links: [{ from: "dev", to: "pr" }, { from: "pr", to: "j1" }, { from: "pr", to: "j2" }, { from: "pr", to: "j3" }, { from: "pr", to: "j4" }, { from: "pr", to: "j5" }],
+    },
+    steps: [
+      { title: "작게, 자주 통합", text: "CI의 핵심은 도구가 아니라 습관이에요. 큰 기능을 몇 주 동안 따로 개발하지 않고, <b>작은 변경을 하루에도 여러 번</b> main에 통합해요. 충돌과 버그가 작을 때 잡혀요.",
+        do: [{ move: { path: "dev pr", label: "git push", color: "blue" } }] },
+      { title: "자동 파이프라인", text: "푸시·PR마다 CI 서버(GitHub Actions)가 <b>깨끗한 환경</b>에서 린트, 타입 검사, 테스트, 보안 스캔, 빌드를 <b>병렬로</b> 돌려요.",
+        do: [{ hl: "j1 j2 j3 j4 j5" }] },
+      { title: "통과해야 병합", text: "모든 검사가 통과해야 리뷰 후 병합할 수 있게 <b>브랜치 보호 규칙</b>(필수 상태 검사)을 걸어요.",
+        do: [{ show: "ok" }, { hl: "ok" }] },
+      { title: "실패하면 즉시 차단", text: "하나라도 실패하면 병합이 막히고 작성자에게 알림이 가요. <b>main은 항상 배포 가능한 상태</b>로 유지돼요. main이 깨지면 최우선으로 고쳐요.",
+        do: [{ show: "ng" }, { hl: "ng" }] },
+      { title: "빠른 피드백", text: "CI가 30분 걸리면 아무도 기다리지 않아요. <b>의존성 캐시, 병렬 작업, 테스트 분할</b>로 10분 안쪽을 목표로 해요.",
+        do: [{ note: { id: "n1", x: 630, y: 60, text: "목표: 10분 이내", color: "purple" } }] },
+    ],
+    explain: [
+      "<b>지속적 통합</b>(Continuous Integration)은 개발자들이 코드를 공유 브랜치에 자주(최소 하루 한 번) 통합하고, 통합할 때마다 <b>자동 빌드·테스트</b>로 검증하는 실천이에요(Martin Fowler). 효과: 통합 지옥 방지, 버그 조기 발견, 항상 동작하는 main, 리뷰어가 기계적인 지적(포맷, 타입) 대신 설계에 집중.",
+      "<b>일반적인 파이프라인 단계</b>: 체크아웃 → 의존성 설치(캐시) → 정적 분석(ruff·ESLint), 포맷(ruff format·Prettier), 타입(mypy·tsc) → 단위·통합 테스트 + 커버리지 → 마이그레이션 검사(makemigrations --check: 모델 변경 후 마이그레이션 누락 탐지) → 보안(pip-audit·npm audit·Bandit·시크릿 스캔·컨테이너 스캔) → 빌드(Docker 이미지, 프론트 번들) → 아티팩트 저장. 같은 검사를 로컬에서도 <b>pre-commit</b> 훅으로 미리 돌려요.",
+      "<b>도구</b>: GitHub Actions(.github/workflows/*.yml, on: push/pull_request, jobs, steps, matrix, services, cache, secrets, OIDC로 AWS 인증), GitLab CI, CircleCI, Jenkins, AWS CodeBuild. <b>트렁크 기반 개발</b>(짧은 브랜치·작은 PR·기능 플래그)과 잘 맞고, 오래 사는 기능 브랜치는 CI의 장점을 줄여요.",
+    ],
+    points: [
+      "CI = <b>작게 자주 통합</b> + 매번 <b>자동 검증</b>",
+      "린트 · 타입 · 테스트 · <b>마이그레이션 누락</b> · 보안 · 빌드",
+      "<b>브랜치 보호</b>로 통과해야 병합, main은 항상 배포 가능",
+      "<b>10분 이내</b> 피드백 (캐시·병렬·분할)",
+      "로컬은 <b>pre-commit</b>, 원격은 GitHub Actions",
+    ],
+    practice: [
+      { tag: "GitHub", text: "Django용 최소 워크플로: on: [pull_request] → actions/setup-python(cache: pip) → pip install -r requirements.txt → ruff check . → python manage.py makemigrations --check --dry-run → pytest -n auto --cov. Settings → Branches에서 이 작업을 필수 상태 검사로 지정하면 실패한 PR은 병합 버튼이 막혀요." },
+      { tag: "React", text: "프론트 저장소는 npm ci(lock 파일 그대로 설치) → npm run lint → npx tsc --noEmit → npm test → npm run build 순서로 돌려요. 빌드까지 CI에서 해 봐야 타입 오류·환경 변수 누락이 배포 전에 드러나요." },
+    ],
+    tables: [{
+      title: "CI 단계와 도구 (Django + React)",
+      head: ["단계", "백엔드", "프론트엔드"],
+      rows: [
+        ["린트·포맷", "ruff check / ruff format", "ESLint / Prettier"],
+        ["타입 검사", "mypy / pyright", "tsc --noEmit"],
+        ["테스트", "pytest + pytest-django", "Vitest + Testing Library"],
+        ["누락 검사", "makemigrations --check", "—"],
+        ["보안", "pip-audit, Bandit", "npm audit"],
+        ["빌드", "docker build", "vite build"],
+      ],
+    }],
+    terms: [
+      ["CI", "변경을 자주 통합하고 매번 자동 검증하는 실천"],
+      ["파이프라인", "빌드·테스트·배포 단계를 자동으로 잇는 흐름"],
+      ["브랜치 보호", "검사 통과·리뷰 없이 병합하지 못하게 하는 규칙"],
+      ["pre-commit", "커밋 전에 로컬에서 검사를 실행하는 훅"],
+      ["트렁크 기반 개발", "짧은 브랜치로 main에 자주 병합하는 방식"],
+      ["매트릭스 빌드", "여러 버전·환경 조합으로 같은 작업을 실행"],
+    ],
+  },
+
+  /* ---------- 10-7 CD ---------- */
+  {
+    id: "cd", file: "ch10/07-cd.html",
+    title: "지속적 전달·배포 (CD)와 배포 전략",
+    summary: "검증된 빌드를 자동으로 스테이징·운영까지 내보낸다. 롤링·블루그린·카나리로 위험을 줄이고 언제든 되돌린다",
+    analogy: {
+      icon: "🍽️", title: "신메뉴 출시",
+      text: [
+        "주방에서 검수가 끝난 요리를 바로 모든 손님에게 내지 않아요. 먼저 <b>직원 시식(스테이징)</b>, 그다음 <b>일부 테이블에만</b> 내 보고(카나리) 반응이 좋으면 전체 메뉴에 올려요.",
+        "문제가 생기면 <b>바로 예전 메뉴로</b> 돌아갈 수 있게 준비해 둬요(롤백).",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "ci", kind: "box", label: "CI 통과 이미지 (git SHA 태그)", x: 20, y: 20, w: 250, h: 40, color: "green" },
+        { id: "reg", icon: "📦", label: "ECR (레지스트리)", x: 120, y: 175, size: 46 },
+        { id: "stg", icon: "🧪", label: "스테이징", x: 330, y: 175, size: 46 },
+        { id: "gate", kind: "box", label: "승인 (전달) / 자동 (배포)", x: 400, y: 20, w: 220, h: 40, color: "orange", hidden: true },
+        { id: "blue", kind: "box", label: "v41 (90%)", x: 560, y: 120, w: 200, h: 40, color: "blue" },
+        { id: "green", kind: "box", label: "v42 카나리 (10%)", x: 560, y: 230, w: 200, h: 40, color: "green", hidden: true },
+        { id: "lb", icon: "⚖️", label: "로드 밸런서", x: 470, y: 175, size: 40 },
+      ],
+      links: [{ from: "reg", to: "stg" }, { from: "stg", to: "lb" }, { from: "lb", to: "blue" }, { id: "lg", from: "lb", to: "green", hidden: true }],
+    },
+    steps: [
+      { title: "한 번 빌드, 여러 번 배포", text: "CI가 만든 이미지를 <b>git 커밋 SHA로 태그</b>해 레지스트리에 올려요. 스테이징과 운영에 <b>같은 이미지</b>를 쓰고 설정(환경 변수)만 바꿔요.",
+        do: [{ hl: "ci" }, { move: { path: "reg stg", label: "app:3f9a1c", color: "green" } }] },
+      { title: "전달 vs 배포", text: "<b>지속적 전달</b>: 언제든 배포 가능한 상태까지 자동, 운영 반영은 <b>버튼(승인)</b>. <b>지속적 배포</b>: 테스트를 통과하면 운영까지 <b>사람 개입 없이</b> 자동.",
+        do: [{ show: "gate" }, { hl: "gate" }] },
+      { title: "카나리 배포", text: "새 버전을 <b>일부 트래픽(10%)</b>에만 보내고 오류율·지연을 지켜봐요. 괜찮으면 25% → 50% → 100%로 늘려요.",
+        do: [{ show: "green lg" }, { move: [{ path: "lb blue", label: "90%", color: "blue" }, { path: "lb green", label: "10%", color: "green", delay: 300 }] }] },
+      { title: "블루그린·롤링", text: "<b>블루그린</b>: 새 환경을 통째로 띄운 뒤 로드 밸런서를 한 번에 전환. <b>롤링</b>: 인스턴스를 몇 대씩 차례로 교체(ECS 기본). 둘 다 무중단이에요.",
+        do: [{ text: { blue: "블루: v41", green: "그린: v42" } }, { hl: "blue green" }] },
+      { title: "언제든 롤백", text: "이상하면 <b>이전 이미지 태그로 즉시 롤백</b>해요. DB 마이그레이션은 이전 버전과 호환되게(확장 → 이전 → 축소, 챕터 4) 나눠야 롤백이 가능해요.",
+        do: [{ text: { blue: "v41 (100% 복귀)" } }, { hide: "green lg" }, { note: { id: "n1", x: 330, y: 300, text: "롤백 가능한 마이그레이션 · 기능 플래그", color: "red" } }] },
+    ],
+    explain: [
+      "<b>지속적 전달</b>(Continuous Delivery): 모든 변경이 자동 빌드·테스트·스테이징 배포를 거쳐 <b>언제든 운영에 배포할 수 있는 상태</b>를 유지, 운영 반영은 수동 승인. <b>지속적 배포</b>(Continuous Deployment): 승인 단계 없이 파이프라인 통과 시 운영까지 자동. 원칙: 한 번 빌드해 모든 환경에 같은 아티팩트, 설정은 환경 변수(12-Factor, 챕터 11), 배포 자동화·재현 가능, 작은 배치로 자주.",
+      "<b>배포 전략</b>: <b>재생성</b>(전부 내리고 새로 올림, 다운타임), <b>롤링</b>(일부씩 교체, 신·구 버전 공존), <b>블루그린</b>(두 환경 전환, 즉시 롤백, 자원 2배), <b>카나리</b>(소수 트래픽으로 검증 후 확대, 지표 기반 자동 중단), <b>섀도</b>(실제 트래픽을 복제해 새 버전에 보내되 응답은 버림). <b>기능 플래그</b>로 '배포'와 '공개'를 분리하면 코드는 배포해 두고 기능은 일부 사용자에게만 켤 수 있어요.",
+      "<b>AWS 도구</b>: ECS 롤링 업데이트(최소 정상 비율·최대 비율, 배포 서킷 브레이커로 자동 롤백), CodeDeploy(블루그린·카나리, ECS·Lambda), App Runner, Elastic Beanstalk. GitHub Actions에서 <b>OIDC</b>로 AWS 역할을 맡아(장기 액세스 키 없이) ECR 푸시 → 작업 정의 갱신 → 서비스 배포. 쿠버네티스는 Argo CD·Flux(GitOps: Git의 선언이 곧 운영 상태), Argo Rollouts(카나리). 배포 후엔 스모크 테스트와 지표 감시(챕터 13)까지가 배포예요.",
+    ],
+    points: [
+      "<b>한 번 빌드</b>(SHA 태그) → 모든 환경에 같은 이미지",
+      "<b>지속적 전달</b> = 승인 후 운영 / <b>지속적 배포</b> = 운영까지 자동",
+      "<b>롤링 · 블루그린 · 카나리</b>로 무중단·위험 축소",
+      "<b>즉시 롤백</b> 가능하게: 호환 마이그레이션 + 기능 플래그",
+      "AWS: ECS 서킷 브레이커, CodeDeploy, GitHub <b>OIDC</b>",
+    ],
+    practice: [
+      { tag: "AWS", text: "GitHub Actions → AWS 배포: aws-actions/configure-aws-credentials에 role-to-assume(OIDC)을 지정하고, docker build·push로 ECR에 SHA 태그 이미지를 올린 뒤 amazon-ecs-render-task-definition → amazon-ecs-deploy-task-definition으로 배포해요. ECS 서비스에 deploymentCircuitBreaker(rollback: true)를 켜면 새 작업이 계속 실패할 때 자동으로 이전 버전으로 돌아가요." },
+      { tag: "Django", text: "배포 파이프라인에서 migrate는 새 코드가 트래픽을 받기 전에 한 번만 실행하세요(ECS 일회성 작업 또는 배포 전 단계). 컨테이너 시작 명령에 migrate를 넣으면 여러 컨테이너가 동시에 실행해 충돌할 수 있어요. collectstatic은 이미지 빌드 단계에서 끝내 두면 좋아요." },
+    ],
+    tables: [{
+      title: "배포 전략 비교",
+      head: ["전략", "방식", "다운타임", "롤백", "비용"],
+      rows: [
+        ["재생성", "전부 내리고 새로", "있음", "느림", "낮음"],
+        ["롤링", "몇 대씩 교체", "없음", "보통 (역방향 롤링)", "낮음"],
+        ["블루그린", "새 환경으로 일괄 전환", "없음", "즉시 (다시 전환)", "높음 (2배)"],
+        ["카나리", "일부 트래픽부터 확대", "없음", "즉시 (트래픽 회수)", "중간"],
+      ],
+    }, {
+      title: "지속적 통합 · 전달 · 배포",
+      head: ["", "자동 범위", "운영 반영"],
+      rows: [["CI", "빌드·테스트", "—"], ["지속적 전달", "스테이징까지 + 배포 준비", "수동 승인"], ["지속적 배포", "운영까지", "자동"]],
+    }],
+    terms: [
+      ["지속적 전달", "언제든 운영 배포 가능한 상태를 자동으로 유지"],
+      ["지속적 배포", "검증 통과 시 운영까지 자동 배포"],
+      ["블루그린 배포", "두 환경을 두고 트래픽을 한 번에 전환"],
+      ["카나리 배포", "일부 트래픽으로 새 버전을 검증 후 확대"],
+      ["기능 플래그", "코드 배포와 기능 공개를 분리하는 스위치"],
+      ["GitOps", "Git 저장소의 선언을 운영 상태로 자동 동기화하는 방식"],
+    ],
+  },
+];

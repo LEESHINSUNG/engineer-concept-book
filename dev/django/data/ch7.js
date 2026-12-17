@@ -1,0 +1,436 @@
+/* 챕터 7. 데이터베이스와 마이그레이션 */
+window.BOOK.chapters.find((c) => c.id === "ch7").concepts = [
+  /* ---------- 7-1 데이터베이스 설정 ---------- */
+  {
+    id: "db-setup", file: "ch7/01-db-setup.html",
+    title: "데이터베이스 설정 (DATABASES)",
+    summary: "Django는 settings.DATABASES의 ENGINE·NAME·USER·PASSWORD·HOST·PORT로 DB에 연결하며 SQLite·PostgreSQL·MySQL·MariaDB·Oracle을 공식 지원한다. 접속 정보는 환경 변수(DATABASE_URL)로 분리하고, CONN_MAX_AGE·연결 풀·ATOMIC_REQUESTS·TIME_ZONE 같은 옵션을 조정한다. 여러 DB는 별칭과 DB 라우터로 나눈다",
+    analogy: {
+      icon: "🔌", title: "창고 주소록",
+      text: [
+        "Django에게 '<b>창고(DB)가 어디 있고, 어떤 열쇠(계정)로 여는지</b>'를 알려 주는 <b>주소록</b>이 DATABASES예요.",
+        "주소록은 코드에 적지 않고 <b>금고(환경 변수)</b>에 따로 보관해요. 개발·운영 창고 주소가 다르니까요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "env", kind: "box", label: "환경 변수 DATABASE_URL", x: 20, y: 30, w: 260, h: 44, color: "red" },
+        { id: "set", kind: "box", label: "settings.DATABASES[\"default\"]", x: 320, y: 30, w: 280, h: 44, color: "purple" },
+        { id: "db", kind: "device", icon: "🗄️", label: "DB 서버", x: 700, y: 52, size: 56 },
+        { id: "keys", kind: "box", label: "ENGINE · NAME · USER · PASSWORD · HOST · PORT", x: 20, y: 115, w: 750, h: 40, color: "blue", hidden: true },
+        { id: "opt", kind: "box", label: "CONN_MAX_AGE · 연결 풀 · ATOMIC_REQUESTS · OPTIONS", x: 20, y: 175, w: 750, h: 40, color: "orange", hidden: true },
+        { id: "multi", kind: "box", label: "여러 DB: \"default\" · \"replica\" + DATABASE_ROUTERS", x: 20, y: 235, w: 480, h: 44, color: "green", hidden: true },
+        { id: "chk", kind: "box", label: "dbshell · check --database", x: 520, y: 235, w: 250, h: 44, color: "green", hidden: true },
+      ],
+      links: [{ from: "env", to: "set" }, { from: "set", to: "db" }],
+    },
+    steps: [
+      { title: "연결 정보", text: "<b>DATABASES['default']</b>에 어떤 DB에 어떻게 연결할지 적어요. 접속 정보는 <b>환경 변수</b>에서 읽어요.",
+        do: [{ move: { path: "env set db", label: "연결", color: "purple" } }] },
+      { title: "주요 키", text: "<b>ENGINE</b>(백엔드), <b>NAME</b>(DB 이름 · SQLite는 파일 경로), USER·PASSWORD·HOST·PORT.",
+        do: [{ show: "keys" }, { hl: "keys" }] },
+      { title: "옵션", text: "<b>CONN_MAX_AGE</b>(연결 재사용), PostgreSQL <b>연결 풀</b>(5.1+), ATOMIC_REQUESTS, OPTIONS(sslmode 등).",
+        do: [{ show: "opt" }, { hl: "opt" }] },
+      { title: "여러 DB", text: "별칭을 여러 개 두고 <b>DB 라우터</b>로 읽기는 replica, 쓰기는 default처럼 나눌 수 있어요.",
+        do: [{ show: "multi" }, { hl: "multi" }] },
+      { title: "확인", text: "<b>manage.py dbshell</b>로 DB 셸에 접속하고, check로 설정을 점검해요.",
+        do: [{ show: "chk" }, { hl: "chk" }] },
+    ],
+    explain: [
+      "<b>DATABASES 설정</b>: Django는 settings.DATABASES 딕셔너리로 DB에 연결해요. 별칭 <b>'default'</b>는 필수이고, 각 항목의 주요 키는 <b>ENGINE</b>('django.db.backends.postgresql' · 'mysql' · 'sqlite3' · 'oracle'), <b>NAME</b>(DB 이름, SQLite는 파일 경로 BASE_DIR / 'db.sqlite3'), <b>USER · PASSWORD · HOST · PORT</b>. 공식 지원 DB는 PostgreSQL, MariaDB, MySQL, Oracle, SQLite이고, 서드파티 백엔드(SQL Server 등)도 있어요. ORM 덕분에 대부분의 코드는 DB가 바뀌어도 그대로지만, DB마다 지원 기능(JSONField 조회, 전문 검색, 트랜잭션 DDL, 대소문자 비교)이 달라 <b>개발과 운영은 같은 DB 종류로</b> 맞추는 게 원칙이에요. 각 Django 버전이 지원하는 DB 최소 버전이 정해져 있으니 업그레이드 전에 공식 문서 'Databases' 항목을 확인해요.",
+      "<b>접속 정보 분리</b>: 비밀번호를 settings.py에 적어 Git에 올리면 안 돼요(2-2). 흔한 방식은 <b>DATABASE_URL</b> 환경 변수 하나에 postgres://user:pass@host:5432/dbname 형태로 담고 dj-database-url(또는 django-environ)로 파싱하는 것 — DATABASES = {'default': dj_database_url.config(conn_max_age=60)}. 운영에선 AWS Secrets Manager·SSM Parameter Store에서 값을 받아 컨테이너 환경 변수로 주입하고, RDS IAM 인증이나 비밀번호 자동 교체도 검토해요. 연결 확인은 <b>python manage.py dbshell</b>(DB 클라이언트 실행 — psql·mysql이 설치돼 있어야 함), showmigrations, 또는 셸에서 from django.db import connection; connection.ensure_connection().",
+      "<b>연결 옵션과 여러 DB</b>: (1) <b>CONN_MAX_AGE</b> — 기본 0은 요청마다 연결을 열고 닫아요. 60처럼 주면 같은 워커가 연결을 재사용해 지연이 줄어요(None은 무제한). CONN_HEALTH_CHECKS = True로 끊긴 연결을 재사용 전에 확인. (2) <b>연결 풀</b> — Django 5.1+ PostgreSQL 백엔드는 OPTIONS={'pool': True}로 psycopg 연결 풀을 쓸 수 있고, 워커가 많다면 PgBouncer·RDS Proxy 같은 외부 풀러로 DB 최대 연결 수를 보호해요. (3) <b>ATOMIC_REQUESTS</b> — True면 요청 하나를 트랜잭션으로 감싸요(편하지만 모든 요청에 비용 — 보통은 필요한 곳만 transaction.atomic, 8장). (4) OPTIONS — PostgreSQL의 sslmode·search_path, MySQL의 init_command·charset. (5) <b>여러 DB</b> — DATABASES에 'replica' 별칭을 추가하고 DATABASE_ROUTERS로 db_for_read/db_for_write/allow_migrate를 구현하거나, 코드에서 Order.objects.using('replica')로 지정해요. 복제 지연(쓰기 직후 replica에서 안 보임)을 고려해야 해요. 테스트는 test 데이터베이스를 따로 만들어 실행돼요(14장).",
+    ],
+    points: [
+      "<b>DATABASES['default']</b>: ENGINE · NAME · USER · PASSWORD · HOST · PORT",
+      "공식 지원: <b>PostgreSQL · MariaDB · MySQL · Oracle · SQLite</b>, 개발 = 운영 DB 종류",
+      "접속 정보는 <b>환경 변수(DATABASE_URL)</b> · Secrets Manager, Git에 X",
+      "<b>CONN_MAX_AGE</b> · CONN_HEALTH_CHECKS · <b>연결 풀</b>(5.1+ · PgBouncer · RDS Proxy)",
+      "여러 DB는 <b>별칭 + DATABASE_ROUTERS</b> · using(), 복제 지연 주의",
+    ],
+    practice: [
+      { tag: "AWS", text: "ECS 태스크가 늘어날 때 RDS의 max_connections를 넘어 'too many connections'가 나면, 태스크 수 × 워커 수 × 연결 수를 계산해 보고 RDS Proxy를 앞에 두거나 CONN_MAX_AGE와 풀 크기를 조정하세요. DB 비밀번호는 Secrets Manager에서 태스크 정의의 secrets로 주입하세요." },
+      { tag: "Django", text: "로컬은 SQLite, 운영은 PostgreSQL로 개발하면 대소문자 구분 정렬·JSONField 조회·동시성 동작이 달라 운영에서만 버그가 나요. docker compose로 로컬에도 같은 버전의 PostgreSQL을 띄우고 DATABASE_URL만 바꿔 쓰세요." },
+    ],
+    tables: [{
+      title: "ENGINE 값",
+      head: ["DB", "ENGINE", "파이썬 드라이버"],
+      rows: [
+        ["PostgreSQL", "django.db.backends.postgresql", "psycopg (3) · psycopg2"],
+        ["MySQL · MariaDB", "django.db.backends.mysql", "mysqlclient"],
+        ["SQLite", "django.db.backends.sqlite3", "내장 sqlite3"],
+        ["Oracle", "django.db.backends.oracle", "oracledb"],
+      ],
+    }],
+    terms: [
+      ["DATABASES", "Django의 DB 연결 설정 딕셔너리"],
+      ["ENGINE", "사용할 DB 백엔드 모듈"],
+      ["CONN_MAX_AGE", "DB 연결을 재사용하는 최대 시간(초)"],
+      ["DB 라우터", "모델·작업별로 사용할 DB를 정하는 클래스"],
+      ["dbshell", "설정된 DB의 명령줄 클라이언트를 여는 관리 명령"],
+    ],
+  },
+
+  /* ---------- 7-2 SQLite ---------- */
+  {
+    id: "sqlite", file: "ch7/02-sqlite.html",
+    title: "SQLite in Django",
+    summary: "SQLite는 서버 없이 파일 하나로 동작하는 임베디드 DB로, startproject의 기본 DB다. 설치·설정이 필요 없어 학습·프로토타입·테스트·작은 단일 서버 앱에 적합하지만, 동시 쓰기가 하나로 직렬화되고 ALTER TABLE·타입 검사 등이 제한적이다. WAL 모드 등으로 개선할 수 있으나 여러 서버·높은 동시 쓰기에는 PostgreSQL을 쓴다",
+    analogy: {
+      icon: "📓", title: "책상 위 노트 한 권",
+      text: [
+        "SQLite는 <b>책상 위 노트 한 권</b>이에요. 펼치기만 하면 바로 쓸 수 있고 들고 다니기도 쉬워요.",
+        "하지만 <b>한 번에 한 사람만 쓸 수 있어서</b>, 여러 직원이 동시에 기록해야 하는 사무실엔 <b>공용 장부 시스템</b>(PostgreSQL)이 필요해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "app", kind: "box", label: "Django 프로세스", x: 20, y: 40, w: 220, h: 44, color: "green" },
+        { id: "file", kind: "device", icon: "📄", label: "db.sqlite3 (파일 하나)", x: 420, y: 62, size: 56 },
+        { id: "good", kind: "box", label: "학습 · 프로토타입 · 테스트 · 소규모 단일 서버", x: 20, y: 140, w: 750, h: 40, color: "green", hidden: true },
+        { id: "lock", kind: "box", label: "쓰기는 한 번에 하나 (database is locked)", x: 20, y: 200, w: 370, h: 44, color: "red", hidden: true },
+        { id: "lim", kind: "box", label: "느슨한 타입 · ALTER 제한", x: 410, y: 200, w: 360, h: 44, color: "red", hidden: true },
+        { id: "wal", kind: "box", label: "WAL 모드 · 백업은 파일 복사 주의 · 운영은 PostgreSQL", x: 20, y: 265, w: 750, h: 40, color: "orange", hidden: true },
+      ],
+      links: [{ from: "app", to: "file" }],
+    },
+    steps: [
+      { title: "파일 하나", text: "SQLite는 <b>별도 서버 없이</b> 파이썬 프로세스가 <b>파일 하나</b>를 직접 읽고 써요. startproject 기본값이에요.",
+        do: [{ move: { path: "app file", label: "직접 접근", color: "green" } }] },
+      { title: "잘 맞는 곳", text: "<b>학습·프로토타입·테스트</b>, 읽기 위주의 작은 사이트, 단일 서버 내부 도구에 좋아요.",
+        do: [{ show: "good" }, { hl: "good" }] },
+      { title: "쓰기 잠금", text: "쓰기는 DB 전체에서 <b>한 번에 하나</b>예요. 동시 쓰기가 몰리면 'database is locked' 오류가 나요.",
+        do: [{ show: "lock" }, { hl: "lock" }] },
+      { title: "기능 제한", text: "타입 검사가 느슨하고 ALTER TABLE이 제한적이라 Django가 테이블을 <b>다시 만들어</b> 마이그레이션해요.",
+        do: [{ show: "lim" }, { hl: "lim" }] },
+      { title: "보완 · 전환", text: "<b>WAL 모드</b>로 읽기·쓰기 동시성을 높일 수 있지만, 여러 서버·컨테이너 운영은 <b>PostgreSQL</b>로 가요.",
+        do: [{ show: "wal" }, { hl: "wal" }] },
+    ],
+    explain: [
+      "<b>SQLite의 특징</b>: SQLite는 C 라이브러리로 구현된 <b>임베디드 DB</b> — DB 서버 프로세스가 없고, 애플리케이션이 <b>파일 하나</b>(db.sqlite3)를 직접 읽고 써요. 파이썬 표준 라이브러리(sqlite3)에 포함돼 있어 설치가 필요 없고, startproject가 기본으로 DATABASES = {'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': BASE_DIR / 'db.sqlite3'}}를 만들어 줘요. 파일을 복사하면 DB 전체가 복사되고, 휴대폰 앱·브라우저·데스크톱 앱 내부 저장소로 세계에서 가장 많이 쓰이는 DB예요. Django 테스트는 SQLite일 때 기본적으로 <b>메모리 DB</b>를 써 매우 빨라요(하지만 운영 DB와 동작 차이가 있어 CI는 운영과 같은 DB 권장, 14장).",
+      "<b>한계</b>: (1) <b>쓰기 동시성</b> — 쓰기 트랜잭션은 DB 전체에 잠금을 걸어 한 번에 하나만 진행돼요. 워커 여러 개가 동시에 쓰면 대기하다 timeout(기본 5초)을 넘으면 'database is locked' 오류. OPTIONS={'timeout': 20}로 늘릴 수 있지만 근본 해결은 아니에요. (2) <b>느슨한 타입</b> — 컬럼 타입을 강제하지 않아 정수 컬럼에 문자열이 들어갈 수 있고(STRICT 테이블 제외), max_length도 DB가 검사하지 않아요. (3) <b>ALTER TABLE 제한</b> — 컬럼 변경을 직접 못 해서 Django가 '새 테이블 생성 → 복사 → 교체' 방식으로 마이그레이션해요(큰 테이블에선 느림). (4) 대소문자 구분 비교·정규식·JSONField 조회 등 일부 기능 동작이 달라요. (5) <b>네트워크 파일 시스템(NFS·EFS) 위에선 잠금이 불안정</b>해 권장되지 않고, 컨테이너가 재시작되면 볼륨에 두지 않은 파일은 사라져요.",
+      "<b>어디까지 쓸 수 있나</b>: SQLite는 '장난감'이 아니라 하루 수십만 요청의 <b>읽기 위주</b> 사이트도 감당할 만큼 빨라요. 최근에는 단일 서버 + SQLite로 운영하는 사례도 늘고 있고, Django 5.1+는 OPTIONS의 'init_command'(PRAGMA journal_mode=WAL; synchronous=NORMAL 등)와 'transaction_mode': 'IMMEDIATE'로 동시 쓰기 시 잠금 오류를 줄이는 설정을 지원해요(버전별 공식 문서 확인). <b>WAL(Write-Ahead Logging)</b> 모드는 읽기와 쓰기를 동시에 허용해 동시성을 높여요. 백업은 실행 중 파일을 단순 복사하면 깨질 수 있으니 sqlite3 .backup 명령이나 Litestream 같은 도구를 써요. 판단 기준: <b>서버(컨테이너)가 2대 이상</b>이거나, 동시 쓰기가 많거나, 관리형 백업·복제·장애 조치가 필요하면 PostgreSQL(7-3)로 가요. 처음부터 운영 배포가 예정된 프로젝트라면 개발부터 PostgreSQL로 시작하는 게 전환 비용이 적어요.",
+    ],
+    points: [
+      "SQLite = <b>서버 없는 임베디드 DB, 파일 하나</b>, startproject 기본, 설치 불필요",
+      "학습 · 프로토타입 · <b>테스트(메모리 DB)</b> · 읽기 위주 소규모 단일 서버",
+      "한계: <b>쓰기는 한 번에 하나</b>(database is locked) · 느슨한 타입 · ALTER 제한",
+      "NFS · EFS 위 X, 컨테이너 볼륨 주의, 백업은 <b>.backup · Litestream</b>",
+      "<b>WAL 모드</b> · IMMEDIATE로 보완, 여러 서버 · 높은 동시 쓰기는 <b>PostgreSQL</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "SQLite로 개발하다 Celery 워커와 웹이 동시에 쓰기 시작하면 'database is locked'가 자주 나요. 임시로는 timeout을 늘리고 WAL 모드를 켜되, 백그라운드 작업이 들어가는 시점에 PostgreSQL로 옮기는 계획을 세우세요(dumpdata/loaddata 또는 pgloader)." },
+      { tag: "AWS", text: "ECS Fargate 컨테이너 안에 db.sqlite3를 두면 배포·재시작 때마다 데이터가 사라져요. EFS에 올리는 것도 잠금 문제로 권장되지 않으니, 운영 데이터는 RDS for PostgreSQL에 두세요." },
+    ],
+    tables: [{
+      title: "SQLite vs PostgreSQL",
+      head: ["항목", "SQLite", "PostgreSQL"],
+      rows: [
+        ["구조", "파일 하나 (임베디드)", "서버 프로세스"],
+        ["동시 쓰기", "한 번에 하나", "행 단위 잠금 · MVCC"],
+        ["타입 검사", "느슨함", "엄격"],
+        ["여러 서버", "부적합", "적합"],
+        ["용도", "학습 · 테스트 · 소규모", "대부분의 운영 서비스"],
+      ],
+    }],
+    terms: [
+      ["SQLite", "서버 없이 파일로 동작하는 임베디드 관계형 DB"],
+      ["임베디드 DB", "애플리케이션 프로세스 안에서 동작하는 DB"],
+      ["WAL", "쓰기 내용을 로그에 먼저 기록해 동시성을 높이는 모드"],
+      ["database is locked", "SQLite에서 쓰기 잠금 대기 시간 초과 오류"],
+      ["Litestream", "SQLite를 S3 등에 실시간 복제하는 도구"],
+    ],
+  },
+
+  /* ---------- 7-3 PostgreSQL ---------- */
+  {
+    id: "postgresql", file: "ch7/03-postgresql.html",
+    title: "PostgreSQL in Django",
+    summary: "PostgreSQL은 Django 커뮤니티가 가장 권장하는 운영 DB로, 엄격한 타입·트랜잭션 DDL·MVCC 동시성·jsonb·배열·전문 검색을 제공한다. psycopg 드라이버로 연결하고 django.contrib.postgres로 전용 필드·인덱스·검색을 쓴다. 운영에선 RDS 같은 관리형 서비스, 연결 풀, 백업·모니터링을 함께 구성한다",
+    analogy: {
+      icon: "🏦", title: "은행 중앙 장부 시스템",
+      text: [
+        "PostgreSQL은 <b>은행의 중앙 장부 시스템</b>이에요. 여러 창구가 동시에 기록해도 <b>서로 꼬이지 않고</b>, 규칙에 어긋난 기록은 받아 주지 않아요.",
+        "장부 형식 변경(마이그레이션)도 <b>실패하면 통째로 되돌릴 수 있어서</b> 안전해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "w1", kind: "box", label: "Django 워커 1", x: 20, y: 25, w: 170, h: 40, color: "green" },
+        { id: "w2", kind: "box", label: "Django 워커 2", x: 20, y: 75, w: 170, h: 40, color: "green" },
+        { id: "w3", kind: "box", label: "Celery 워커", x: 20, y: 125, w: 170, h: 40, color: "green" },
+        { id: "pool", kind: "box", label: "psycopg · 연결 풀", x: 250, y: 75, w: 190, h: 40, color: "purple" },
+        { id: "pg", kind: "device", icon: "🐘", label: "PostgreSQL (RDS)", x: 560, y: 95, size: 60 },
+        { id: "feat", kind: "box", label: "MVCC 동시성 · 트랜잭션 DDL · 엄격한 타입 · 제약", x: 20, y: 195, w: 750, h: 40, color: "blue", hidden: true },
+        { id: "pgx", kind: "box", label: "contrib.postgres: ArrayField · jsonb · 전문 검색 · GIN 인덱스", x: 20, y: 255, w: 750, h: 40, color: "orange", hidden: true },
+      ],
+      links: [{ from: "w1", to: "pool" }, { from: "w2", to: "pool" }, { from: "w3", to: "pool" }, { from: "pool", to: "pg" }],
+    },
+    steps: [
+      { title: "동시 접속", text: "여러 웹 워커·Celery 워커가 <b>동시에 읽고 써도</b> PostgreSQL이 안전하게 처리해요.",
+        do: [{ move: [{ path: "w1 pool pg", label: "", color: "green" }, { path: "w2 pool", label: "", color: "green" }, { path: "w3 pool", label: "", color: "green" }] }] },
+      { title: "드라이버 · 풀", text: "<b>psycopg</b>(3 권장, psycopg2도 지원)로 연결하고, 연결 풀로 접속 비용과 연결 수를 관리해요.",
+        do: [{ hl: "pool" }] },
+      { title: "강점", text: "<b>MVCC</b>로 읽기와 쓰기가 서로 막지 않고, <b>트랜잭션 DDL</b>로 마이그레이션 실패 시 롤백돼요.",
+        do: [{ show: "feat" }, { hl: "feat" }] },
+      { title: "전용 기능", text: "<b>django.contrib.postgres</b>로 ArrayField·전문 검색·GIN 인덱스·범위 필드를 써요.",
+        do: [{ show: "pgx" }, { hl: "pgx" }] },
+      { title: "운영", text: "운영은 <b>RDS·Aurora</b> 같은 관리형으로 백업·복제·장애 조치를 맡기는 게 일반적이에요.",
+        do: [{ hl: "pg" }] },
+    ],
+    explain: [
+      "<b>왜 PostgreSQL인가</b>: Django 공식 문서와 커뮤니티가 가장 많이 권하는 운영 DB예요. 이유: (1) <b>엄격한 타입과 제약</b> — 잘못된 타입·길이 초과·제약 위반을 DB가 거부해 데이터 품질을 지켜요, (2) <b>MVCC</b>(다중 버전 동시성 제어) — 읽기가 쓰기를 막지 않아 동시 접속에 강해요, (3) <b>트랜잭션 DDL</b> — CREATE/ALTER TABLE도 트랜잭션 안에서 실행돼 마이그레이션 중간 실패 시 통째로 롤백(MySQL은 DDL이 자동 커밋돼 반쯤 적용된 상태가 남을 수 있음), (4) 풍부한 기능 — <b>jsonb</b>(JSONField 조회·인덱스), 배열, 범위 타입, 전문 검색, 부분 인덱스·표현식 인덱스, CTE·윈도 함수, 확장(PostGIS 위치 데이터, pg_trgm 유사 검색, pgvector 벡터 검색 — AI 책 참고). Django의 새 DB 기능도 PostgreSQL에서 먼저·가장 완전하게 지원되는 경우가 많아요.",
+      "<b>설정</b>: 드라이버 설치 — pip install \"psycopg[binary]\"(psycopg 3, 권장 — Django 4.2+) 또는 psycopg2-binary. 설정 — DATABASES = {'default': {'ENGINE': 'django.db.backends.postgresql', 'NAME': 'shop', 'USER': 'shop', 'PASSWORD': env('DB_PASSWORD'), 'HOST': 'db', 'PORT': '5432', 'CONN_MAX_AGE': 60, 'OPTIONS': {'sslmode': 'require'}}}. 로컬은 docker compose의 postgres 이미지(운영과 같은 메이저 버전)로 띄워요. DB와 사용자는 앱 전용으로 만들고 슈퍼유저를 쓰지 않아요(CREATE DATABASE shop; CREATE USER shop …; GRANT …). 인코딩은 UTF8, 서버 TIME_ZONE은 UTC, Django는 USE_TZ=True로 timestamptz에 저장해요. 대소문자 무시 유니크(이메일)는 UniqueConstraint(Lower('email'), name=…) 같은 표현식 제약으로 표현할 수 있어요.",
+      "<b>contrib.postgres와 운영</b>: INSTALLED_APPS에 'django.contrib.postgres'를 추가하면 <b>ArrayField</b>(tags = ArrayField(models.CharField(max_length=30), default=list) → filter(tags__contains=['sale'])), HStoreField, 범위 필드(DateRangeField — 예약 기간 겹침 금지 ExclusionConstraint), <b>전문 검색</b>(SearchVector·SearchQuery·SearchRank — 한국어는 형태소 분석이 약해 pg_trgm 유사 검색이나 외부 검색 엔진 병행), <b>GinIndex</b>·BrinIndex·trigram 인덱스, 집계(ArrayAgg, StringAgg)를 쓸 수 있어요. 운영: AWS <b>RDS for PostgreSQL · Aurora PostgreSQL</b>로 자동 백업(PITR)·Multi-AZ 장애 조치·읽기 복제본·파라미터 그룹을 관리하고, 연결은 <b>RDS Proxy·PgBouncer</b>(트랜잭션 풀링 모드에선 서버 측 커서·세션 기능 제약 — DISABLE_SERVER_SIDE_CURSORS=True), 모니터링은 Performance Insights·pg_stat_statements로 느린 쿼리를 찾아요. 큰 테이블의 마이그레이션(인덱스 생성)은 잠금에 주의해요(7-6).",
+    ],
+    points: [
+      "Django 커뮤니티 <b>최우선 권장 운영 DB</b>",
+      "<b>엄격한 타입 · MVCC 동시성 · 트랜잭션 DDL</b>(마이그레이션 실패 시 롤백)",
+      "<b>psycopg 3</b>(권장) · sslmode · 앱 전용 사용자 · USE_TZ + timestamptz",
+      "<b>contrib.postgres</b>: ArrayField · 범위 · 전문 검색 · GIN · ExclusionConstraint, 확장(PostGIS · pg_trgm · pgvector)",
+      "운영: <b>RDS · Aurora</b>, Multi-AZ · PITR, <b>RDS Proxy · PgBouncer</b>, pg_stat_statements",
+    ],
+    practice: [
+      { tag: "AWS", text: "RDS for PostgreSQL은 Multi-AZ로 장애 조치를, 자동 백업 보존 기간으로 특정 시점 복구(PITR)를 설정하세요. 메이저 버전 업그레이드는 스냅샷으로 복제한 스테이징 DB에서 Django 테스트·마이그레이션을 먼저 돌려 본 뒤 진행하세요." },
+      { tag: "Django", text: "회의실 예약처럼 '같은 방의 시간이 겹치면 안 됨' 규칙은 애플리케이션 검사만으로는 동시 요청에 뚫려요. contrib.postgres의 DateTimeRangeField와 ExclusionConstraint(btree_gist 확장 필요)로 DB가 겹침을 거부하게 하세요." },
+    ],
+    tables: [{
+      title: "PostgreSQL 전용 기능 (contrib.postgres)",
+      head: ["기능", "용도"],
+      rows: [
+        ["ArrayField", "태그 · 코드 목록"],
+        ["DateTimeRangeField + ExclusionConstraint", "예약 기간 겹침 금지"],
+        ["SearchVector · SearchRank", "전문 검색"],
+        ["GinIndex · 트라이그램", "JSON · 배열 · 유사 문자열 검색"],
+        ["ArrayAgg · StringAgg", "그룹별 목록 집계"],
+      ],
+    }],
+    terms: [
+      ["PostgreSQL", "오픈 소스 객체 관계형 데이터베이스"],
+      ["MVCC", "여러 버전을 유지해 읽기와 쓰기가 서로 막지 않게 하는 방식"],
+      ["트랜잭션 DDL", "스키마 변경도 트랜잭션으로 롤백할 수 있는 기능"],
+      ["psycopg", "파이썬용 PostgreSQL 드라이버"],
+      ["RDS Proxy", "DB 연결을 풀링·관리하는 AWS 서비스"],
+    ],
+  },
+
+  /* ---------- 7-4 MySQL · MariaDB ---------- */
+  {
+    id: "mysql", file: "ch7/04-mysql.html",
+    title: "MySQL · MariaDB in Django",
+    summary: "MySQL과 MariaDB는 같은 mysql 백엔드와 mysqlclient 드라이버로 연결한다. 문자셋은 utf8mb4, 엔진은 InnoDB, sql_mode는 STRICT_TRANS_TABLES로 설정하고, 콜레이션에 따른 대소문자 무시 비교와 DDL 자동 커밋(마이그레이션 롤백 불가)에 주의한다. 기존 시스템·조직 표준이 MySQL이면 좋은 선택이다",
+    analogy: {
+      icon: "🏬", title: "형제 브랜드 매장",
+      text: [
+        "MySQL과 MariaDB는 <b>같은 뿌리에서 갈라진 형제 매장</b>이에요. 같은 출입증(mysql 백엔드)으로 들어갈 수 있지만 매장마다 <b>세부 규칙이 조금씩</b> 달라요.",
+        "입장 전에 '<b>모든 문자 받기(utf8mb4)</b>', '<b>규칙 엄격 모드</b>'를 꼭 켜 두세요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "dj", kind: "box", label: "ENGINE django.db.backends.mysql", x: 20, y: 30, w: 340, h: 44, color: "purple" },
+        { id: "drv", kind: "box", label: "mysqlclient", x: 400, y: 30, w: 150, h: 44, color: "blue" },
+        { id: "my", kind: "box", label: "MySQL", x: 600, y: 10, w: 170, h: 36, color: "orange" },
+        { id: "ma", kind: "box", label: "MariaDB", x: 600, y: 58, w: 170, h: 36, color: "green" },
+        { id: "cs", kind: "box", label: "charset utf8mb4 (이모지 포함)", x: 20, y: 120, w: 370, h: 44, color: "blue", hidden: true },
+        { id: "sm", kind: "box", label: "sql_mode STRICT_TRANS_TABLES", x: 410, y: 120, w: 360, h: 44, color: "blue", hidden: true },
+        { id: "col", kind: "box", label: "콜레이션: 기본 대소문자 무시 비교", x: 20, y: 190, w: 370, h: 44, color: "red", hidden: true },
+        { id: "ddl", kind: "box", label: "DDL 자동 커밋 → 마이그레이션 롤백 X", x: 410, y: 190, w: 360, h: 44, color: "red", hidden: true },
+        { id: "rds", kind: "box", label: "InnoDB · RDS for MySQL / MariaDB · Aurora MySQL", x: 20, y: 260, w: 750, h: 40, color: "orange", hidden: true },
+      ],
+      links: [{ from: "dj", to: "drv" }, { from: "drv", to: "my" }, { from: "drv", to: "ma" }],
+    },
+    steps: [
+      { title: "같은 백엔드", text: "MySQL·MariaDB 모두 <b>django.db.backends.mysql</b>과 <b>mysqlclient</b> 드라이버로 연결해요.",
+        do: [{ move: [{ path: "dj drv my", label: "", color: "orange" }, { path: "drv ma", label: "", color: "green" }] }] },
+      { title: "문자셋 · 모드", text: "<b>utf8mb4</b>로 이모지까지 저장하고, <b>STRICT_TRANS_TABLES</b>로 잘못된 값을 잘라 넣지 않게 해요.",
+        do: [{ show: "cs sm" }, { hl: "cs sm" }] },
+      { title: "콜레이션", text: "기본 콜레이션은 <b>대소문자를 무시</b>해 비교해요. 'ABC' = 'abc'가 되어 유니크·검색 결과가 달라질 수 있어요.",
+        do: [{ show: "col" }, { hl: "col" }] },
+      { title: "DDL 커밋", text: "ALTER TABLE 같은 DDL은 <b>자동 커밋</b>돼요. 마이그레이션이 중간에 실패하면 반쯤 적용된 상태가 남아요.",
+        do: [{ show: "ddl" }, { hl: "ddl" }] },
+      { title: "운영", text: "엔진은 <b>InnoDB</b>, 운영은 RDS·Aurora MySQL 같은 관리형 서비스를 써요.",
+        do: [{ show: "rds" }, { hl: "rds" }] },
+    ],
+    explain: [
+      "<b>MySQL과 MariaDB</b>: MariaDB는 MySQL이 Oracle에 인수된 뒤 원 개발자들이 만든 <b>포크</b>예요. 대부분 호환되지만 버전이 올라가며 차이가 커져(JSON 구현, 일부 SQL 기능) Django도 <b>둘을 별도의 공식 지원 DB</b>로 다루고 각각 최소 버전을 정해요(공식 문서 확인). 둘 다 같은 백엔드 <b>django.db.backends.mysql</b>을 쓰고, 드라이버는 C 확장인 <b>mysqlclient</b>를 권장해요(설치에 libmysqlclient 개발 헤더·pkg-config 필요 — Docker 이미지에 default-libmysqlclient-dev 추가). 순수 파이썬 드라이버 PyMySQL도 pymysql.install_as_MySQLdb()로 쓸 수 있지만 공식 권장은 아니에요. 회사의 기존 시스템이 MySQL이거나 DBA·운영 경험이 MySQL에 있다면 충분히 좋은 선택이에요.",
+      "<b>필수 설정</b>: DATABASES의 OPTIONS에 — (1) <b>'charset': 'utf8mb4'</b> — MySQL의 옛 'utf8'은 3바이트까지만 저장해 이모지(😀)·일부 한자가 깨지거나 오류가 나요. DB·테이블 생성 시에도 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci(MySQL 8은 기본 utf8mb4_0900_ai_ci). (2) <b>'init_command': \"SET sql_mode='STRICT_TRANS_TABLES'\"</b> — 엄격 모드가 아니면 max_length를 넘는 문자열을 경고만 내고 잘라서 저장해요(데이터 조용히 손실). Django는 엄격 모드가 아니면 경고(mysql.W002)를 띄워요. (3) <b>InnoDB</b> 엔진 — 트랜잭션·외래 키를 지원(MyISAM은 둘 다 없음). (4) 트랜잭션 격리 수준 — 기본 REPEATABLE READ 대신 Django는 READ COMMITTED를 권장해요(get_or_create 등의 동시성 동작, OPTIONS의 isolation_level). (5) USE_TZ=True면 MySQL의 타임존 테이블 로드가 필요할 수 있어요(날짜 함수 조회 시).",
+      "<b>주의점</b>: (1) <b>콜레이션과 대소문자</b> — _ci(case-insensitive) 콜레이션에선 WHERE email = 'A@x.com'이 'a@x.com'과 같다고 판단해 filter(name='abc')·exact가 대소문자 무시처럼 동작하고, unique도 대소문자 무시로 검사돼요(PostgreSQL과 반대). 대소문자 구분이 필요한 컬럼은 db_collation='utf8mb4_bin'을 지정해요. (2) <b>DDL 자동 커밋</b> — 마이그레이션의 ALTER가 트랜잭션으로 묶이지 않아, 여러 작업 중 하나가 실패하면 앞의 변경은 남은 채 마이그레이션은 '미적용' 상태가 돼요. 수동 정리가 필요하니 마이그레이션을 작게 나누고 스테이징에서 먼저 검증해요. (3) 인덱스 키 길이 제한 — utf8mb4에서 긴 CharField(max_length=255 이상)에 unique·index를 걸면 키 길이 초과가 날 수 있어요. (4) 큰 테이블 ALTER는 잠금이 길어질 수 있어 온라인 DDL 옵션이나 gh-ost·pt-online-schema-change를 검토해요. 운영은 RDS for MySQL / MariaDB, Aurora MySQL로 백업·복제를 관리해요.",
+    ],
+    points: [
+      "MariaDB = MySQL <b>포크</b>, 둘 다 <b>mysql 백엔드 + mysqlclient</b>, 최소 버전은 별도",
+      "<b>charset utf8mb4</b>(이모지) · <b>STRICT_TRANS_TABLES</b>(잘림 방지) · <b>InnoDB</b>",
+      "격리 수준 <b>READ COMMITTED</b> 권장, USE_TZ 타임존 테이블",
+      "<b>_ci 콜레이션 = 대소문자 무시</b> 비교 · 유니크 → 필요 시 db_collation",
+      "<b>DDL 자동 커밋</b> → 마이그레이션 롤백 X, 작게 나누기 · 키 길이 · 온라인 DDL",
+    ],
+    practice: [
+      { tag: "Django", text: "MySQL에서 사용자 닉네임에 이모지를 넣었더니 'Incorrect string value' 오류가 난다면 DB·테이블이 utf8(3바이트)로 만들어진 거예요. OPTIONS에 charset utf8mb4를 넣고, 기존 테이블은 ALTER TABLE … CONVERT TO CHARACTER SET utf8mb4로 변환(사전 백업 필수)하세요." },
+      { tag: "AWS", text: "RDS for MySQL의 파라미터 그룹에서 character_set_server=utf8mb4, sql_mode에 STRICT_TRANS_TABLES, transaction_isolation=READ-COMMITTED를 설정해 두면 Django 쪽 OPTIONS를 빠뜨려도 안전한 기본값이 적용돼요." },
+    ],
+    tables: [{
+      title: "PostgreSQL vs MySQL · MariaDB (Django 관점)",
+      head: ["항목", "PostgreSQL", "MySQL · MariaDB"],
+      rows: [
+        ["마이그레이션 롤백", "트랜잭션 DDL로 가능", "DDL 자동 커밋 (불가)"],
+        ["기본 문자열 비교", "대소문자 구분", "_ci 콜레이션은 무시"],
+        ["문자셋 주의", "UTF8", "utf8mb4 필수"],
+        ["드라이버", "psycopg", "mysqlclient"],
+        ["전용 기능", "contrib.postgres", "제한적"],
+      ],
+    }],
+    terms: [
+      ["MariaDB", "MySQL에서 갈라져 나온 오픈 소스 DB"],
+      ["mysqlclient", "Django가 권장하는 MySQL 파이썬 드라이버"],
+      ["utf8mb4", "4바이트 문자(이모지 등)까지 저장하는 MySQL 문자셋"],
+      ["콜레이션", "문자열 비교·정렬 규칙"],
+      ["STRICT_TRANS_TABLES", "잘못된 값을 오류로 거부하는 MySQL SQL 모드"],
+    ],
+  },
+
+  /* ---------- 7-5 마이그레이션 기초 ---------- */
+  {
+    id: "migrations", file: "ch7/05-migrations.html",
+    title: "마이그레이션 기초",
+    summary: "마이그레이션은 모델 변경을 DB 스키마에 반영하는 버전 관리 파일이다. makemigrations가 모델과 기존 마이그레이션을 비교해 앱/migrations/에 파일을 만들고, migrate가 django_migrations 테이블을 확인해 미적용 파일을 순서대로 실행한다. showmigrations·sqlmigrate로 상태와 SQL을 확인하고, 마이그레이션 파일은 코드와 함께 Git에 커밋한다",
+    analogy: {
+      icon: "🧾", title: "건물 리모델링 작업 지시서",
+      text: [
+        "모델(설계도)을 고치면 <b>makemigrations</b>가 '<b>3층에 창문 추가</b>' 같은 <b>작업 지시서</b>를 번호 붙여 써요.",
+        "<b>migrate</b>는 '이 건물은 몇 번 지시서까지 했는지' 기록(django_migrations)을 보고 <b>남은 지시서만</b> 차례로 실행해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "model", kind: "box", label: "models.py 변경", x: 20, y: 30, w: 200, h: 44, color: "blue" },
+        { id: "mk", kind: "box", label: "makemigrations", x: 260, y: 30, w: 190, h: 44, color: "purple" },
+        { id: "file", kind: "box", label: "0003_order_memo.py", x: 490, y: 30, w: 280, h: 44, color: "orange" },
+        { id: "mg", kind: "box", label: "migrate", x: 490, y: 110, w: 280, h: 44, color: "purple", hidden: true },
+        { id: "db", kind: "box", label: "DB: ALTER TABLE … ADD memo", x: 20, y: 110, w: 430, h: 44, color: "green", hidden: true },
+        { id: "rec", kind: "box", label: "django_migrations 테이블에 적용 기록", x: 20, y: 185, w: 430, h: 44, color: "green", hidden: true },
+        { id: "chk", kind: "box", label: "showmigrations · sqlmigrate", x: 490, y: 185, w: 280, h: 44, color: "blue", hidden: true },
+        { id: "git", kind: "box", label: "마이그레이션 파일은 Git에 커밋 · 팀 전체가 같은 이력", x: 20, y: 260, w: 750, h: 40, color: "red", hidden: true },
+      ],
+      links: [{ from: "model", to: "mk" }, { from: "mk", to: "file" }, { id: "l1", from: "file", to: "mg", hidden: true }, { id: "l2", from: "mg", to: "db", hidden: true }],
+    },
+    steps: [
+      { title: "변경 감지", text: "<b>makemigrations</b>가 현재 모델과 기존 마이그레이션 상태를 비교해 차이를 찾아요.",
+        do: [{ move: { path: "model mk", label: "비교", color: "purple" } }] },
+      { title: "파일 생성", text: "차이를 <b>앱/migrations/0003_….py</b> 파일(operations 목록 + dependencies)로 기록해요.",
+        do: [{ move: { path: "mk file", label: "생성", color: "orange" } }] },
+      { title: "적용", text: "<b>migrate</b>가 미적용 파일을 의존성 순서대로 실행해 실제 DB 스키마를 바꿔요.",
+        do: [{ show: "mg db l1 l2" }, { move: { path: "file mg db", label: "SQL", color: "green" } }] },
+      { title: "기록 · 확인", text: "적용 결과는 <b>django_migrations</b> 테이블에 남아요. <b>showmigrations</b>로 상태, <b>sqlmigrate</b>로 SQL을 봐요.",
+        do: [{ show: "rec chk" }, { hl: "rec chk" }] },
+      { title: "Git 커밋", text: "마이그레이션 파일은 <b>코드의 일부</b>예요. 모델 변경과 함께 커밋해 모든 환경이 같은 이력을 따르게 해요.",
+        do: [{ show: "git" }, { hl: "git" }] },
+    ],
+    explain: [
+      "<b>마이그레이션이란</b>: 모델(파이썬 코드)과 DB 스키마(테이블·컬럼)를 일치시키는 <b>스키마 버전 관리</b> 시스템이에요. Git이 코드 변경 이력을 관리하듯, 마이그레이션 파일은 '<b>스키마 변경 이력</b>'을 번호순으로 기록해 개발자 PC·CI·스테이징·운영 DB를 모두 같은 상태로 만들 수 있게 해요. 흐름: (1) 모델 수정(필드 추가) → (2) <b>python manage.py makemigrations</b>: 모든 앱의 모델 상태와 '기존 마이그레이션을 재생한 상태'를 비교해 차이를 <b>앱/migrations/0003_order_memo.py</b>로 생성(DB에는 접속하지 않음) → (3) <b>python manage.py migrate</b>: DB의 <b>django_migrations</b> 테이블에서 적용된 목록을 읽고, 미적용 마이그레이션을 의존성 순서대로 실행한 뒤 기록. 새 프로젝트의 첫 migrate가 auth·admin·sessions 테이블을 만드는 것도 이 원리예요(1-6).",
+      "<b>파일 구조</b>: 마이그레이션 파일은 평범한 파이썬 코드예요 — class Migration(migrations.Migration): <b>dependencies</b> = [('orders', '0002_order_status'), ('customers', '0001_initial')]; <b>operations</b> = [migrations.AddField(model_name='order', name='memo', field=models.TextField(blank=True))]. 주요 operations: CreateModel, DeleteModel, AddField, RemoveField, AlterField, RenameField, RenameModel, AddIndex, AddConstraint, RunSQL, <b>RunPython</b>(데이터 이전, 7-6). makemigrations는 필드 이름 변경을 '삭제 + 추가'로 오해할 수 있어 '이름을 바꾼 건가요?'라고 물어요 — 잘못 답하면 데이터가 사라져요. 이름 지정: makemigrations orders --name add_order_memo. 생성된 파일은 <b>반드시 열어서 검토</b>해요(의도하지 않은 변경, 기본값 프롬프트, 큰 테이블 ALTER).",
+      "<b>확인 명령과 원칙</b>: <b>showmigrations</b>(앱별 마이그레이션 목록과 적용 여부 [X]), <b>sqlmigrate orders 0003</b>(실제 실행될 SQL 미리 보기 — DBA 리뷰·잠금 위험 확인), <b>makemigrations --check --dry-run</b>(모델 변경이 마이그레이션 없이 커밋됐는지 CI에서 검사), <b>migrate --plan</b>(실행 계획), migrate orders 0002(특정 지점으로 되돌리기 — 역방향 실행). 원칙: (1) 마이그레이션 파일은 <b>Git에 커밋</b>하고, 이미 다른 환경에 적용된 파일은 <b>수정·삭제하지 않아요</b>(새 마이그레이션으로 고침), (2) 개발 중 아직 공유하지 않은 마이그레이션은 정리해도 되지만 공유 후엔 이력을 존중, (3) 운영 배포 파이프라인에서 migrate를 <b>한 번만</b>(여러 컨테이너가 동시에 실행하지 않게 — 배포 전 단계의 일회성 태스크), (4) 기존 DB 테이블을 Django로 다룰 땐 inspectdb로 모델 초안을 만들고 managed=False 또는 --fake-initial을 검토해요.",
+    ],
+    points: [
+      "마이그레이션 = <b>스키마 버전 관리</b>, 모델 ↔ DB를 모든 환경에서 일치",
+      "<b>makemigrations</b>(비교 → 파일 생성, DB 접속 X) → <b>migrate</b>(미적용 실행 → django_migrations 기록)",
+      "파일 = <b>dependencies + operations</b>(AddField · AlterField · RunPython …), <b>항상 검토</b>",
+      "<b>showmigrations · sqlmigrate · --check · --plan</b>, migrate 앱 번호로 되돌리기",
+      "<b>Git 커밋</b>, 공유된 파일 수정 X, 배포에선 migrate <b>한 번만</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "CI에 python manage.py makemigrations --check --dry-run 단계를 넣으면, 모델만 고치고 마이그레이션 파일을 커밋하지 않은 PR이 실패해요. 운영 배포 후 '컬럼이 없다' 오류를 미리 막을 수 있어요." },
+      { tag: "AWS", text: "ECS 롤링 배포에서 모든 태스크의 시작 명령에 migrate를 넣으면 여러 태스크가 동시에 마이그레이션을 실행해 충돌할 수 있어요. CodePipeline·GitHub Actions에서 배포 전에 run-task로 일회성 migrate 태스크를 실행하고 성공하면 서비스를 업데이트하세요." },
+    ],
+    tables: [{
+      title: "마이그레이션 명령",
+      head: ["명령", "역할"],
+      rows: [
+        ["makemigrations", "모델 변경 → 마이그레이션 파일 생성"],
+        ["migrate", "미적용 마이그레이션 실행"],
+        ["showmigrations", "적용 상태 확인"],
+        ["sqlmigrate 앱 번호", "실행될 SQL 보기"],
+        ["makemigrations --check", "누락된 마이그레이션 검사 (CI)"],
+        ["migrate 앱 번호", "해당 지점으로 이동 (되돌리기 포함)"],
+      ],
+    }],
+    terms: [
+      ["마이그레이션", "모델 변경을 DB 스키마에 반영하는 버전 관리 파일"],
+      ["makemigrations", "모델 변경을 감지해 마이그레이션 파일을 만드는 명령"],
+      ["migrate", "마이그레이션을 DB에 적용하는 명령"],
+      ["django_migrations", "적용된 마이그레이션을 기록하는 테이블"],
+      ["operations", "마이그레이션이 수행할 작업 목록"],
+    ],
+  },
+
+  /* ---------- 7-6 마이그레이션 실전 ---------- */
+  {
+    id: "migration-ops", file: "ch7/06-migration-ops.html",
+    title: "마이그레이션 실전 (데이터 이전 · 충돌 · 무중단)",
+    summary: "RunPython으로 데이터를 이전하고 역방향 함수를 함께 작성한다. 브랜치 병합으로 생긴 마이그레이션 충돌은 makemigrations --merge로, 쌓인 파일은 squashmigrations로 정리한다. 운영에서는 큰 테이블 잠금을 피하고, 컬럼 삭제·이름 변경은 코드 배포와 나눠 여러 단계(expand → migrate → contract)로 진행한다",
+    analogy: {
+      icon: "🚧", title: "영업 중인 매장 리모델링",
+      text: [
+        "손님이 있는 매장을 고칠 땐 <b>한 번에 벽을 허물지 않아요</b>. 새 통로를 먼저 열고(expand), 손님을 옮긴 뒤(이전), 옛 통로를 막아요(contract).",
+        "물건을 새 진열대로 옮기는 일(<b>데이터 이전</b>)도 공사 계획에 함께 넣고, <b>되돌리는 방법</b>도 적어 둬요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "rp", kind: "box", label: "RunPython(forwards, backwards)", x: 20, y: 25, w: 370, h: 44, color: "green" },
+        { id: "hist", kind: "box", label: "apps.get_model() — 과거 모델 사용", x: 410, y: 25, w: 360, h: 44, color: "green" },
+        { id: "merge", kind: "box", label: "충돌: 0004_a · 0004_b → --merge", x: 20, y: 90, w: 370, h: 44, color: "orange", hidden: true },
+        { id: "sq", kind: "box", label: "squashmigrations로 정리", x: 410, y: 90, w: 360, h: 44, color: "orange", hidden: true },
+        { id: "e", kind: "box", label: "① expand: 새 컬럼 추가 (null 허용)", x: 20, y: 160, w: 240, h: 50, color: "blue", hidden: true },
+        { id: "m", kind: "box", label: "② 코드 배포 · 데이터 이전", x: 275, y: 160, w: 240, h: 50, color: "blue", hidden: true },
+        { id: "c", kind: "box", label: "③ contract: 옛 컬럼 삭제", x: 530, y: 160, w: 240, h: 50, color: "blue", hidden: true },
+        { id: "lock", kind: "box", label: "큰 테이블: 잠금 · AddIndexConcurrently · 배치 처리", x: 20, y: 245, w: 750, h: 40, color: "red", hidden: true },
+      ],
+      links: [{ id: "l1", from: "e", to: "m", hidden: true }, { id: "l2", from: "m", to: "c", hidden: true }],
+    },
+    steps: [
+      { title: "데이터 이전", text: "<b>RunPython</b>으로 데이터를 옮겨요. 모델은 import하지 말고 <b>apps.get_model()</b>로 그 시점의 모델을 써요.",
+        do: [{ hl: "rp hist" }] },
+      { title: "충돌 · 정리", text: "두 브랜치가 같은 번호를 만들면 <b>makemigrations --merge</b>, 파일이 많이 쌓이면 <b>squashmigrations</b>.",
+        do: [{ show: "merge sq" }, { hl: "merge sq" }] },
+      { title: "확장", text: "무중단 변경 1단계: <b>새 컬럼을 nullable로 추가</b>해요. 옛 코드도 그대로 동작해요.",
+        do: [{ show: "e" }, { hl: "e" }] },
+      { title: "이전 · 축소", text: "새 코드를 배포하고 데이터를 옮긴 뒤, <b>다음 배포에서</b> 옛 컬럼을 삭제해요.",
+        do: [{ show: "m c l1 l2" }, { move: { path: "e m c", label: "단계별", color: "blue" } }] },
+      { title: "잠금 주의", text: "큰 테이블의 인덱스 추가·컬럼 변경은 <b>잠금</b>이 걸릴 수 있어요. 동시 인덱스 생성·배치 이전을 써요.",
+        do: [{ show: "lock" }, { hl: "lock" }] },
+    ],
+    explain: [
+      "<b>데이터 마이그레이션</b>: 스키마뿐 아니라 데이터를 바꿔야 할 때 — 이름 필드를 성·이름으로 분리, 기존 행에 기본값 채우기, 상태 코드 변환 — <b>makemigrations 앱 --empty --name split_name</b>으로 빈 파일을 만들고 <b>RunPython</b>을 써요: def forwards(apps, schema_editor): Customer = <b>apps.get_model('customers', 'Customer')</b>; for c in Customer.objects.filter(first_name='').iterator(): …; Customer.objects.bulk_update(batch, ['first_name', 'last_name']) → operations = [migrations.RunPython(forwards, <b>backwards</b>)]. 핵심 규칙: (1) from customers.models import Customer로 <b>현재 모델을 import하지 않아요</b> — 마이그레이션은 과거 시점에 실행될 수 있으므로 그 시점의 '역사적 모델'을 apps.get_model로 받아야 해요(커스텀 메서드·매니저는 없음). (2) 되돌릴 수 있도록 역방향 함수를 쓰거나, 불가능하면 RunPython.noop을 명시. (3) 대량 데이터는 iterator()와 bulk_update로 배치 처리. (4) 스키마 변경과 데이터 변경은 가능한 한 다른 마이그레이션으로 나눠요(PostgreSQL에서 같은 트랜잭션에 섞으면 잠금이 길어짐).",
+      "<b>충돌과 정리</b>: 두 개발자가 각자 브랜치에서 orders 앱 마이그레이션을 만들면 0004_add_memo와 0004_add_coupon처럼 <b>같은 부모를 가진 두 리프</b>가 생겨, 병합 후 migrate가 'Conflicting migrations detected' 오류를 내요. 해결: (1) <b>makemigrations --merge</b>로 둘을 부모로 하는 병합 마이그레이션 생성(서로 독립적인 변경일 때), (2) 아직 운영에 나가지 않았다면 한쪽 마이그레이션을 지우고 rebase 후 다시 생성하는 게 이력이 깔끔해요. 오래된 프로젝트에 마이그레이션 파일이 수백 개 쌓여 테스트 DB 생성이 느려지면 <b>squashmigrations orders 0001 0050</b>으로 하나로 압축해요 — replaces 속성으로 옛 파일을 대체하고, 모든 환경에 적용된 걸 확인한 뒤 옛 파일을 지우는 2단계로 진행해요. 실수로 DB 상태와 기록이 어긋났을 땐 migrate --fake(실행 없이 기록만)를 쓰지만 원인을 이해한 뒤에만 써요.",
+      "<b>무중단 마이그레이션</b>: 롤링 배포 중에는 <b>옛 코드와 새 코드가 동시에</b> 같은 DB를 써요. 그래서 '한 번에' 바꾸면 깨져요 — 컬럼을 삭제하는 마이그레이션을 먼저 실행하면 아직 살아 있는 옛 코드가 그 컬럼을 SELECT하다 오류. 원칙은 <b>expand → migrate → contract</b>: (1) <b>확장</b> — 새 컬럼을 null=True(또는 db_default)로 추가, 옛 코드는 영향 없음, (2) 새 코드 배포(새·옛 컬럼 모두 쓰기), 데이터 이전(배치), (3) 다음 배포에서 NOT NULL 전환·<b>옛 컬럼 삭제</b>(먼저 코드에서 참조 제거 — SeparateDatabaseAndState 활용). 이름 변경(RenameField)도 같은 이유로 '새 컬럼 추가 → 복사 → 옛 컬럼 삭제'로 나눠요. <b>잠금</b>: 큰 테이블에 NOT NULL 컬럼을 기본값과 함께 추가하거나 인덱스를 만들면 테이블이 잠겨 서비스가 멈출 수 있어요 — PostgreSQL은 <b>AddIndexConcurrently</b>(contrib.postgres.operations, 마이그레이션에 atomic = False 필요), lock_timeout 설정, MySQL은 온라인 DDL 도구. 실행 전 sqlmigrate로 SQL을 보고, 운영 데이터 규모의 스테이징에서 소요 시간을 재 보는 습관이 사고를 막아요. django-pg-zero-downtime-migrations 같은 도구도 있어요.",
+    ],
+    points: [
+      "데이터 이전 = <b>RunPython(forwards, backwards)</b>, 모델은 <b>apps.get_model()</b>(import X)",
+      "대량은 <b>iterator() + bulk_update</b> 배치, 스키마 · 데이터 마이그레이션 분리",
+      "충돌 → <b>makemigrations --merge</b>(또는 rebase 재생성), 정리 → <b>squashmigrations</b>",
+      "무중단 = <b>expand → migrate → contract</b>, 삭제 · 이름 변경은 여러 배포로",
+      "큰 테이블 <b>잠금</b> 주의: AddIndexConcurrently · lock_timeout · 스테이징 측정, --fake는 신중히",
+    ],
+    practice: [
+      { tag: "Django", text: "RunPython 안에서 from orders.models import Order를 쓰면 지금은 동작해도, 나중에 Order에 필드가 추가된 뒤 새 환경에서 처음부터 migrate하면 아직 없는 컬럼을 조회하다 실패해요. 항상 Order = apps.get_model('orders', 'Order')를 쓰세요." },
+      { tag: "AWS", text: "수백만 행의 RDS 테이블에 인덱스를 추가할 땐 AddIndexConcurrently를 쓰고 그 마이그레이션 파일에 atomic = False를 두세요. 배포 전 스냅샷에서 복원한 스테이징 DB로 소요 시간을 재 보고, 트래픽이 적은 시간에 실행하세요." },
+    ],
+    tables: [{
+      title: "컬럼 삭제를 안전하게 (롤링 배포)",
+      head: ["배포", "코드", "마이그레이션"],
+      rows: [
+        ["1차", "옛 컬럼 참조 제거", "(없음 · 또는 state만 제거)"],
+        ["2차", "변경 없음", "RemoveField (DB 컬럼 삭제)"],
+        ["이름 변경 1차", "새 · 옛 컬럼 모두 쓰기", "새 컬럼 추가 + 데이터 복사"],
+        ["이름 변경 2차", "새 컬럼만 사용", "옛 컬럼 삭제"],
+      ],
+    }],
+    terms: [
+      ["RunPython", "마이그레이션에서 파이썬 함수를 실행하는 작업"],
+      ["역사적 모델", "마이그레이션 시점의 모델 상태 (apps.get_model)"],
+      ["squashmigrations", "여러 마이그레이션을 하나로 압축하는 명령"],
+      ["expand–contract", "추가 → 이전 → 제거 순으로 나누는 무중단 변경 패턴"],
+      ["AddIndexConcurrently", "테이블 잠금 없이 인덱스를 만드는 PostgreSQL 작업"],
+    ],
+  },
+];

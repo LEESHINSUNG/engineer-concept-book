@@ -1,0 +1,576 @@
+/* 챕터 8. Django ORM */
+window.BOOK.chapters.find((c) => c.id === "ch8").concepts = [
+  /* ---------- 8-1 ORM ---------- */
+  {
+    id: "orm", file: "ch8/01-orm.html",
+    title: "Django ORM과 QuerySet",
+    summary: "Django ORM은 파이썬 코드로 DB를 다루게 해 주는 계층으로, 모델의 매니저(objects)가 QuerySet을 만든다. QuerySet은 지연 평가되어 반복·슬라이스·len·list·bool 같은 평가 시점에 SQL 한 번을 실행하고 결과를 캐시한다. str(qs.query)·connection.queries·Debug Toolbar로 실제 SQL을 확인한다",
+    analogy: {
+      icon: "📋", title: "주문 메모와 주방",
+      text: [
+        "QuerySet은 '<b>결제된 주문, 최신순, 20개</b>'라고 적는 <b>주문 메모</b>예요. 메모를 고치고 덧붙이는 동안엔 주방(DB)이 움직이지 않아요.",
+        "실제로 <b>음식을 꺼내 달라고 할 때</b>(반복·출력) 한 번에 주방에 전달되고, 받은 음식은 쟁반(캐시)에 놓여요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "mgr", kind: "box", label: "Order.objects", x: 20, y: 30, w: 170, h: 44, color: "purple" },
+        { id: "qs", kind: "box", label: ".filter(status=\"paid\").order_by(\"-created_at\")[:20]", x: 210, y: 30, w: 560, h: 44, color: "blue" },
+        { id: "lazy", kind: "box", label: "지연 평가 — 아직 SQL 실행 X", x: 210, y: 95, w: 560, h: 40, color: "orange", hidden: true },
+        { id: "eval", kind: "box", label: "평가: for · list() · len() · bool · 템플릿 출력", x: 20, y: 160, w: 480, h: 44, color: "green", hidden: true },
+        { id: "db", kind: "device", icon: "🗄️", label: "SELECT … LIMIT 20", x: 640, y: 182, size: 56, hidden: true },
+        { id: "cache", kind: "box", label: "결과 캐시 (같은 qs 재사용)", x: 20, y: 225, w: 480, h: 40, color: "purple", hidden: true },
+        { id: "sql", kind: "box", label: "str(qs.query) · connection.queries · Debug Toolbar", x: 20, y: 280, w: 750, h: 36, color: "red", hidden: true },
+      ],
+      links: [{ from: "mgr", to: "qs" }, { id: "l1", from: "eval", to: "db", hidden: true }],
+    },
+    steps: [
+      { title: "매니저 → QuerySet", text: "<b>Order.objects</b>(매니저)에서 시작해 filter·order_by·슬라이스를 <b>체이닝</b>하면 QuerySet이 만들어져요.",
+        do: [{ move: { path: "mgr qs", label: "체이닝", color: "blue" } }] },
+      { title: "지연 평가", text: "QuerySet을 만들고 이어 붙이는 동안엔 <b>SQL이 실행되지 않아요</b>. 조건만 쌓여요.",
+        do: [{ show: "lazy" }, { hl: "lazy" }] },
+      { title: "평가 시점", text: "<b>반복·list()·len()·bool·템플릿 출력</b> 같은 순간에 SQL 한 번이 실행돼요.",
+        do: [{ show: "eval db l1" }, { move: { path: "eval db", label: "SQL", color: "green" } }] },
+      { title: "결과 캐시", text: "평가된 QuerySet은 결과를 <b>캐시</b>해서 같은 객체를 다시 반복해도 쿼리가 안 나가요.",
+        do: [{ show: "cache" }, { hl: "cache" }] },
+      { title: "SQL 확인", text: "<b>str(qs.query)</b>, connection.queries, <b>Debug Toolbar</b>로 실제 SQL과 쿼리 수를 확인해요.",
+        do: [{ show: "sql" }, { hl: "sql" }] },
+    ],
+    explain: [
+      "<b>ORM이란</b>: ORM(Object-Relational Mapping)은 <b>객체(파이썬 클래스)와 관계형 테이블을 연결</b>해 SQL 대신 파이썬 코드로 데이터를 다루게 하는 계층이에요. Order.objects.filter(status='paid')는 SELECT … FROM orders_order WHERE status = 'paid'로 번역돼요. 장점: (1) DB 종류에 덜 의존(7장), (2) 파라미터를 자동으로 바인딩해 <b>SQL 인젝션 방지</b>, (3) 모델·폼·Admin·DRF와 통합, (4) 관계 탐색(order.customer.name)이 자연스러움. 단점: 생성되는 SQL을 의식하지 않으면 <b>N+1 같은 성능 문제</b>를 만들기 쉬워요. 그래서 'ORM은 SQL을 몰라도 되게 하는 도구'가 아니라 '<b>SQL을 알고 더 편하게 쓰는 도구</b>'로 생각해야 해요(네트워크·서버 책의 SQL 기초 참고).",
+      "<b>매니저와 QuerySet</b>: 모든 모델은 기본 매니저 <b>objects</b>를 가져요(6-6). 매니저 메서드 — all(), filter(), exclude(), order_by(), get(), create() — 대부분이 <b>새 QuerySet을 반환</b>하므로 <b>체이닝</b>할 수 있어요: Order.objects.filter(status='paid').exclude(customer__is_test=True).order_by('-created_at')[:20]. QuerySet은 <b>불변처럼</b> 동작해 qs2 = qs.filter(…)는 qs를 바꾸지 않고 새 객체를 만들어요. 결과는 모델 인스턴스지만 values('id', 'title')(딕셔너리), values_list('id', flat=True)(튜플·값 목록)로 필요한 컬럼만 가볍게 받을 수도 있어요. QuerySet 메서드는 '새 QuerySet 반환'(filter, order_by, annotate…)과 '<b>즉시 실행</b>'(get, count, exists, first, aggregate, create, update, delete…)으로 나뉘어요.",
+      "<b>지연 평가와 캐시</b>: QuerySet은 <b>지연 평가(lazy)</b> — 만드는 시점이 아니라 결과가 필요한 시점에 SQL을 실행해요. 평가 시점: <b>반복(for)</b>, list(), len(), bool()/if qs:, repr(셸 출력), 슬라이스에 step 사용, 템플릿 출력, pickle. 평가된 QuerySet은 결과를 <b>_result_cache</b>에 저장해 다시 반복해도 쿼리가 나가지 않아요 — 그래서 orders = Order.objects.filter(…)를 변수에 담아 재사용하는 것과, 매번 Order.objects.filter(…)를 새로 쓰는 것은 쿼리 수가 달라요. 주의: 슬라이스 qs[:5]는 LIMIT 쿼리를 만들지만 이미 평가된 qs의 슬라이스는 캐시에서 잘라요. <b>SQL 확인</b>: print(qs.query)(파라미터가 대략 표시됨 — 실제 실행 SQL과 인용 처리 다를 수 있음), DEBUG=True일 때 from django.db import connection; connection.queries, qs.explain()(실행 계획), 셸에서 python manage.py shell_plus --print-sql(django-extensions), 웹에선 <b>Django Debug Toolbar</b>(13장)의 SQL 패널.",
+    ],
+    points: [
+      "ORM = <b>객체 ↔ 테이블</b> 연결, 파라미터 바인딩으로 SQL 인젝션 방지, <b>SQL을 알고 쓰기</b>",
+      "<b>objects 매니저 → QuerySet</b>, filter · exclude · order_by <b>체이닝</b>, 새 객체 반환",
+      "values · values_list(flat=True)로 필요한 컬럼만, get · count · exists · aggregate는 <b>즉시 실행</b>",
+      "<b>지연 평가</b>: for · list · len · bool · 템플릿 출력 시 SQL 1회",
+      "<b>결과 캐시</b> 재사용, <b>str(qs.query) · explain() · connection.queries · Debug Toolbar</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "뷰에서 if Order.objects.filter(user=u): 로 존재를 확인한 뒤 다시 for o in Order.objects.filter(user=u): 로 반복하면 쿼리가 두 번 나가요. qs = Order.objects.filter(user=u)를 한 번 만들고 if qs: … for o in qs:로 쓰면 캐시를 재사용해 한 번만 실행돼요." },
+      { tag: "React", text: "React 목록 화면이 느리다면 API 응답 시간을 먼저 보고, Django 쪽에서 Debug Toolbar나 django-silk(13장)로 해당 API의 쿼리 수를 확인하세요. 프런트 최적화보다 쿼리 수십 개를 하나로 줄이는 효과가 훨씬 큰 경우가 많아요." },
+    ],
+    tables: [{
+      title: "QuerySet 메서드 분류",
+      head: ["분류", "메서드"],
+      rows: [
+        ["새 QuerySet 반환", "filter · exclude · order_by · annotate · select_related · values"],
+        ["즉시 실행 (단일 값)", "get · first · last · count · exists · aggregate"],
+        ["즉시 실행 (변경)", "create · update · delete · bulk_create · get_or_create"],
+        ["평가 트리거", "for · list() · len() · bool() · 템플릿 출력"],
+      ],
+    }],
+    terms: [
+      ["ORM", "객체와 관계형 테이블을 연결하는 기술"],
+      ["QuerySet", "DB 조회 조건을 담은 지연 평가 객체"],
+      ["매니저", "모델의 QuerySet을 만드는 인터페이스 (objects)"],
+      ["지연 평가", "결과가 필요할 때까지 실행을 미루는 방식"],
+      ["explain()", "쿼리 실행 계획을 보여 주는 QuerySet 메서드"],
+    ],
+  },
+
+  /* ---------- 8-2 데이터 조회 ---------- */
+  {
+    id: "querying", file: "ch8/02-querying.html",
+    title: "데이터 조회 (all · get · filter · values)",
+    summary: "all()은 전체, filter()·exclude()는 조건, get()은 정확히 한 건을 조회하며 없거나 여러 건이면 DoesNotExist·MultipleObjectsReturned 예외가 난다. first()·last()·exists()·count()로 단일 값을 얻고, order_by·슬라이스로 정렬·페이지를 만들며, values·values_list·only·defer로 필요한 컬럼만 가져온다. 큰 데이터는 iterator()로 스트리밍한다",
+    analogy: {
+      icon: "🔍", title: "도서관 검색대",
+      text: [
+        "<b>filter</b>는 '<b>소설 중 2020년 이후</b>' 같은 조건 검색, <b>get</b>은 '<b>청구기호 813.6-ㄱ123</b>'처럼 딱 한 권 찾기예요.",
+        "책 전체를 빌려 오지 않고 <b>제목만 목록으로</b> 받을 수도 있어요(values_list).",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "all", kind: "box", label: "all() · filter() · exclude()", x: 20, y: 25, w: 370, h: 44, color: "blue" },
+        { id: "get", kind: "box", label: "get(pk=1) — 정확히 1건", x: 410, y: 25, w: 360, h: 44, color: "purple" },
+        { id: "ex", kind: "box", label: "DoesNotExist · MultipleObjectsReturned", x: 410, y: 85, w: 360, h: 40, color: "red", hidden: true },
+        { id: "one", kind: "box", label: "first() · last() · exists() · count()", x: 20, y: 85, w: 370, h: 40, color: "green", hidden: true },
+        { id: "ord", kind: "box", label: "order_by(\"-created_at\")[20:40] → LIMIT · OFFSET", x: 20, y: 150, w: 750, h: 40, color: "orange", hidden: true },
+        { id: "col", kind: "box", label: "values() · values_list(flat=True) · only() · defer()", x: 20, y: 210, w: 750, h: 40, color: "purple", hidden: true },
+        { id: "it", kind: "box", label: "iterator(chunk_size=2000) — 대량 스트리밍", x: 20, y: 270, w: 750, h: 40, color: "green", hidden: true },
+      ],
+      links: [],
+    },
+    steps: [
+      { title: "여러 건", text: "<b>all()</b>은 전체, <b>filter()</b>는 조건에 맞는 것, <b>exclude()</b>는 조건에 맞지 않는 것을 QuerySet으로 돌려줘요.",
+        do: [{ hl: "all" }] },
+      { title: "한 건", text: "<b>get()</b>은 정확히 한 건을 객체로 줘요. 없으면 <b>DoesNotExist</b>, 여러 건이면 <b>MultipleObjectsReturned</b>.",
+        do: [{ show: "ex" }, { hl: "get ex" }] },
+      { title: "단일 값", text: "<b>first()·last()</b>(없으면 None), <b>exists()</b>(존재 여부), <b>count()</b>(개수)는 가벼운 쿼리로 바로 실행돼요.",
+        do: [{ show: "one" }, { hl: "one" }] },
+      { title: "정렬 · 자르기", text: "<b>order_by</b>로 정렬하고 <b>슬라이스</b>로 LIMIT·OFFSET을 만들어요. 음수 인덱스는 지원하지 않아요.",
+        do: [{ show: "ord" }, { hl: "ord" }] },
+      { title: "필요한 만큼", text: "<b>values·values_list·only·defer</b>로 필요한 컬럼만, <b>iterator()</b>로 대량 데이터를 메모리 걱정 없이.",
+        do: [{ show: "col it" }, { hl: "col it" }] },
+    ],
+    explain: [
+      "<b>여러 건과 한 건</b>: Order.objects.<b>all()</b> — 전체 QuerySet(실행은 평가 시). <b>filter(**조건)</b> — 조건을 AND로 결합(filter(status='paid', customer=c)), <b>exclude(**조건)</b> — NOT. 조건 문법(필드__lookup)은 8-4에서 다뤄요. <b>get(**조건)</b> — 정확히 한 건을 모델 인스턴스로 반환. 결과가 없으면 <b>Order.DoesNotExist</b>, 두 건 이상이면 <b>MultipleObjectsReturned</b> 예외가 나므로 유니크한 조건(pk, unique 필드)에 쓰고, 뷰에서는 <b>get_object_or_404</b>(3-2)로 404 처리해요. 없을 수도 있는 한 건은 filter(…).<b>first()</b>(정렬 기준 첫 행 또는 None). 이후 수정 목적이라면 select_for_update()(8-7). in_bulk([1, 2, 3])은 {pk: 객체} 딕셔너리로 한 번에 가져와요.",
+      "<b>존재·개수·정렬·자르기</b>: <b>exists()</b> — 'SELECT 1 … LIMIT 1'로 가장 가볍게 존재 확인(if qs.exists():). 단, 어차피 결과를 반복할 거라면 if qs:로 평가·캐시하는 게 쿼리 한 번이에요. <b>count()</b> — SELECT COUNT(*) (이미 평가된 qs면 len()이 공짜). first()·last()·latest('created_at')·earliest(). <b>order_by('-created_at', 'id')</b> — '-'는 내림차순, 관계 필드 정렬 'customer__name', 무작위 '?'(대용량에선 매우 느림). 정렬 기준이 고유하지 않으면 페이지 사이 중복·누락이 생기니 마지막에 'id'를 넣어요(3-8). <b>슬라이스</b> — qs[:10](LIMIT 10), qs[20:40](OFFSET 20 LIMIT 20), qs[0](LIMIT 1 + 없으면 IndexError). <b>음수 인덱스 qs[-1]은 지원하지 않아요</b>(last() 사용). distinct()로 중복 제거(관계 JOIN 후 중복 행이 생길 때).",
+      "<b>필요한 컬럼만 가져오기</b>: 모델 인스턴스는 모든 컬럼을 읽어 객체를 만들어서, 큰 TextField·JSONField가 있거나 행이 많으면 무거워요. (1) <b>values('id', 'title', 'customer__name')</b> — 딕셔너리 목록(관계 필드도 가능, 모델 메서드는 못 씀), (2) <b>values_list('id', flat=True)</b> — 값 목록(다른 쿼리의 id__in 조건에 유용), values_list('id', 'title', named=True), (3) <b>only('id', 'title')</b> · <b>defer('body')</b> — 모델 인스턴스는 유지하되 일부 컬럼만 로드(나중에 빠진 필드에 접근하면 행마다 추가 쿼리 — 주의). (4) <b>iterator(chunk_size=2000)</b> — 결과를 캐시하지 않고 DB 커서로 나눠 받아 수십만 행을 처리할 때 메모리를 아껴요(CSV 내보내기·배치). 대량 처리에선 pk 기준으로 범위를 나눠 반복(keyset)하는 방법도 써요. 비동기 뷰에선 aget(), afirst(), acount(), async for 같은 a-접두사 메서드를 써요(12장).",
+    ],
+    points: [
+      "<b>all · filter · exclude</b> = QuerySet, 조건은 AND",
+      "<b>get</b> = 정확히 1건 (<b>DoesNotExist · MultipleObjectsReturned</b>), 뷰는 get_object_or_404, 없을 수 있으면 <b>first()</b>",
+      "<b>exists() · count()</b> 가벼운 확인 (반복할 거면 if qs:), latest · in_bulk",
+      "<b>order_by</b>(고유 키 포함) · <b>슬라이스 = LIMIT/OFFSET</b>, 음수 인덱스 X",
+      "<b>values · values_list(flat) · only · defer</b>, 대량은 <b>iterator()</b>, async는 a-메서드",
+    ],
+    practice: [
+      { tag: "Django", text: "관리자용 CSV 내보내기에서 for o in Order.objects.all(): 로 50만 건을 돌리면 결과 캐시 때문에 메모리가 폭증해요. Order.objects.values_list('id', 'total', 'created_at').iterator(chunk_size=5000)로 바꾸고 StreamingHttpResponse로 내려 보내세요." },
+      { tag: "실무", text: "로그인 사용자의 장바구니를 Cart.objects.get(user=request.user)로 가져오면 장바구니가 없을 때 500 오류가 나요. 생성이 맞다면 get_or_create(8-3), 없을 수 있다면 filter(...).first()로 None을 처리하세요." },
+    ],
+    tables: [{
+      title: "한 건 조회 방법 비교",
+      head: ["메서드", "없을 때", "여러 건일 때"],
+      rows: [
+        ["get()", "DoesNotExist 예외", "MultipleObjectsReturned"],
+        ["get_object_or_404()", "Http404", "MultipleObjectsReturned"],
+        ["first() · last()", "None", "첫 · 마지막 행"],
+        ["qs[0]", "IndexError", "첫 행"],
+      ],
+    }],
+    terms: [
+      ["filter", "조건에 맞는 행을 고르는 QuerySet 메서드"],
+      ["get", "조건에 맞는 정확히 한 건을 반환하는 메서드"],
+      ["exists", "조건에 맞는 행의 존재 여부만 확인하는 메서드"],
+      ["values_list", "필드 값을 튜플·값 목록으로 반환하는 메서드"],
+      ["iterator", "결과를 캐시하지 않고 나눠 읽는 메서드"],
+    ],
+  },
+
+  /* ---------- 8-3 생성 · 수정 · 삭제 ---------- */
+  {
+    id: "crud", file: "ch8/03-crud.html",
+    title: "생성 · 수정 · 삭제 (CUD)",
+    summary: "객체는 create()나 인스턴스 save()로 만들고, 필드를 바꾼 뒤 save(update_fields=…)로 수정하거나 QuerySet.update()로 일괄 수정한다. get_or_create·update_or_create로 조회와 생성을 묶고, bulk_create·bulk_update로 대량 처리한다. delete()는 on_delete 규칙에 따라 연쇄 삭제하며, F() 식으로 경쟁 없이 값을 증감한다",
+    analogy: {
+      icon: "✏️", title: "장부 기입 · 정정 · 삭제",
+      text: [
+        "장부에 <b>새 줄을 쓰고(create)</b>, 틀린 칸만 <b>정정하고(update_fields)</b>, 필요 없으면 <b>지우는(delete)</b> 일이에요.",
+        "'<b>재고 1 줄이기</b>'는 '지금 숫자를 읽고 빼서 다시 쓰기'가 아니라 <b>장부에 직접 '−1'이라고 적는 것</b>(F 식)이 안전해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "c", kind: "box", label: "Order.objects.create(…) · obj.save()", x: 20, y: 25, w: 370, h: 44, color: "green" },
+        { id: "u", kind: "box", label: "obj.save(update_fields=[\"status\"])", x: 410, y: 25, w: 360, h: 44, color: "blue" },
+        { id: "goc", kind: "box", label: "get_or_create · update_or_create", x: 20, y: 85, w: 370, h: 44, color: "green", hidden: true },
+        { id: "qu", kind: "box", label: "qs.update(status=\"canceled\") — 일괄", x: 410, y: 85, w: 360, h: 44, color: "blue", hidden: true },
+        { id: "bulk", kind: "box", label: "bulk_create · bulk_update (save · 시그널 X)", x: 20, y: 150, w: 750, h: 40, color: "purple", hidden: true },
+        { id: "f", kind: "box", label: "F(\"stock\") - 1 → UPDATE SET stock = stock - 1", x: 20, y: 210, w: 750, h: 40, color: "orange", hidden: true },
+        { id: "d", kind: "box", label: "obj.delete() · qs.delete() → on_delete 연쇄", x: 20, y: 270, w: 750, h: 40, color: "red", hidden: true },
+      ],
+      links: [],
+    },
+    steps: [
+      { title: "생성", text: "<b>create()</b>는 만들고 바로 저장해요. 인스턴스를 만든 뒤 <b>save()</b>해도 같아요(INSERT).",
+        do: [{ hl: "c" }] },
+      { title: "수정", text: "필드를 바꾸고 <b>save()</b>(UPDATE). <b>update_fields</b>로 바꾼 컬럼만 저장하면 덮어쓰기 위험이 줄어요.",
+        do: [{ hl: "u" }] },
+      { title: "조회 + 생성 · 일괄", text: "<b>get_or_create·update_or_create</b>로 '있으면 가져오고 없으면 만들기', <b>qs.update()</b>로 여러 행을 한 번에.",
+        do: [{ show: "goc qu" }, { hl: "goc qu" }] },
+      { title: "대량 · F 식", text: "<b>bulk_create·bulk_update</b>로 대량 처리, <b>F()</b>로 DB가 직접 값을 증감해 경쟁 조건을 막아요.",
+        do: [{ show: "bulk f" }, { hl: "bulk f" }] },
+      { title: "삭제", text: "<b>delete()</b>는 관계의 <b>on_delete</b> 규칙대로 연쇄 삭제하고, 삭제된 개수를 돌려줘요.",
+        do: [{ show: "d" }, { hl: "d" }] },
+    ],
+    explain: [
+      "<b>생성</b>: (1) <b>Order.objects.create(customer=c, quantity=2)</b> — 객체 생성 + INSERT를 한 번에, 저장된 객체 반환(pk 포함). (2) o = Order(customer=c, quantity=2); o.full_clean()(필요 시 검증 — 5-3); <b>o.save()</b> — pk가 없으면 INSERT. (3) <b>get_or_create</b>(defaults={…}, **조회조건) — 있으면 가져오고 없으면 만들어 (obj, created) 튜플 반환: cart, created = Cart.objects.get_or_create(user=request.user). 조회 조건에는 유니크한 필드를 써요 — 동시에 두 요청이 들어오면 둘 다 '없음'을 보고 INSERT할 수 있어, DB 유니크 제약이 있어야 한쪽이 IntegrityError 후 재조회로 안전하게 처리돼요. (4) <b>update_or_create</b>(defaults=…, create_defaults=…(5.0+)) — 있으면 갱신, 없으면 생성(외부 데이터 동기화에 유용). (5) <b>bulk_create(objs, batch_size=1000)</b> — INSERT를 묶어 빠르게. 단, <b>save()·시그널이 호출되지 않고</b>, DB에 따라 pk가 채워지지 않을 수 있어요(PostgreSQL은 채움). ignore_conflicts·update_conflicts(upsert) 옵션도 있어요.",
+      "<b>수정</b>: (1) 인스턴스 수정 — o.status = 'paid'; <b>o.save(update_fields=['status', 'updated_at'])</b>. update_fields 없이 save()하면 <b>모든 컬럼</b>을 UPDATE해서, 그사이 다른 요청이 바꾼 값을 옛 값으로 덮어쓸 수 있어요(lost update). auto_now 필드도 update_fields에 넣어야 갱신돼요. (2) <b>QuerySet.update(**값)</b> — Order.objects.filter(status='pending', created_at__lt=cutoff).update(status='expired'): UPDATE 한 번으로 여러 행, 영향받은 행 수 반환. 하지만 <b>save()·시그널·auto_now가 실행되지 않아요</b>(6-6). (3) <b>F() 식</b> — Product.objects.filter(pk=p.pk).update(stock=<b>F('stock') - 1</b>) → UPDATE … SET stock = stock - 1. 파이썬에서 p.stock -= 1; p.save()로 하면 두 요청이 같은 값을 읽고 각각 1을 빼 재고가 한 번만 줄어드는 <b>경쟁 조건</b>이 생겨요. F는 DB가 현재 값으로 계산하므로 안전해요. 인스턴스에 F를 대입했다면 p.refresh_from_db()로 실제 값을 다시 읽어요. (4) <b>bulk_update(objs, ['price'], batch_size=500)</b> — 여러 객체의 서로 다른 값을 한 번에.",
+      "<b>삭제</b>: <b>o.delete()</b> — 한 행 삭제, qs.delete() — 조건에 맞는 여러 행. 반환값은 (전체 삭제 수, {모델별 삭제 수}). Django는 삭제 전에 관계를 따라가며 <b>on_delete</b>(6-5)를 적용해요 — CASCADE면 관련 행도 삭제(pre_delete·post_delete 시그널 발생을 위해 파이썬에서 수집하므로 대량 연쇄 삭제는 느릴 수 있음), PROTECT면 ProtectedError. 주의: (1) 삭제는 되돌리기 어려우니 Admin의 삭제 확인 화면처럼 '<b>무엇이 함께 지워지는지</b>' 보여 주는 게 좋아요, (2) 중요한 데이터는 <b>소프트 삭제</b>(is_deleted·deleted_at + 기본 매니저 필터, 6-6), (3) 여러 테이블에 걸친 생성·수정·삭제는 <b>transaction.atomic</b>으로 묶어 중간 실패 시 일관성을 지켜요(8-7). 비동기에선 acreate(), asave(), adelete(), aupdate_or_create().",
+    ],
+    points: [
+      "생성: <b>create()</b> · save() · <b>get_or_create</b>(유니크 제약과 함께) · update_or_create",
+      "수정: <b>save(update_fields=…)</b>로 덮어쓰기 방지, <b>qs.update()</b> 일괄 (save · 시그널 X)",
+      "<b>F('stock') - 1</b>로 DB에서 계산 → 경쟁 조건 방지, refresh_from_db()",
+      "<b>bulk_create · bulk_update</b>(batch_size, save · 시그널 X, upsert 옵션)",
+      "삭제: <b>delete()</b> → on_delete 연쇄 · ProtectedError, 소프트 삭제, <b>atomic</b>으로 묶기",
+    ],
+    practice: [
+      { tag: "Django", text: "조회수 증가를 post.views += 1; post.save()로 하면 동시 접속 시 카운트가 누락되고, 다른 필드까지 덮어써요. Post.objects.filter(pk=post.pk).update(views=F('views') + 1)로 바꾸면 UPDATE 한 번으로 정확히 증가해요." },
+      { tag: "실무", text: "외부 쇼핑몰 상품 1만 건을 동기화할 때 update_or_create를 반복하면 2만 번의 쿼리가 나가요. 기존 상품 코드를 in_bulk로 한 번에 읽고 신규는 bulk_create, 변경분은 bulk_update로 나누거나 bulk_create(update_conflicts=True)로 upsert하세요." },
+    ],
+    tables: [{
+      title: "save · 시그널 호출 여부",
+      head: ["작업", "save() 호출", "시그널"],
+      rows: [
+        ["obj.save() · create()", "O", "pre/post_save"],
+        ["qs.update()", "X", "X"],
+        ["bulk_create · bulk_update", "X", "X"],
+        ["obj.delete()", "-", "pre/post_delete"],
+        ["qs.delete()", "-", "pre/post_delete (행마다)"],
+      ],
+    }],
+    terms: [
+      ["create", "객체를 만들고 바로 저장하는 매니저 메서드"],
+      ["update_fields", "지정한 필드만 저장하는 save 인자"],
+      ["F 식", "DB의 현재 컬럼 값을 참조하는 표현식"],
+      ["get_or_create", "있으면 조회하고 없으면 생성하는 메서드"],
+      ["bulk_create", "여러 객체를 한 번에 INSERT하는 메서드"],
+    ],
+  },
+
+  /* ---------- 8-4 필터와 lookup ---------- */
+  {
+    id: "lookups", file: "ch8/04-lookups.html",
+    title: "필터와 조회 조건 (lookup · Q)",
+    summary: "필터 조건은 필드__lookup=값 형태로 exact·iexact·contains·icontains·in·gt·gte·range·isnull·startswith·날짜 변환(year·date) 등을 쓰며, 이중 밑줄로 관계를 따라간다. 여러 조건은 filter 인자로 AND, Q 객체의 |·&·~로 OR·NOT을 표현한다. 다대다·역방향 관계 필터는 중복 행과 filter 체인 의미 차이에 주의한다",
+    analogy: {
+      icon: "🎛️", title: "검색 필터 패널",
+      text: [
+        "쇼핑몰 검색 패널에서 '<b>가격 1만~3만원</b>', '<b>이름에 \"셔츠\" 포함</b>', '<b>브랜드 A 또는 B</b>'를 고르는 것과 같아요.",
+        "체크 항목이 여러 개면 <b>모두 만족(AND)</b>, '또는'이 필요하면 <b>Q 객체</b>로 묶어요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "syn", kind: "box", label: "필드__lookup=값", x: 20, y: 30, w: 220, h: 44, color: "purple" },
+        { id: "l1", kind: "box", label: "exact · iexact · contains · icontains · startswith", x: 260, y: 30, w: 510, h: 44, color: "blue" },
+        { id: "l2", kind: "box", label: "in · gt · gte · lt · range · isnull", x: 260, y: 85, w: 510, h: 40, color: "blue", hidden: true },
+        { id: "l3", kind: "box", label: "created_at__date · __year · __month", x: 260, y: 135, w: 510, h: 40, color: "blue", hidden: true },
+        { id: "rel", kind: "box", label: "customer__city__name=\"Fukuoka\" (JOIN)", x: 20, y: 195, w: 370, h: 44, color: "green", hidden: true },
+        { id: "q", kind: "box", label: "Q(a) | Q(b) · ~Q(c)", x: 410, y: 195, w: 360, h: 44, color: "orange", hidden: true },
+        { id: "dup", kind: "box", label: "M:N · 역방향 필터 → 중복 행 · distinct()", x: 20, y: 265, w: 750, h: 40, color: "red", hidden: true },
+      ],
+      links: [{ from: "syn", to: "l1" }],
+    },
+    steps: [
+      { title: "lookup 문법", text: "<b>필드__lookup=값</b>. lookup을 생략하면 <b>exact</b>예요. i가 붙으면 대소문자 무시.",
+        do: [{ hl: "syn l1" }] },
+      { title: "비교 · 범위", text: "<b>in</b>(목록), <b>gt·gte·lt·lte</b>, <b>range</b>(사이), <b>isnull</b>(NULL 여부).",
+        do: [{ show: "l2" }, { hl: "l2" }] },
+      { title: "날짜 변환", text: "<b>__date·__year·__month·__week_day</b>로 날짜 일부를 비교해요. 타임존 변환이 적용돼요.",
+        do: [{ show: "l3" }, { hl: "l3" }] },
+      { title: "관계 · OR", text: "<b>이중 밑줄</b>로 관계를 따라가(JOIN) 조건을 걸고, <b>Q</b>로 OR(|)·NOT(~)을 표현해요.",
+        do: [{ show: "rel q" }, { hl: "rel q" }] },
+      { title: "중복 주의", text: "다대다·역방향 관계로 필터하면 <b>같은 행이 여러 번</b> 나올 수 있어요. distinct()나 Exists를 써요.",
+        do: [{ show: "dup" }, { hl: "dup" }] },
+    ],
+    explain: [
+      "<b>필드 lookup</b>: filter·exclude·get의 키워드 인자는 <b>필드명__lookup=값</b> 형식이에요. 주요 lookup: <b>exact</b>(생략 시 기본 — filter(status='paid')), <b>iexact</b>(대소문자 무시 일치 — 이메일 비교), <b>contains · icontains</b>(LIKE '%값%' — 부분 검색, 인덱스를 못 타 대용량에선 느림 → 전문 검색·trigram), startswith · istartswith · endswith, <b>in</b>(filter(id__in=[1, 2, 3]) 또는 서브쿼리 QuerySet), <b>gt · gte · lt · lte</b>(비교), <b>range</b>(filter(price__range=(10000, 30000)) — BETWEEN, 양 끝 포함), <b>isnull</b>(filter(shipped_at__isnull=True)), regex · iregex. 값으로 None을 주면 filter(x=None)은 IS NULL로 바뀌어요. JSONField는 filter(data__color='red'), data__has_key='size'처럼 키 경로로 조회해요(DB 지원 필요).",
+      "<b>날짜와 관계 lookup</b>: 날짜·시간 필드엔 <b>변환(transform)</b>을 이어 붙여요 — created_at__<b>date</b>=date(2026, 11, 13), created_at__<b>year</b>=2026, __month, __day, __week_day, __hour, created_at__date__gte=…. USE_TZ=True면 현재 타임존 기준으로 변환해 비교하는데, 컬럼에 함수를 씌우므로 인덱스를 못 탈 수 있어 '<b>범위 조건</b>'(created_at__gte=start, created_at__lt=end)이 대용량에서 더 빨라요. <b>관계 따라가기</b>: 이중 밑줄로 FK·1:1·역방향·M:N을 따라가 JOIN이 생겨요 — Order.objects.filter(customer__city__name='Fukuoka'), Customer.objects.filter(orders__status='paid')(역방향 — related_name 사용). 같은 이중 밑줄 문법이 order_by, values, annotate에서도 동작해요.",
+      "<b>Q 객체와 주의점</b>: filter(a=1, b=2)나 filter(a=1).filter(b=2)는 AND예요. OR·NOT·복합 조건은 <b>Q</b>: from django.db.models import Q; Order.objects.filter(<b>Q(status='paid') | Q(status='shipped')</b>, ~Q(customer__is_test=True)) — | OR, & AND, ~ NOT, Q와 키워드 인자를 섞을 땐 Q를 앞에. 검색창 하나로 여러 필드 검색: q = Q(); for word in terms: q &= Q(title__icontains=word) | Q(memo__icontains=word). 주의: (1) <b>다대다·역방향 관계 필터는 JOIN 때문에 같은 행이 여러 번</b> 나올 수 있어요(태그 두 개가 맞으면 상품이 두 번) → distinct() 또는 <b>Exists</b> 서브쿼리(8-5)로 해결. (2) 다값 관계에서 filter(tags__name='a', tags__color='red')(한 태그가 두 조건 모두 만족)와 filter(tags__name='a').filter(tags__color='red')(각 조건을 만족하는 태그가 따로 있어도 됨)는 <b>의미가 달라요</b>. (3) exclude는 다값 관계에서 직관과 다르게 동작할 수 있어 ~Exists가 명확해요. (4) 사용자 입력으로 필드명·lookup을 동적으로 만들면(filter(**request.GET)) 민감 필드 조회가 가능해지니 허용 목록을 둬요(django-filter 활용 — 15장).",
+    ],
+    points: [
+      "<b>필드__lookup=값</b>, 기본 exact, <b>iexact · icontains</b>(대소문자 무시)",
+      "<b>in · gt · gte · lt · lte · range · isnull</b>, JSONField 키 조회",
+      "날짜 <b>__date · __year · __month</b> (대용량은 <b>범위 조건</b>이 인덱스에 유리)",
+      "<b>이중 밑줄로 관계 JOIN</b>(역방향은 related_name), <b>Q</b>로 OR(|) · NOT(~)",
+      "M:N · 역방향 필터 → <b>중복 행 · distinct() · Exists</b>, filter 한 번 vs 체인 의미 차이",
+    ],
+    practice: [
+      { tag: "Django", text: "'오늘 주문'을 filter(created_at__date=today)로 조회하면 created_at 인덱스를 못 타 큰 테이블에서 느려질 수 있어요. start = 오늘 0시(aware), end = start + timedelta(days=1)로 filter(created_at__gte=start, created_at__lt=end) 범위 조건을 쓰세요." },
+      { tag: "React", text: "React 검색 화면에서 ?status=paid&min_price=10000 같은 조건을 보낼 때 Django에서 filter(**request.GET.dict())로 바로 넘기면 password__startswith 같은 조건도 가능해져요. django-filter의 FilterSet으로 허용 필드와 lookup을 명시하세요." },
+    ],
+    tables: [{
+      title: "자주 쓰는 lookup",
+      head: ["lookup", "SQL", "예"],
+      rows: [
+        ["exact · iexact", "= · UPPER() =", "status=\"paid\""],
+        ["icontains", "ILIKE %값%", "title__icontains=\"셔츠\""],
+        ["in", "IN (…)", "id__in=[1, 2]"],
+        ["gte · lt", ">= · <", "price__gte=10000"],
+        ["range", "BETWEEN", "created_at__range=(a, b)"],
+        ["isnull", "IS NULL", "shipped_at__isnull=True"],
+      ],
+    }],
+    terms: [
+      ["lookup", "필드 조건의 비교 방식 (exact, gte 등)"],
+      ["Q 객체", "OR·NOT 등 복합 조건을 표현하는 객체"],
+      ["transform", "__date·__year처럼 값을 변환해 비교하는 lookup"],
+      ["이중 밑줄", "관계·lookup을 연결하는 ORM 표기 (__)"],
+      ["distinct", "중복 행을 제거하는 QuerySet 메서드"],
+    ],
+  },
+
+  /* ---------- 8-5 집계 ---------- */
+  {
+    id: "aggregations", file: "ch8/05-aggregations.html",
+    title: "집계와 annotate (Count · Sum · 서브쿼리)",
+    summary: "aggregate()는 QuerySet 전체를 하나의 값(딕셔너리)으로 집계하고, annotate()는 각 행에 계산 값을 붙인다. values()와 annotate()를 함께 쓰면 GROUP BY가 되며, Count·Sum·Avg·Max·Min, filter 인자, Case/When, Coalesce, Subquery·OuterRef·Exists로 복잡한 계산을 DB에서 처리한다. 여러 관계를 동시에 집계하면 JOIN으로 값이 부풀 수 있다",
+    analogy: {
+      icon: "🧮", title: "엑셀 합계와 피벗 테이블",
+      text: [
+        "<b>aggregate</b>는 시트 맨 아래 '<b>전체 합계</b>' 한 칸, <b>annotate</b>는 각 줄 옆에 '<b>이 고객의 주문 수</b>' 열을 추가하는 거예요.",
+        "<b>values + annotate</b>는 '<b>월별 매출</b>'처럼 묶어서 계산하는 <b>피벗 테이블</b>이에요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "agg", kind: "box", label: "aggregate(total=Sum(\"amount\")) → {\"total\": …}", x: 20, y: 25, w: 750, h: 44, color: "blue" },
+        { id: "ann", kind: "box", label: "annotate(order_count=Count(\"orders\")) → 행마다", x: 20, y: 85, w: 750, h: 44, color: "green", hidden: true },
+        { id: "grp", kind: "box", label: "values(\"status\").annotate(n=Count(\"id\")) → GROUP BY", x: 20, y: 145, w: 750, h: 44, color: "purple", hidden: true },
+        { id: "cond", kind: "box", label: "Count(filter=Q(…)) · Case/When · Coalesce", x: 20, y: 205, w: 370, h: 44, color: "orange", hidden: true },
+        { id: "sub", kind: "box", label: "Subquery · OuterRef · Exists", x: 410, y: 205, w: 360, h: 44, color: "orange", hidden: true },
+        { id: "warn", kind: "box", label: "여러 관계 동시 Count → JOIN 부풀림 (distinct · 서브쿼리)", x: 20, y: 270, w: 750, h: 40, color: "red", hidden: true },
+      ],
+      links: [],
+    },
+    steps: [
+      { title: "aggregate", text: "<b>aggregate()</b>는 QuerySet 전체를 집계해 <b>딕셔너리 하나</b>를 반환해요(즉시 실행).",
+        do: [{ hl: "agg" }] },
+      { title: "annotate", text: "<b>annotate()</b>는 각 행에 계산 값을 <b>새 속성</b>으로 붙여요. 정렬·필터에도 쓸 수 있어요.",
+        do: [{ show: "ann" }, { hl: "ann" }] },
+      { title: "GROUP BY", text: "<b>values()</b>로 묶을 기준을 정한 뒤 annotate하면 <b>그룹별 집계</b>가 돼요.",
+        do: [{ show: "grp" }, { hl: "grp" }] },
+      { title: "조건 · 서브쿼리", text: "<b>Count(filter=Q())</b>, <b>Case/When</b>, <b>Subquery·OuterRef·Exists</b>로 복잡한 계산도 DB에서 해요.",
+        do: [{ show: "cond sub" }, { hl: "cond sub" }] },
+      { title: "부풀림 주의", text: "두 관계를 함께 Count·Sum하면 <b>JOIN 곱</b>으로 값이 커져요. distinct=True나 서브쿼리로 나눠요.",
+        do: [{ show: "warn" }, { hl: "warn" }] },
+    ],
+    explain: [
+      "<b>aggregate와 annotate</b>: 집계 함수 — <b>Count, Sum, Avg, Max, Min</b>, StdDev, Variance(django.db.models). <b>aggregate()</b>는 QuerySet 전체를 대상으로 계산해 <b>딕셔너리</b>를 즉시 반환해요: Order.objects.filter(status='paid').aggregate(total=Sum('amount'), avg=Avg('amount')) → {'total': Decimal('1250000'), 'avg': …}. 결과가 없으면 Sum은 None이므로 <b>Sum('amount', default=0)</b>(4.0+)이나 Coalesce를 써요. <b>annotate()</b>는 <b>각 행</b>에 계산 값을 붙여 QuerySet을 반환해요: customers = Customer.objects.annotate(order_count=Count('orders'), spent=Sum('orders__amount')) → c.order_count. 붙인 값으로 <b>filter(order_count__gte=5)</b>(SQL의 HAVING)와 order_by('-spent')를 할 수 있어요. 템플릿에서 행마다 {{ c.orders.count }}를 부르던 N+1(4-3)을 쿼리 한 번으로 바꾸는 핵심 도구예요.",
+      "<b>GROUP BY와 조건부 집계</b>: <b>values()로 그룹 기준을 먼저</b> 정하고 annotate하면 GROUP BY가 돼요: Order.objects.values('status').annotate(n=Count('id'), total=Sum('amount')).order_by('status') → [{'status': 'paid', 'n': 120, 'total': …}, …]. 월별 매출은 TruncMonth: .annotate(month=TruncMonth('created_at')).values('month').annotate(total=Sum('amount')).order_by('month'). 주의 — annotate와 values의 <b>순서</b>에 따라 의미가 달라지고, Meta.ordering의 필드가 GROUP BY에 끼어들어 그룹이 쪼개질 수 있어 order_by()로 명시해요. <b>조건부 집계</b>: Count('orders', <b>filter=Q(orders__status='paid')</b>) — 한 쿼리에서 상태별 개수를 여러 열로. <b>Case/When</b>: annotate(grade=Case(When(spent__gte=1000000, then=Value('VIP')), default=Value('일반'))). <b>F 식 계산</b>: annotate(line_total=F('quantity') * F('unit_price')), ExpressionWrapper로 타입 지정. 함수: Coalesce, Concat, Lower, Now, Extract, Round 등 django.db.models.functions.",
+      "<b>서브쿼리와 함정</b>: 행마다 '관련 테이블에서 하나의 값'이 필요하면 <b>Subquery + OuterRef</b>: latest = Order.objects.filter(customer=<b>OuterRef('pk')</b>).order_by('-created_at'); Customer.objects.annotate(last_order_at=<b>Subquery(latest.values('created_at')[:1])</b>). 존재 여부는 <b>Exists</b>: Customer.objects.annotate(has_paid=Exists(Order.objects.filter(customer=OuterRef('pk'), status='paid'))).filter(has_paid=True) — 역방향 필터의 중복 문제(8-4)도 없어요. <b>부풀림 함정</b>: Customer.objects.annotate(orders_n=Count('orders'), reviews_n=Count('reviews'))처럼 <b>두 개의 다값 관계</b>를 함께 집계하면 orders × reviews로 JOIN된 행을 세어 값이 곱해져요. Count('orders', distinct=True)로 개수는 고칠 수 있지만 Sum은 distinct로 해결되지 않으니 <b>서브쿼리로 각각</b> 계산해요. 대시보드처럼 무거운 집계는 결과를 캐시하거나(12장), 집계 테이블을 배치로 미리 만들어 두는 것도 방법이에요.",
+    ],
+    points: [
+      "<b>aggregate</b> = 전체 → 딕셔너리 (즉시), <b>Sum(default=0)</b> · Coalesce",
+      "<b>annotate</b> = 행마다 계산 값, filter(HAVING) · order_by 가능 → <b>N+1 해결</b>",
+      "<b>values() → annotate()</b> = GROUP BY, TruncMonth, 정렬이 그룹에 끼어듦 주의",
+      "<b>Count(filter=Q)</b> · <b>Case/When</b> · F 식 · <b>Subquery · OuterRef · Exists</b>",
+      "두 다값 관계 동시 집계 → <b>JOIN 부풀림</b> (distinct는 Count만, Sum은 서브쿼리)",
+    ],
+    practice: [
+      { tag: "Django", text: "관리자 대시보드의 '상태별 주문 수'를 상태마다 count()를 따로 호출하면 쿼리가 상태 수만큼 나가요. Order.objects.aggregate(paid=Count('id', filter=Q(status='paid')), pending=Count('id', filter=Q(status='pending')), …)로 한 번에 받으세요." },
+      { tag: "React", text: "React 차트(월별 매출)용 API는 Order.objects.filter(…).annotate(month=TruncMonth('created_at')).values('month').annotate(total=Sum('amount', default=0)).order_by('month')로 DB에서 묶어 보내세요. 전체 주문을 내려보내 프런트에서 합치는 것보다 훨씬 가벼워요." },
+    ],
+    tables: [{
+      title: "집계 도구 정리",
+      head: ["목적", "도구"],
+      rows: [
+        ["전체 합계 · 평균", "aggregate(Sum · Avg)"],
+        ["행마다 개수 · 합계", "annotate(Count · Sum)"],
+        ["그룹별 집계", "values(기준).annotate(…)"],
+        ["조건별 개수", "Count(filter=Q(…))"],
+        ["관련 행의 최신 값", "Subquery + OuterRef"],
+        ["관련 행 존재 여부", "Exists"],
+      ],
+    }],
+    terms: [
+      ["aggregate", "QuerySet 전체를 집계해 딕셔너리로 반환하는 메서드"],
+      ["annotate", "각 행에 계산 값을 추가하는 메서드"],
+      ["GROUP BY", "기준 값별로 행을 묶어 집계하는 SQL 절"],
+      ["OuterRef", "서브쿼리에서 바깥 쿼리의 값을 참조하는 표현식"],
+      ["Exists", "관련 행 존재 여부를 서브쿼리로 검사하는 표현식"],
+    ],
+  },
+
+  /* ---------- 8-6 Raw SQL ---------- */
+  {
+    id: "raw-sql", file: "ch8/06-raw-sql.html",
+    title: "Raw SQL 쿼리",
+    summary: "ORM으로 표현하기 어려운 쿼리는 Manager.raw()로 모델 인스턴스를 받거나, connection.cursor()로 SQL을 직접 실행한다. 값은 반드시 params로 바인딩하고 문자열 포매팅으로 SQL을 만들지 않는다. RawSQL·Func 같은 표현식으로 ORM에 SQL 조각을 섞을 수 있으며, Raw SQL은 DB 이식성과 유지보수 비용을 고려해 최소한으로 쓴다",
+    analogy: {
+      icon: "🗝️", title: "주방에 직접 들어가기",
+      text: [
+        "보통은 <b>메뉴판(ORM)</b>으로 주문하지만, 메뉴에 없는 요리는 <b>주방에 직접 들어가 요리법(SQL)</b>을 전달해요.",
+        "이때 손님이 쓴 메모를 <b>요리법에 그대로 붙여 넣으면</b> 큰일이 나요. 재료(값)는 <b>따로 전달</b>(params)해야 해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "raw", kind: "box", label: "Order.objects.raw(sql, params) → 모델 인스턴스", x: 20, y: 25, w: 750, h: 44, color: "blue" },
+        { id: "cur", kind: "box", label: "with connection.cursor() as c: c.execute(sql, params)", x: 20, y: 85, w: 750, h: 44, color: "green", hidden: true },
+        { id: "bad", kind: "box", label: "✗ f\"… WHERE name = '{q}'\" → SQL 인젝션", x: 20, y: 150, w: 370, h: 44, color: "red", hidden: true },
+        { id: "good", kind: "box", label: "✓ \"… WHERE name = %s\", [q]", x: 410, y: 150, w: 360, h: 44, color: "green", hidden: true },
+        { id: "expr", kind: "box", label: "RawSQL · Func · 커스텀 lookup — ORM에 조각만", x: 20, y: 215, w: 750, h: 40, color: "purple", hidden: true },
+        { id: "rule", kind: "box", label: "최소한으로 · 이식성 · 테스트 · 마이그레이션 RunSQL", x: 20, y: 272, w: 750, h: 40, color: "orange", hidden: true },
+      ],
+      links: [],
+    },
+    steps: [
+      { title: "raw()", text: "<b>Manager.raw(sql, params)</b>는 SQL 결과를 <b>모델 인스턴스</b>로 매핑해요. SELECT에 기본 키가 있어야 해요.",
+        do: [{ hl: "raw" }] },
+      { title: "cursor", text: "모델과 무관한 결과나 UPDATE·DDL은 <b>connection.cursor()</b>로 직접 실행해요.",
+        do: [{ show: "cur" }, { hl: "cur" }] },
+      { title: "인젝션 위험", text: "사용자 입력을 <b>문자열 포매팅</b>으로 SQL에 넣으면 SQL 인젝션이 돼요.",
+        do: [{ show: "bad" }, { hl: "bad" }] },
+      { title: "파라미터 바인딩", text: "값은 <b>%s 자리표시자 + params 목록</b>으로 넘겨 드라이버가 안전하게 처리하게 해요.",
+        do: [{ show: "good" }, { hl: "good" }] },
+      { title: "조각 · 원칙", text: "가능하면 <b>RawSQL·Func</b>로 ORM에 조각만 섞고, Raw SQL은 <b>최소한으로</b> 테스트와 함께 써요.",
+        do: [{ show: "expr rule" }, { hl: "expr rule" }] },
+    ],
+    explain: [
+      "<b>언제 Raw SQL을 쓰나</b>: Django ORM은 대부분의 쿼리를 표현하지만 — 재귀 CTE(조직도·카테고리 트리), 복잡한 윈도 함수 조합, DB 전용 문법·힌트, 기존 리포트 SQL 재사용, ORM이 비효율적인 SQL을 만드는 특수 경우 — 엔 SQL을 직접 쓰는 게 낫기도 해요. 그 전에 확인할 것: Window 표현식, Subquery, Exists, 조건부 집계, 함수(8-5), 그리고 qs.explain()으로 실제 병목을 확인했는지. Raw SQL은 <b>DB 이식성</b>이 떨어지고, 모델 필드 이름 변경 시 함께 바뀌지 않아 <b>조용히 깨질</b> 수 있으며, 테스트로만 보호돼요.",
+      "<b>raw()와 cursor</b>: (1) <b>Manager.raw()</b> — for o in Order.objects.raw('SELECT id, title, total FROM orders_order WHERE total > %s', [10000]): … 결과를 Order 인스턴스로 매핑해요. <b>SELECT에 기본 키가 반드시</b> 포함돼야 하고, 빠진 필드는 접근 시 지연 로드(추가 쿼리)돼요. 테이블 이름은 Order._meta.db_table로 얻을 수 있고, 결과는 RawQuerySet이라 filter·count 같은 체이닝이 안 돼요. (2) <b>connection.cursor()</b> — 모델에 매핑되지 않는 결과(리포트), UPDATE·DELETE, DB 함수 호출: from django.db import connection; with connection.cursor() as cursor: cursor.execute('SELECT status, COUNT(*) FROM orders_order WHERE created_at >= %s GROUP BY status', [start]); rows = cursor.fetchall(). 결과를 딕셔너리로 받으려면 cursor.description으로 컬럼 이름을 매핑해요. 여러 DB면 connections['replica'].cursor(). 데이터를 바꾸는 SQL은 transaction.atomic 안에서 실행해요(8-7).",
+      "<b>SQL 인젝션 방지와 조각 SQL</b>: 절대 하지 말아야 할 것 — cursor.execute(f\"SELECT … WHERE name = '{q}'\"), \"… %s\" % q, .format(). 사용자가 q에 ' OR '1'='1 이나 '; DROP TABLE … 를 넣으면 쿼리 구조가 바뀌어요. 항상 <b>자리표시자 %s(따옴표 없이) + params</b>로 넘겨 드라이버가 값을 이스케이프·바인딩하게 해요(SQLite도 Django에선 %s). 단, 바인딩은 <b>값</b>에만 되고 테이블·컬럼 이름·ORDER BY 방향엔 안 되므로, 그런 부분은 <b>허용 목록</b>에서 고른 값만 넣어요(정렬 컬럼 = {'price': 'price', 'date': 'created_at'}[key]). <b>ORM에 조각만 섞기</b>: annotate(val=<b>RawSQL</b>('… %s', [x])), extra()(레거시 — 사용 지양), 커스텀 <b>Func</b>(class Unaccent(Func): function = 'UNACCENT'), 커스텀 Lookup·Transform — 나머지 쿼리는 ORM의 이점을 유지해요. 스키마 수준 SQL(트리거, 뷰, 확장 설치)은 마이그레이션의 <b>RunSQL</b>(sql, reverse_sql)로 관리해 모든 환경에 같이 적용돼요.",
+    ],
+    points: [
+      "Raw SQL은 <b>최후 수단</b>: Window · Subquery · Exists로 먼저, explain()으로 병목 확인",
+      "<b>raw()</b> = 모델 인스턴스 매핑(<b>기본 키 필수</b>, 체이닝 X)",
+      "<b>connection.cursor()</b> = 리포트 · UPDATE · DB 함수, fetchall · description",
+      "<b>%s + params 바인딩</b>, f-string · % 포매팅 금지, 식별자는 <b>허용 목록</b>",
+      "<b>RawSQL · Func · 커스텀 Lookup</b>으로 조각만, 스키마 SQL은 <b>RunSQL</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "카테고리 트리의 모든 하위 카테고리를 구하는 재귀 쿼리는 ORM으로 표현하기 어려워요. WITH RECURSIVE CTE를 cursor로 실행해 id 목록을 얻은 뒤, Product.objects.filter(category_id__in=ids)로 다시 ORM에 넘기면 Raw SQL 범위를 최소화할 수 있어요." },
+      { tag: "실무", text: "정렬 기준을 사용자에게 받는 리포트에서 ORDER BY {sort}를 문자열로 붙이면 인젝션이 돼요(바인딩 불가 위치). SORTS = {'amount': 'total', 'date': 'created_at'}처럼 허용 목록 딕셔너리에서만 꺼내고, 없으면 기본값을 쓰세요." },
+    ],
+    tables: [{
+      title: "Raw SQL 방법 비교",
+      head: ["방법", "결과", "용도"],
+      rows: [
+        ["Manager.raw()", "모델 인스턴스", "모델 매핑되는 복잡한 SELECT"],
+        ["connection.cursor()", "튜플 행", "리포트 · UPDATE · DB 함수"],
+        ["RawSQL · Func", "ORM 표현식", "쿼리 일부만 SQL"],
+        ["RunSQL (마이그레이션)", "스키마 변경", "트리거 · 뷰 · 확장"],
+      ],
+    }],
+    terms: [
+      ["Raw SQL", "ORM 대신 직접 작성해 실행하는 SQL"],
+      ["SQL 인젝션", "입력값으로 SQL 구조를 조작하는 공격"],
+      ["파라미터 바인딩", "SQL과 값을 분리해 안전하게 전달하는 방식"],
+      ["cursor", "SQL을 실행하고 결과를 읽는 DB 연결 객체"],
+      ["RunSQL", "마이그레이션에서 SQL을 실행하는 작업"],
+    ],
+  },
+
+  /* ---------- 8-7 트랜잭션 ---------- */
+  {
+    id: "transactions", file: "ch8/07-transactions.html",
+    title: "트랜잭션 (atomic · select_for_update)",
+    summary: "Django는 기본적으로 자동 커밋 모드로 각 쿼리를 즉시 커밋한다. transaction.atomic은 블록 안의 작업을 하나의 트랜잭션으로 묶어 예외 시 전부 롤백하고, 중첩하면 세이브포인트가 된다. select_for_update로 행을 잠가 동시 수정을 막고, 커밋 후에만 실행할 작업(메일·Celery 작업)은 transaction.on_commit으로 등록한다",
+    analogy: {
+      icon: "🏧", title: "계좌 이체",
+      text: [
+        "이체는 '<b>A 계좌에서 빼기</b>'와 '<b>B 계좌에 넣기</b>'가 <b>둘 다 되거나 둘 다 안 돼야</b> 해요. 하나만 되면 돈이 사라지거나 생기죠.",
+        "그리고 이체 중엔 같은 계좌를 <b>다른 창구가 동시에 건드리지 못하게</b> 잠가요(select_for_update).",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "at", kind: "zone", label: "with transaction.atomic():", x: 20, y: 20, w: 470, h: 160, color: "purple" },
+        { id: "s1", kind: "box", label: "① 재고 차감 (select_for_update)", x: 40, y: 55, w: 430, h: 34, color: "blue" },
+        { id: "s2", kind: "box", label: "② 주문 생성", x: 40, y: 97, w: 430, h: 34, color: "blue" },
+        { id: "s3", kind: "box", label: "③ 결제 기록", x: 40, y: 139, w: 430, h: 34, color: "blue" },
+        { id: "ok", kind: "box", label: "모두 성공 → COMMIT", x: 530, y: 55, w: 240, h: 44, color: "green", hidden: true },
+        { id: "ng", kind: "box", label: "예외 → 전부 ROLLBACK", x: 530, y: 125, w: 240, h: 44, color: "red", hidden: true },
+        { id: "oc", kind: "box", label: "on_commit(메일 · Celery 작업 등록)", x: 20, y: 205, w: 470, h: 44, color: "orange", hidden: true },
+        { id: "auto", kind: "box", label: "기본: 자동 커밋", x: 530, y: 205, w: 240, h: 44, color: "purple", hidden: true },
+        { id: "nest", kind: "box", label: "중첩 atomic = 세이브포인트 · 예외를 블록 안에서 삼키지 않기", x: 20, y: 270, w: 750, h: 40, color: "red", hidden: true },
+      ],
+      links: [],
+    },
+    steps: [
+      { title: "자동 커밋", text: "Django 기본은 <b>자동 커밋</b>이라 쿼리 하나하나가 즉시 확정돼요. 여러 작업이 중간에 실패하면 반만 남아요.",
+        do: [{ show: "auto" }, { hl: "auto" }] },
+      { title: "atomic", text: "<b>transaction.atomic</b> 블록 안의 작업은 <b>하나의 트랜잭션</b>이 돼요.",
+        do: [{ hl: "s1 s2 s3" }] },
+      { title: "커밋 · 롤백", text: "블록이 정상 종료되면 <b>COMMIT</b>, 예외가 블록 밖으로 나가면 <b>전부 ROLLBACK</b>.",
+        do: [{ show: "ok ng" }, { hl: "ok ng" }] },
+      { title: "커밋 후 작업", text: "메일 발송·Celery 작업은 <b>on_commit</b>으로 등록해 커밋된 뒤에만 실행되게 해요.",
+        do: [{ show: "oc" }, { hl: "oc" }] },
+      { title: "중첩 · 주의", text: "중첩 atomic은 <b>세이브포인트</b>예요. 블록 안에서 DB 예외를 잡아 삼키면 트랜잭션이 깨진 채 진행될 수 있어요.",
+        do: [{ show: "nest" }, { hl: "nest" }] },
+    ],
+    explain: [
+      "<b>자동 커밋과 atomic</b>: 트랜잭션은 여러 DB 작업을 '<b>전부 성공 또는 전부 실패</b>'로 묶는 단위예요(ACID의 원자성). Django는 기본적으로 <b>자동 커밋(autocommit)</b> 모드라 save()·update() 하나하나가 즉시 커밋돼요. 주문 생성처럼 재고 차감 → 주문 생성 → 주문 항목 생성 → 결제 기록이 이어지는 흐름에서 중간에 예외가 나면 재고만 줄고 주문은 없는 상태가 남아요. <b>transaction.atomic</b>으로 묶으면: from django.db import transaction; <b>with transaction.atomic():</b> … — 블록이 정상 종료되면 COMMIT, <b>예외가 블록 밖으로 전파되면 ROLLBACK</b>. 데코레이터 @transaction.atomic으로 함수 전체를 감쌀 수도 있어요. ATOMIC_REQUESTS=True(7-1)는 모든 뷰를 감싸지만, 필요한 곳만 명시적으로 묶는 게 일반적이에요. 트랜잭션은 <b>짧게</b> 유지해요 — 블록 안에서 외부 API 호출·파일 업로드처럼 오래 걸리는 일을 하면 잠금이 길어져 다른 요청이 대기해요.",
+      "<b>select_for_update와 동시성</b>: atomic만으로 '두 요청이 같은 재고를 동시에 읽고 각자 차감'하는 경쟁을 막을 수는 없어요. 방법: (1) <b>F 식 + 조건부 update</b>(8-3): updated = Product.objects.filter(pk=pid, stock__gte=qty).update(stock=F('stock') - qty); if not updated: 재고 부족 — 가장 간단하고 빠름. (2) <b>select_for_update()</b> — atomic 안에서 product = Product.objects.<b>select_for_update()</b>.get(pk=pid)로 행에 잠금(SELECT … FOR UPDATE)을 걸면, 다른 트랜잭션은 그 행을 수정하거나 같은 잠금을 얻으려 할 때 커밋까지 기다려요. 옵션: nowait=True(기다리지 않고 오류), skip_locked=True(잠긴 행 건너뛰기 — 작업 큐 구현), of=('self',). 잠금 순서가 요청마다 다르면 <b>교착 상태(deadlock)</b>가 생길 수 있으니 항상 같은 순서(pk 오름차순)로 잠가요. atomic 밖에서 select_for_update를 평가하면 TransactionManagementError예요. (3) 낙관적 잠금 — version 컬럼을 두고 filter(pk=…, version=v).update(…, version=v+1)의 결과가 0이면 충돌로 처리.",
+      "<b>세이브포인트·on_commit·주의점</b>: atomic을 <b>중첩</b>하면 안쪽 블록은 <b>세이브포인트</b>가 돼서, 안쪽에서 예외가 나 그 블록만 롤백하고 바깥은 계속할 수 있어요(try/except로 안쪽 atomic을 감쌈 — 예: 선택적 포인트 적립 실패는 무시). 주의: atomic 블록 <b>안에서 DB 예외(IntegrityError)를 try/except로 잡고 계속 쿼리</b>하면 PostgreSQL에선 'current transaction is aborted' 오류가 나요 — 예외가 날 수 있는 작업은 안쪽 atomic으로 감싸고 그 바깥에서 잡아요. <b>transaction.on_commit(func)</b>: 트랜잭션이 <b>커밋된 뒤에만</b> 실행할 작업을 등록 — 주문 확인 메일, Celery 작업 큐잉(12장), 캐시 무효화, 외부 알림. 커밋 전에 Celery 작업을 보내면 워커가 아직 보이지 않는 주문을 조회하다 실패하거나, 롤백된 주문의 메일이 나가요. 롤백되면 등록된 함수는 버려져요. 테스트에서 TestCase는 각 테스트를 트랜잭션으로 감싸 on_commit이 실행되지 않으니 captureOnCommitCallbacks(execute=True)를 써요(14장).",
+    ],
+    points: [
+      "기본은 <b>자동 커밋</b>, 여러 작업은 <b>transaction.atomic</b>으로 묶기 (예외 시 전부 롤백)",
+      "트랜잭션은 <b>짧게</b> — 외부 API · 느린 작업은 밖으로",
+      "동시성: <b>조건부 update + F</b> · <b>select_for_update</b>(nowait · skip_locked) · 낙관적 잠금, 잠금 순서 고정",
+      "중첩 atomic = <b>세이브포인트</b>, 블록 안에서 DB 예외 삼키지 않기",
+      "<b>on_commit</b>으로 커밋 후 메일 · Celery 작업, 테스트는 captureOnCommitCallbacks",
+    ],
+    practice: [
+      { tag: "Django", text: "주문 생성 함수에서 order 저장 직후 send_order_mail.delay(order.id)를 호출하면, 트랜잭션 커밋 전에 Celery 워커가 실행돼 Order.DoesNotExist가 날 수 있어요. transaction.on_commit(lambda: send_order_mail.delay(order.id))로 바꾸세요." },
+      { tag: "실무", text: "한정 수량 이벤트에서 '남은 수량 확인 → 주문 생성'을 따로 하면 초과 판매가 생겨요. atomic 안에서 select_for_update로 이벤트 행을 잠그거나, filter(pk=…, remaining__gte=1).update(remaining=F('remaining') - 1)의 반환값으로 성공 여부를 판단하세요." },
+    ],
+    tables: [{
+      title: "동시성 제어 방법",
+      head: ["방법", "특징", "적합한 경우"],
+      rows: [
+        ["조건부 update + F", "쿼리 1번, 잠금 짧음", "재고 · 카운터 차감"],
+        ["select_for_update", "행 잠금, 대기 발생", "여러 값을 읽고 판단 후 수정"],
+        ["skip_locked", "잠긴 행 건너뜀", "DB 기반 작업 큐"],
+        ["낙관적 잠금 (version)", "충돌 시 재시도", "충돌이 드문 편집 화면"],
+      ],
+    }],
+    terms: [
+      ["트랜잭션", "전부 성공 또는 전부 실패로 처리되는 작업 단위"],
+      ["atomic", "블록을 트랜잭션으로 묶는 Django 도구"],
+      ["세이브포인트", "트랜잭션 안의 부분 롤백 지점"],
+      ["select_for_update", "조회한 행에 쓰기 잠금을 거는 메서드"],
+      ["on_commit", "커밋 후 실행할 함수를 등록하는 도구"],
+    ],
+  },
+
+  /* ---------- 8-8 쿼리 최적화 ---------- */
+  {
+    id: "optimization", file: "ch8/08-optimization.html",
+    title: "쿼리 최적화",
+    summary: "쿼리 최적화는 측정에서 시작한다. Debug Toolbar·silk·explain으로 쿼리 수와 느린 쿼리를 찾고, N+1은 select_related(FK·1:1 JOIN)·prefetch_related(역방향·M:N 별도 쿼리)·Prefetch 객체로 해결한다. only·values로 컬럼을 줄이고, annotate·exists·count로 계산을 DB에 맡기며, 인덱스·bulk 작업·캐시를 적용한다",
+    analogy: {
+      icon: "🛒", title: "장보기 동선",
+      text: [
+        "N+1은 <b>장바구니 목록의 물건마다 마트를 따로 다녀오는 것</b>이에요. 20개면 20번 왕복이죠.",
+        "<b>select_related</b>는 한 번에 담아 오기(JOIN), <b>prefetch_related</b>는 '<b>과일 코너 한 번, 채소 코너 한 번</b>'처럼 종류별로 한 번씩 다녀오기예요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "m", kind: "box", label: "① 측정: Debug Toolbar · silk · explain()", x: 20, y: 25, w: 750, h: 40, color: "purple" },
+        { id: "n1", kind: "box", label: "N+1: 주문 20건 → 고객 조회 20번", x: 20, y: 85, w: 370, h: 44, color: "red", hidden: true },
+        { id: "sr", kind: "box", label: "select_related(\"customer\") → JOIN 1번", x: 410, y: 85, w: 360, h: 44, color: "green", hidden: true },
+        { id: "pr", kind: "box", label: "prefetch_related(\"items__product\") · Prefetch(queryset=…)", x: 20, y: 150, w: 750, h: 44, color: "green", hidden: true },
+        { id: "col", kind: "box", label: "only · values · defer", x: 20, y: 215, w: 240, h: 44, color: "blue", hidden: true },
+        { id: "db", kind: "box", label: "annotate · exists · count", x: 275, y: 215, w: 240, h: 44, color: "blue", hidden: true },
+        { id: "idx", kind: "box", label: "인덱스 · bulk · 캐시", x: 530, y: 215, w: 240, h: 44, color: "blue", hidden: true },
+        { id: "test", kind: "box", label: "assertNumQueries로 회귀 방지", x: 20, y: 275, w: 750, h: 36, color: "orange", hidden: true },
+      ],
+      links: [],
+    },
+    steps: [
+      { title: "측정부터", text: "추측하지 말고 <b>측정</b>해요. Debug Toolbar로 페이지별 쿼리 수·중복, explain()으로 실행 계획을 봐요.",
+        do: [{ hl: "m" }] },
+      { title: "N+1 → JOIN", text: "FK·1:1을 반복 접근하면 N+1. <b>select_related</b>로 JOIN해 한 쿼리로 가져와요.",
+        do: [{ show: "n1 sr" }, { hl: "n1 sr" }] },
+      { title: "prefetch", text: "역방향 FK·M:N은 <b>prefetch_related</b>로 관계마다 쿼리 1번. <b>Prefetch</b>로 조건·정렬을 지정해요.",
+        do: [{ show: "pr" }, { hl: "pr" }] },
+      { title: "덜 가져오기 · DB에 맡기기", text: "<b>only·values</b>로 컬럼을 줄이고, 개수·합계·존재는 <b>annotate·count·exists</b>로 DB에서 계산해요.",
+        do: [{ show: "col db idx" }, { hl: "col db idx" }] },
+      { title: "회귀 방지", text: "테스트에 <b>assertNumQueries</b>를 넣어 쿼리 수가 다시 늘어나지 않게 지켜요.",
+        do: [{ show: "test" }, { hl: "test" }] },
+    ],
+    explain: [
+      "<b>측정이 먼저</b>: 성능 문제의 대부분은 '<b>쿼리 수</b>'(N+1)와 '<b>느린 쿼리 한두 개</b>'(인덱스 없음, 큰 테이블 전체 스캔)예요. 도구: (1) <b>Django Debug Toolbar</b> — 페이지별 쿼리 수·시간·<b>중복(similar/duplicate)</b> 표시, 쿼리를 일으킨 코드 줄(13장), (2) <b>django-silk</b> — API 요청별 쿼리 프로파일링(DRF·React 백엔드에 유용), (3) <b>qs.explain(analyze=True)</b>(PostgreSQL) — Seq Scan(전체 스캔)·Index Scan 여부와 실제 시간, (4) 운영에선 APM(Sentry Performance, Datadog), RDS Performance Insights, pg_stat_statements로 가장 많이 쓰이는·느린 쿼리. 기준을 정해요 — 목록 페이지 쿼리 10개 이하, API p95 응답 시간 등. 최적화 전후를 같은 데이터 규모에서 비교해요(개발 DB의 10건으로는 N+1이 안 보여요).",
+      "<b>N+1 해결</b>: for o in Order.objects.all()[:20]: o.customer.name → 주문 1번 + 고객 20번 = 21쿼리. (1) <b>select_related('customer', 'customer__city')</b> — <b>FK·1:1(정방향)</b>을 SQL <b>JOIN</b>으로 한 번에 가져와요. 너무 많은 관계를 JOIN하면 행이 넓어지니 필요한 것만. (2) <b>prefetch_related('items', 'tags')</b> — <b>역방향 FK·M:N</b>(여러 개)을 관계마다 <b>별도 쿼리 1번</b>(WHERE order_id IN (…))으로 가져와 파이썬에서 연결 → 주문 20건 + 항목 전체 1쿼리. 중첩 'items__product'도 가능. (3) <b>Prefetch 객체</b> — 가져올 관련 행에 조건·정렬·select_related 지정: Prefetch('items', queryset=OrderItem.objects.select_related('product').order_by('id'), to_attr='item_list'). 주의: prefetch한 뒤 o.items.filter(…)나 order_by를 호출하면 <b>새 쿼리</b>가 나가 prefetch가 무력화돼요 — 조건은 Prefetch 쪽에. DRF 시리얼라이저의 중첩 필드도 같은 원리라 ViewSet의 get_queryset에 반드시 넣어요(15장). django-auto-prefetch·nplusone 같은 도구로 N+1을 자동 감지할 수도 있어요.",
+      "<b>그 밖의 최적화</b>: (1) <b>덜 가져오기</b> — 목록엔 only()·values()(8-2), 큰 텍스트는 defer, 필요 없는 정렬 제거. (2) <b>DB에 계산 맡기기</b> — len(qs) 대신 count()(반복 안 할 때), if qs.filter(…).exists(), 파이썬 sum 대신 aggregate, 행마다 개수는 annotate(8-5). (3) <b>인덱스</b> — 자주 필터·정렬하는 컬럼에 db_index·Meta.indexes(복합 인덱스는 컬럼 순서 중요 — 등호 조건 먼저), 부분 인덱스(condition=Q(status='pending')), FK는 자동 인덱스. 인덱스는 쓰기를 느리게 하니 explain으로 효과를 확인해요. (4) <b>대량 작업</b> — 반복 save() 대신 bulk_create·bulk_update·update(8-3), iterator(). (5) <b>캐시</b> — 자주 읽고 드물게 바뀌는 결과(카테고리 목록, 대시보드 집계)는 cache(12장), 템플릿 조각 캐시. (6) <b>페이지네이션</b>은 깊은 OFFSET 대신 커서 방식(3-8). (7) <b>회귀 방지</b> — 테스트에 with self.assertNumQueries(3): self.client.get(url)를 넣어 누군가 템플릿에 관계 접근을 추가해도 CI에서 잡혀요(14장).",
+    ],
+    points: [
+      "<b>측정 먼저</b>: Debug Toolbar(중복) · silk · <b>explain(analyze)</b> · pg_stat_statements, 운영 규모 데이터로",
+      "<b>select_related</b> = FK · 1:1 <b>JOIN</b>, <b>prefetch_related</b> = 역방향 · M:N <b>별도 쿼리 1번</b>",
+      "<b>Prefetch(queryset=…, to_attr)</b>로 조건 · 정렬, prefetch 후 filter하면 무력화",
+      "only · values, <b>count · exists · aggregate · annotate</b>, <b>인덱스</b>(복합 · 부분) · bulk · 캐시",
+      "<b>assertNumQueries</b>로 쿼리 수 회귀 방지",
+    ],
+    practice: [
+      { tag: "React", text: "React 주문 목록 API가 2초 걸린다면 silk로 보면 대개 시리얼라이저의 customer·items 접근으로 쿼리가 수백 개예요. ViewSet.get_queryset()에 select_related('customer').prefetch_related(Prefetch('items', queryset=OrderItem.objects.select_related('product')))를 넣으면 쿼리 3개로 줄어요." },
+      { tag: "AWS", text: "RDS Performance Insights에서 상위 대기 쿼리를 찾고, 그 쿼리를 Django 셸에서 qs.explain(analyze=True)로 확인하세요. Seq Scan이 보이면 WHERE·ORDER BY 컬럼 조합으로 Meta.indexes를 추가하고, 운영 적용은 AddIndexConcurrently(7-6)로 하세요." },
+    ],
+    tables: [{
+      title: "select_related vs prefetch_related",
+      head: ["항목", "select_related", "prefetch_related"],
+      rows: [
+        ["관계", "FK · 1:1 (정방향 · 단일)", "역방향 FK · M:N (다수)"],
+        ["SQL", "JOIN 1쿼리", "관계마다 IN 쿼리 1개"],
+        ["결합 위치", "DB", "파이썬"],
+        ["세부 조정", "-", "Prefetch(queryset, to_attr)"],
+      ],
+    }],
+    terms: [
+      ["N+1 문제", "목록 1번 + 항목마다 추가 쿼리가 실행되는 문제"],
+      ["select_related", "FK·1:1 관계를 JOIN으로 함께 가져오는 메서드"],
+      ["prefetch_related", "다수 관계를 별도 쿼리로 미리 가져오는 메서드"],
+      ["Prefetch", "prefetch 대상의 쿼리셋을 지정하는 객체"],
+      ["assertNumQueries", "실행된 쿼리 수를 검증하는 테스트 도구"],
+    ],
+  },
+];

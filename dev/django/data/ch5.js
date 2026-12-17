@@ -1,0 +1,365 @@
+/* 챕터 5. 폼과 메시지 */
+window.BOOK.chapters.find((c) => c.id === "ch5").concepts = [
+  /* ---------- 5-1 Django 폼 ---------- */
+  {
+    id: "forms", file: "ch5/01-forms.html",
+    title: "Django 폼과 검증 흐름",
+    summary: "Django 폼(Form)은 입력 필드 정의, HTML 렌더링, 데이터 검증·변환을 한 클래스로 묶는다. 데이터 없이 만든 unbound 폼은 빈 양식을 그리고, request.POST로 만든 bound 폼은 is_valid()로 검증해 cleaned_data에 파이썬 타입 값을 담는다. 검증 실패 시 같은 폼을 오류와 함께 다시 렌더링하고, 성공 시 처리 후 리다이렉트한다(PRG)",
+    analogy: {
+      icon: "📝", title: "관공서 신청서와 접수 창구",
+      text: [
+        "폼 클래스는 <b>신청서 양식 + 접수 담당자</b>를 합친 거예요. 빈 양식을 나눠 주고(unbound), 작성된 양식을 받아(bound) 검사해요.",
+        "빠진 칸·잘못된 형식이 있으면 <b>빨간 펜으로 표시해 돌려주고</b>, 통과하면 <b>정리된 내용(cleaned_data)</b>만 다음 부서로 넘겨요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "get", kind: "box", label: "GET → OrderForm() (빈 폼)", x: 20, y: 25, w: 300, h: 44, color: "blue" },
+        { id: "post", kind: "box", label: "POST → OrderForm(request.POST)", x: 20, y: 95, w: 300, h: 44, color: "blue", hidden: true },
+        { id: "valid", kind: "box", label: "form.is_valid()", x: 380, y: 95, w: 180, h: 44, color: "purple", hidden: true },
+        { id: "ok", kind: "box", label: "cleaned_data → 저장", x: 600, y: 130, w: 170, h: 44, color: "green", hidden: true },
+        { id: "ng", kind: "box", label: "form.errors → 재표시", x: 600, y: 60, w: 170, h: 44, color: "red", hidden: true },
+        { id: "redir", kind: "box", label: "redirect() — PRG 패턴", x: 600, y: 205, w: 170, h: 44, color: "green", hidden: true },
+        { id: "render", kind: "box", label: "{{ form }} · as_div · {{ form.email.errors }}", x: 20, y: 205, w: 540, h: 44, color: "orange", hidden: true },
+        { id: "fld", kind: "box", label: "필드(검증 · 변환) + 위젯(HTML 입력 요소)", x: 20, y: 270, w: 750, h: 40, color: "purple", hidden: true },
+      ],
+      links: [{ id: "l1", from: "post", to: "valid", hidden: true }, { id: "l2", from: "valid", to: "ok", hidden: true }, { id: "l3", from: "valid", to: "ng", hidden: true }, { id: "l4", from: "ok", to: "redir", hidden: true }],
+    },
+    steps: [
+      { title: "빈 폼", text: "GET 요청에선 데이터 없는 <b>unbound 폼</b>을 만들어 빈 양식을 그려요.",
+        do: [{ hl: "get" }] },
+      { title: "제출된 폼", text: "POST 요청에선 <b>OrderForm(request.POST)</b>로 데이터가 묶인 <b>bound 폼</b>을 만들어요.",
+        do: [{ show: "post valid l1" }, { move: { path: "post valid", label: "검증", color: "purple" } }] },
+      { title: "검증 성공", text: "<b>is_valid()</b>가 True면 <b>cleaned_data</b>에 파이썬 타입(int·date·Decimal)으로 정리된 값이 들어 있어요.",
+        do: [{ show: "ok l2" }, { move: { path: "valid ok", label: "통과", color: "green" } }] },
+      { title: "검증 실패", text: "False면 <b>form.errors</b>에 필드별 오류가 담겨요. 같은 폼을 다시 렌더링하면 입력값과 오류가 함께 보여요.",
+        do: [{ show: "ng l3 render" }, { move: { path: "valid ng", label: "오류", color: "red" } }] },
+      { title: "리다이렉트", text: "처리 후엔 <b>redirect()</b>로 GET 페이지로 보내요(PRG). 새로고침해도 중복 제출이 안 돼요.",
+        do: [{ show: "redir l4 fld" }, { move: { path: "ok redir", label: "302", color: "green" } }] },
+    ],
+    explain: [
+      "<b>폼 클래스가 하는 일</b>: 웹 폼 처리는 반복되는 일이 많아요 — 입력 요소 HTML 만들기, 제출 값 받기, 빈 값·형식 검사, 문자열을 숫자·날짜로 변환, 오류 메시지 표시, 입력값 다시 채우기. Django의 <b>forms.Form</b>은 이걸 한 클래스로 묶어요: class OrderForm(forms.Form): email = forms.EmailField(); quantity = forms.IntegerField(min_value=1, max_value=99); delivery_date = forms.DateField(required=False). 각 <b>필드</b>는 '검증과 변환 규칙'(EmailField는 이메일 형식, IntegerField는 정수 변환·범위)을, 각 필드의 <b>위젯</b>은 'HTML 입력 요소'(TextInput, Select, Textarea, DateInput)를 담당해요 — widget=forms.Textarea(attrs={'rows': 3})로 바꿀 수 있어요. HTML의 required·maxlength 같은 브라우저 검증도 자동으로 붙지만, 그건 편의일 뿐 <b>진짜 검증은 항상 서버</b>에서 해요.",
+      "<b>bound / unbound와 뷰 패턴</b>: 데이터 없이 만든 폼(OrderForm())은 <b>unbound</b> — 빈 양식(또는 initial 값)을 그릴 뿐 검증하지 않아요. request.POST(파일은 request.FILES도)를 넘긴 폼은 <b>bound</b> — <b>is_valid()</b>를 호출하면 모든 필드를 검증하고, 성공 시 <b>form.cleaned_data</b>(정리·변환된 딕셔너리)를 쓸 수 있어요. 원본 문자열은 request.POST에 있지만 <b>항상 cleaned_data를 써야</b> 해요(검증·변환된 값). 표준 FBV 패턴: if request.method == 'POST': form = OrderForm(request.POST); if form.is_valid(): …처리…; return redirect('orders:done') / else: form = OrderForm() / return render(request, 'orders/form.html', {'form': form}). 실패 시에도 같은 render로 내려가 <b>입력값과 오류가 유지된 폼</b>이 다시 보여요. CBV는 FormView·CreateView가 이 흐름을 대신해요(3-5). 성공 후 redirect하는 <b>PRG(Post/Redirect/Get)</b>는 새로고침 중복 제출을 막아요.",
+      "<b>렌더링과 오류 표시</b>: 가장 간단한 출력은 {{ form }}(Django 5.0+ 기본은 div 기반 as_div), 직접 배치하려면 필드별로 {{ form.email.label_tag }} {{ form.email }} {{ form.email.errors }} {{ form.email.help_text }}, 필드 전체 반복은 {% for field in form %}. 특정 필드에 속하지 않는 오류는 {{ form.non_field_errors }}(5-2). Django 5.0+는 {{ form.email.as_field_group }}과 폼·필드 렌더링 템플릿(FORM_RENDERER, template_name)으로 마크업을 프로젝트 전체에서 통일할 수 있고, Bootstrap·Tailwind 스타일은 django-crispy-forms·django-widget-tweaks를 많이 써요. 폼 안에는 반드시 {% csrf_token %}(5-4). 같은 종류의 폼 여러 개는 <b>formset</b>(formset_factory, 모델이면 inlineformset_factory — 주문 + 주문 항목). React SPA에선 Django 폼 대신 DRF 시리얼라이저가 같은 검증 역할을 해요(15장).",
+    ],
+    points: [
+      "폼 = <b>필드(검증 · 변환) + 위젯(HTML)</b>, 브라우저 검증은 편의 · <b>서버 검증이 진짜</b>",
+      "<b>unbound</b>(빈 양식) vs <b>bound</b>(request.POST · FILES)",
+      "<b>is_valid() → cleaned_data</b> 사용 (request.POST 직접 X)",
+      "실패 시 같은 폼 재렌더링(입력값 · <b>form.errors</b> 유지), 성공 시 <b>redirect (PRG)</b>",
+      "{{ form }} · 필드별 렌더링 · non_field_errors, crispy-forms, <b>formset</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "폼 처리 후 render로 '완료' 페이지를 바로 보여 주면 사용자가 새로고침할 때 브라우저가 POST를 다시 보내 주문이 두 번 생겨요. 처리 후엔 항상 redirect('orders:detail', pk=order.pk)로 보내고 완료 안내는 messages(5-5)로 전달하세요." },
+      { tag: "React", text: "React 폼의 required·pattern 검증은 사용자 경험용일 뿐이에요. 같은 규칙을 Django Form이나 DRF Serializer에 반드시 두고, 서버가 돌려준 필드별 오류(JSON)를 각 입력 아래 표시하도록 프런트를 맞추세요." },
+    ],
+    tables: [{
+      title: "자주 쓰는 폼 필드",
+      head: ["필드", "변환 결과", "기본 위젯"],
+      rows: [
+        ["CharField", "str", "TextInput"],
+        ["EmailField", "str (형식 검사)", "EmailInput"],
+        ["IntegerField · DecimalField", "int · Decimal", "NumberInput"],
+        ["DateField", "date", "DateInput"],
+        ["ChoiceField", "선택값 str", "Select"],
+        ["FileField · ImageField", "UploadedFile", "ClearableFileInput"],
+      ],
+    }],
+    terms: [
+      ["Form", "필드 정의·렌더링·검증을 묶은 Django 클래스"],
+      ["bound 폼", "제출 데이터가 묶여 검증할 수 있는 폼"],
+      ["cleaned_data", "검증과 변환을 통과한 값의 딕셔너리"],
+      ["위젯", "필드를 HTML 입력 요소로 그리는 구성 요소"],
+      ["PRG", "POST 처리 후 리다이렉트해 GET으로 보여 주는 패턴"],
+    ],
+  },
+
+  /* ---------- 5-2 폼 검증 ---------- */
+  {
+    id: "validation", file: "ch5/02-validation.html",
+    title: "폼 검증 (clean · validators)",
+    summary: "폼 검증은 필드마다 to_python → validate → validators → clean_<필드>() 순서로 진행되고, 마지막에 여러 필드를 함께 보는 clean()이 실행된다. 오류는 ValidationError를 발생시키거나 add_error()로 특정 필드에 붙이고, 필드에 속하지 않는 오류는 non_field_errors로 표시된다. 재사용 규칙은 validator 함수로 분리한다",
+    analogy: {
+      icon: "🛂", title: "공항 보안 검색대",
+      text: [
+        "짐 하나하나를 먼저 <b>개별 검사</b>(필드 검증)하고, 마지막에 <b>여권과 항공권 이름이 일치하는지</b>처럼 여러 서류를 <b>함께 대조</b>(clean)해요.",
+        "문제가 있으면 <b>어느 짐이 문제인지</b> 표시하거나(add_error), <b>전체 서류 문제</b>로 알려 줘요(non_field_errors).",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "s1", kind: "box", label: "to_python (변환)", x: 20, y: 30, w: 170, h: 44, color: "blue" },
+        { id: "s2", kind: "box", label: "validate (필수)", x: 215, y: 30, w: 170, h: 44, color: "blue" },
+        { id: "s3", kind: "box", label: "validators", x: 410, y: 30, w: 170, h: 44, color: "blue" },
+        { id: "s4", kind: "box", label: "clean_<필드>()", x: 605, y: 30, w: 165, h: 44, color: "orange" },
+        { id: "all", kind: "box", label: "clean() — 여러 필드 함께 검증 (시작일 ≤ 종료일)", x: 20, y: 110, w: 750, h: 44, color: "purple", hidden: true },
+        { id: "err", kind: "box", label: "raise ValidationError(\"…\", code=\"…\")", x: 20, y: 185, w: 370, h: 44, color: "red", hidden: true },
+        { id: "add", kind: "box", label: "self.add_error(\"end\", \"…\")", x: 410, y: 185, w: 360, h: 44, color: "red", hidden: true },
+        { id: "nfe", kind: "box", label: "필드 무관 오류 → form.non_field_errors", x: 20, y: 255, w: 370, h: 44, color: "orange", hidden: true },
+        { id: "reuse", kind: "box", label: "재사용 규칙 → validator 함수", x: 410, y: 255, w: 360, h: 44, color: "green", hidden: true },
+      ],
+      links: [{ from: "s1", to: "s2" }, { from: "s2", to: "s3" }, { from: "s3", to: "s4" }],
+    },
+    steps: [
+      { title: "필드 검증", text: "필드마다 <b>to_python</b>(문자열 → 타입) → <b>validate</b>(필수 등) → <b>validators</b>(규칙 함수) 순서로 검사해요.",
+        do: [{ move: { path: "s1 s2 s3", label: "필드", color: "blue" } }] },
+      { title: "clean_필드", text: "<b>clean_&lt;필드명&gt;()</b>에서 그 필드의 추가 검증과 값 정리를 하고, <b>반드시 값을 반환</b>해요.",
+        do: [{ move: { path: "s3 s4", label: "", color: "orange" } }, { hl: "s4" }] },
+      { title: "clean()", text: "모든 필드가 끝난 뒤 <b>clean()</b>에서 '시작일 ≤ 종료일'처럼 <b>여러 필드를 함께</b> 검사해요.",
+        do: [{ show: "all" }, { hl: "all" }] },
+      { title: "오류 내기", text: "<b>ValidationError</b>를 발생시키거나 <b>add_error(필드, 메시지)</b>로 특정 필드에 오류를 붙여요.",
+        do: [{ show: "err add" }, { hl: "err add" }] },
+      { title: "표시 · 재사용", text: "clean()에서 낸 오류는 <b>non_field_errors</b>로 보여요. 여러 폼에 쓰는 규칙은 <b>validator 함수</b>로 분리해요.",
+        do: [{ show: "nfe reuse" }, { hl: "nfe reuse" }] },
+    ],
+    explain: [
+      "<b>검증 순서</b>: is_valid()(내부적으로 full_clean())가 호출되면 폼은 필드를 정의 순서대로 검증해요. 각 필드에서 (1) <b>to_python()</b> — 문자열을 파이썬 타입으로 변환(실패 시 '정수를 입력하세요'), (2) <b>validate()</b> — required 같은 필드 자체 규칙, (3) <b>run_validators()</b> — 필드에 붙인 validators 목록과 max_length·min_value 같은 내장 검증, (4) 폼의 <b>clean_&lt;필드명&gt;()</b> 메서드 — 그 필드만의 추가 규칙. 모든 필드가 끝나면 (5) 폼 전체의 <b>clean()</b>이 실행돼요. 앞 단계에서 실패한 필드는 cleaned_data에 들어가지 않으니 clean()에서는 <b>self.cleaned_data.get('start')</b>처럼 get으로 꺼내야 해요(없을 수 있음). 오류가 하나라도 있으면 is_valid()는 False예요.",
+      "<b>clean_&lt;필드&gt;와 clean()</b>: 한 필드만 보는 규칙은 clean_필드: def clean_coupon(self): code = self.cleaned_data['coupon'].strip().upper(); if not Coupon.objects.filter(code=code, active=True).exists(): raise forms.ValidationError('유효하지 않은 쿠폰이에요', code='invalid_coupon'); <b>return code</b> — 반환값이 cleaned_data에 들어가므로 <b>반드시 return</b>해요(빠뜨리면 None이 저장됨). 정리(strip·대문자 변환)도 여기서 해요. 여러 필드의 관계는 clean(): def clean(self): cleaned = super().clean(); s, e = cleaned.get('start'), cleaned.get('end'); if s and e and s &gt; e: <b>self.add_error('end', '종료일은 시작일 이후여야 해요')</b>; return cleaned. clean()에서 raise ValidationError를 하면 특정 필드가 아닌 <b>non_field_errors</b>(템플릿 {{ form.non_field_errors }})로 표시되고, add_error(필드명, …)를 쓰면 그 필드 아래에 표시돼 사용자가 어디를 고칠지 알기 쉬워요. add_error(None, …)는 non_field 오류예요.",
+      "<b>ValidationError와 validator</b>: ValidationError('메시지', <b>code='코드'</b>, params={…})처럼 code를 붙이면 테스트·API 응답에서 오류 종류를 구분하기 쉽고, 여러 오류를 리스트로 한 번에 낼 수도 있어요. 메시지는 gettext_lazy로 감싸 번역 가능하게(11장). <b>validator</b>는 값을 받아 문제가 있으면 ValidationError를 발생시키는 함수예요: def validate_business_no(value): if not re.fullmatch(r'\\d{10}', value): raise ValidationError(…) → forms.CharField(validators=[validate_business_no]) 또는 모델 필드에 붙여 폼·Admin·모델 검증 모두에서 재사용(5-3). 내장 validator: RegexValidator, MinValueValidator·MaxValueValidator, EmailValidator, URLValidator, FileExtensionValidator, MinLengthValidator. 원칙: (1) 오류 메시지는 '무엇이 틀렸고 어떻게 고칠지'를 구체적으로, (2) DB 조회가 필요한 검증(중복 이메일)은 동시성 때문에 폼 검증만으로는 부족하니 DB 유니크 제약도 함께 둬요(6장), (3) 폼 검증 로직은 단위 테스트하기 쉬우니 경계값 테스트를 꼭 써요(14장).",
+    ],
+    points: [
+      "필드: <b>to_python → validate → validators → clean_&lt;필드&gt;()</b>, 마지막에 <b>clean()</b>",
+      "<b>clean_필드는 값을 return</b> (안 하면 None), 정리(strip)도 여기서",
+      "clean()은 <b>여러 필드 관계</b>, cleaned_data.<b>get()</b>으로 꺼내기",
+      "<b>ValidationError(code=)</b> vs <b>add_error(필드)</b>, 필드 무관 오류는 <b>non_field_errors</b>",
+      "재사용 규칙은 <b>validator 함수</b>, 중복 검사는 <b>DB 유니크 제약</b>도 함께",
+    ],
+    practice: [
+      { tag: "Django", text: "clean_email에서 이메일을 소문자로 정리해 놓고 return을 빠뜨리면 cleaned_data['email']이 None이 되어 저장 시 IntegrityError나 빈 값이 생겨요. clean_ 메서드는 마지막 줄에 return 값이 있는지 리뷰 체크리스트에 넣으세요." },
+      { tag: "실무", text: "회원가입 폼에서 '이미 사용 중인 이메일' 검사만 하고 DB 유니크 제약이 없으면, 동시에 두 요청이 들어올 때 둘 다 검증을 통과해 중복 계정이 생길 수 있어요. 폼 검증은 친절한 메시지용, 최종 보장은 unique=True 제약으로 하세요." },
+    ],
+    tables: [{
+      title: "검증 위치 선택",
+      head: ["위치", "언제"],
+      rows: [
+        ["필드 옵션 (max_length · min_value)", "단순 형식 · 범위"],
+        ["validator 함수", "여러 폼 · 모델에서 재사용하는 규칙"],
+        ["clean_<필드>()", "한 필드의 추가 규칙 · 값 정리"],
+        ["clean()", "여러 필드 사이의 관계"],
+        ["모델 clean() · DB 제약", "어디서 저장하든 지켜야 할 규칙"],
+      ],
+    }],
+    terms: [
+      ["ValidationError", "검증 실패를 알리는 Django 예외"],
+      ["clean_<필드>()", "특정 필드를 추가 검증하는 폼 메서드"],
+      ["clean()", "여러 필드를 함께 검증하는 폼 메서드"],
+      ["add_error", "특정 필드에 오류를 추가하는 메서드"],
+      ["validator", "값을 검사해 ValidationError를 내는 재사용 함수"],
+    ],
+  },
+
+  /* ---------- 5-3 ModelForm과 모델 검증 ---------- */
+  {
+    id: "modelform", file: "ch5/03-modelform.html",
+    title: "ModelForm과 모델 검증",
+    summary: "ModelForm은 모델 정의에서 필드·위젯·검증을 자동으로 만들고 save()로 인스턴스를 생성·수정한다. is_valid()는 폼 검증 후 모델의 full_clean()(필드 검증·clean()·유니크 검사)까지 실행한다. Meta.fields로 노출할 필드를 명시하고, 폼에 없는 값은 save(commit=False) 후 채운다",
+    analogy: {
+      icon: "🏭", title: "설계도에서 바로 찍어 낸 신청서",
+      text: [
+        "모델(설계도)에 '이름은 100자, 수량은 1 이상'이라고 적혀 있으면, <b>ModelForm</b>은 그걸 읽어 <b>신청서를 자동으로 찍어 내요</b>.",
+        "단, 신청서에 <b>어떤 칸을 보여 줄지</b>(fields)는 꼭 직접 정해야 해요. '관리자 여부' 칸까지 손님에게 내주면 안 되니까요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "model", kind: "box", label: "class Order(models.Model)", x: 20, y: 30, w: 300, h: 44, color: "blue" },
+        { id: "mf", kind: "box", label: "OrderForm(ModelForm) · Meta.fields", x: 400, y: 30, w: 370, h: 44, color: "green" },
+        { id: "fv", kind: "box", label: "① 폼 필드 검증 · clean()", x: 400, y: 105, w: 370, h: 40, color: "purple", hidden: true },
+        { id: "mv", kind: "box", label: "② instance.full_clean() · unique", x: 400, y: 160, w: 370, h: 40, color: "purple", hidden: true },
+        { id: "save", kind: "box", label: "save(commit=False) → 값 채우기 → save()", x: 20, y: 235, w: 480, h: 44, color: "orange", hidden: true },
+        { id: "m2m", kind: "box", label: "form.save_m2m()", x: 520, y: 235, w: 250, h: 44, color: "orange", hidden: true },
+        { id: "warn", kind: "box", label: "fields = \"__all__\" · exclude 지양", x: 20, y: 105, w: 300, h: 40, color: "red", hidden: true },
+      ],
+      links: [{ from: "model", to: "mf" }, { id: "l1", from: "mf", to: "fv", hidden: true }, { id: "l2", from: "fv", to: "mv", hidden: true }],
+    },
+    steps: [
+      { title: "자동 생성", text: "<b>ModelForm</b>은 모델 필드에서 폼 필드·위젯·max_length·choices·required를 <b>자동으로</b> 만들어요.",
+        do: [{ move: { path: "model mf", label: "필드", color: "green" } }] },
+      { title: "필드 명시", text: "<b>Meta.fields</b>로 노출할 필드를 명시해요. __all__이나 exclude는 새 필드가 몰래 노출될 수 있어요.",
+        do: [{ show: "warn" }, { hl: "warn mf" }] },
+      { title: "폼 검증", text: "is_valid()는 먼저 <b>폼 검증</b>(필드 · clean_ · clean)을 해요.",
+        do: [{ show: "fv l1" }, { move: { path: "mf fv", label: "1단계", color: "purple" } }] },
+      { title: "모델 검증", text: "이어서 인스턴스의 <b>full_clean()</b> — 모델 필드 검증, 모델 <b>clean()</b>, <b>unique 검사</b>까지 해요.",
+        do: [{ show: "mv l2" }, { move: { path: "fv mv", label: "2단계", color: "purple" } }] },
+      { title: "저장", text: "폼에 없는 값(작성자)은 <b>save(commit=False)</b>로 받은 객체에 채운 뒤 save(), M2M은 <b>save_m2m()</b>.",
+        do: [{ show: "save m2m" }, { hl: "save m2m" }] },
+    ],
+    explain: [
+      "<b>ModelForm의 자동 생성</b>: 모델과 거의 같은 필드를 가진 폼을 손으로 다시 정의하면 규칙이 두 곳에 흩어져요. <b>ModelForm</b>은 class OrderForm(forms.ModelForm): class Meta: model = Order; <b>fields = ['product', 'quantity', 'memo']</b>; widgets = {'memo': forms.Textarea(attrs={'rows': 3})}; labels = {…}; help_texts = {…}처럼 쓰면 모델 정의에서 폼 필드를 만들어요 — CharField(max_length=100) → 폼 CharField(max_length=100), ForeignKey → ModelChoiceField(선택 목록), blank=True → required=False, choices → Select, verbose_name → 라벨. 기존 객체 수정은 OrderForm(request.POST, instance=order), 저장은 <b>form.save()</b>(instance가 있으면 UPDATE, 없으면 INSERT). CreateView·UpdateView(3-5)는 내부적으로 ModelForm을 써요. 필드를 추가로 정의하거나 자동 필드를 덮어쓰려면 클래스에 직접 선언하고, 쿼리셋을 사용자별로 제한하려면 __init__에서 self.fields['address'].queryset = Address.objects.filter(user=user).",
+      "<b>모델 검증 (Model Form Validation)</b>: ModelForm의 is_valid()는 두 단계예요. (1) 일반 폼 검증(5-2), (2) <b>_post_clean()에서 폼 값을 인스턴스에 채운 뒤 instance.full_clean()</b> 호출 — 모델 필드 검증(clean_fields: max_length, choices, 필드 validators), 모델의 <b>clean()</b> 메서드(def clean(self): if self.status == 'shipped' and not self.tracking_no: raise ValidationError({'tracking_no': '배송 상태엔 송장번호가 필요해요'})), <b>validate_unique()</b>(unique·unique_together·UniqueConstraint를 쿼리로 검사), validate_constraints()(CheckConstraint 등). 그래서 모델에 둔 규칙은 ModelForm과 Admin에서 자동으로 지켜져요. 주의: <b>model.save()는 full_clean()을 자동 호출하지 않아요</b> — 셸·스크립트·시리얼라이저에서 직접 save()하면 모델 clean()이 실행되지 않으니, 반드시 지켜야 할 규칙은 DB 제약(CheckConstraint·UniqueConstraint)으로도 두고, 필요하면 save 전에 명시적으로 full_clean()을 호출해요.",
+      "<b>안전한 사용법</b>: (1) <b>fields를 명시</b>해요 — fields = '__all__'이나 exclude는 나중에 모델에 is_staff·discount_rate 같은 필드가 추가되면 폼에 자동 노출돼, 악의적 사용자가 그 값을 POST로 보내 바꿀 수 있어요(<b>대량 할당 취약점</b>). (2) 폼에 없어야 할 값(작성자, 소속 회사, 상태)은 <b>obj = form.save(commit=False); obj.user = request.user; obj.save()</b>로 서버가 채워요. commit=False로 저장을 미뤘다면 ManyToMany 값은 <b>form.save_m2m()</b>을 따로 호출해야 저장돼요. (3) fields에 없는 필드는 모델 검증에서 제외되니, 그 필드에 걸린 unique 조건은 검사되지 않을 수 있어요 — 서버가 채우는 값의 유효성은 직접 확인. (4) 수정 폼의 instance는 반드시 권한이 확인된 쿼리셋에서(get_object_or_404(Order, pk=pk, user=request.user), 3-2). (5) 주문 + 주문 항목처럼 부모·자식을 함께 편집할 땐 inlineformset_factory를 transaction.atomic 안에서 저장해요(8장).",
+    ],
+    points: [
+      "<b>ModelForm</b>: 모델 → 폼 필드 · 위젯 · 검증 자동, <b>instance=</b>로 수정, <b>save()</b>",
+      "is_valid() = <b>폼 검증 + instance.full_clean()</b>(필드 · 모델 clean() · unique · 제약)",
+      "<b>model.save()는 full_clean() 자동 호출 X</b> → 핵심 규칙은 DB 제약으로도",
+      "<b>Meta.fields 명시</b> (__all__ · exclude는 대량 할당 위험)",
+      "서버 값은 <b>save(commit=False)</b> 후 채우기, M2M은 <b>save_m2m()</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "프로필 수정 폼을 fields = '__all__'로 만들었다가 모델에 is_premium 필드가 추가되면, 사용자가 개발자 도구로 is_premium=on을 POST해 유료 기능을 켤 수 있어요. ModelForm은 항상 fields = ['nickname', 'bio']처럼 허용 목록으로 쓰세요." },
+      { tag: "실무", text: "관리 명령이나 배치 스크립트에서 Order(...).save()로 데이터를 넣으면 모델 clean()의 규칙이 실행되지 않아요. 배치에선 obj.full_clean() 후 save()를 호출하고, '수량은 1 이상' 같은 핵심 규칙은 CheckConstraint로 DB에도 걸어 두세요." },
+    ],
+    tables: [{
+      title: "Form vs ModelForm",
+      head: ["항목", "Form", "ModelForm"],
+      rows: [
+        ["필드 정의", "직접 선언", "모델에서 자동 생성"],
+        ["저장", "직접 처리", "form.save()"],
+        ["검증", "폼 검증", "폼 검증 + 모델 full_clean()"],
+        ["용도", "검색 · 문의 · 로그인", "모델 생성 · 수정"],
+      ],
+    }],
+    terms: [
+      ["ModelForm", "모델 정의로부터 만들어지는 폼"],
+      ["full_clean", "모델 필드 검증·clean·유니크 검사를 수행하는 메서드"],
+      ["commit=False", "DB 저장 없이 인스턴스만 반환하는 save 옵션"],
+      ["save_m2m", "commit=False 후 다대다 관계를 저장하는 메서드"],
+      ["대량 할당 취약점", "허용하지 않은 필드를 요청으로 바꾸는 공격"],
+    ],
+  },
+
+  /* ---------- 5-4 CSRF ---------- */
+  {
+    id: "csrf", file: "ch5/04-csrf.html",
+    title: "CSRF 보호",
+    summary: "CSRF는 로그인한 사용자의 브라우저가 공격자 사이트에서 몰래 요청을 보내게 하는 공격이다. Django의 CsrfViewMiddleware는 POST 등 변경 요청에 쿠키와 일치하는 CSRF 토큰을 요구하므로 폼에는 {% csrf_token %}, JS 요청에는 X-CSRFToken 헤더를 넣는다. GET은 상태를 바꾸지 않아야 하고, csrf_exempt는 신중히 쓴다",
+    analogy: {
+      icon: "🎟️", title: "창구 번호표",
+      text: [
+        "은행이 <b>창구에서 직접 뽑은 번호표</b>를 가진 사람만 송금을 받아 줘요. 밖에서 누가 대신 써 준 송금 요청서는 번호표가 없어 거절돼요.",
+        "번호표(<b>CSRF 토큰</b>)는 우리 사이트 페이지에서만 받을 수 있어서, <b>남의 사이트에서 몰래 보낸 요청</b>은 통과할 수 없어요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "user", kind: "device", icon: "💻", label: "로그인한 브라우저", x: 110, y: 70, size: 56 },
+        { id: "evil", kind: "box", label: "악성 사이트: 자동 제출 폼", x: 20, y: 160, w: 260, h: 44, color: "red", hidden: true },
+        { id: "mw", kind: "box", label: "CsrfViewMiddleware", x: 330, y: 50, w: 220, h: 44, color: "purple" },
+        { id: "view", kind: "box", label: "뷰 (송금 · 비밀번호 변경)", x: 590, y: 50, w: 180, h: 44, color: "green" },
+        { id: "block", kind: "box", label: "토큰 없음 → 403 Forbidden", x: 330, y: 160, w: 220, h: 44, color: "red", hidden: true },
+        { id: "tok", kind: "box", label: "{% csrf_token %} · X-CSRFToken 헤더", x: 330, y: 235, w: 440, h: 40, color: "blue", hidden: true },
+        { id: "rule", kind: "box", label: "GET은 읽기만 · SameSite 쿠키", x: 20, y: 235, w: 290, h: 40, color: "orange", hidden: true },
+      ],
+      links: [{ from: "user", to: "mw" }, { from: "mw", to: "view" }, { id: "l1", from: "evil", to: "block", hidden: true }],
+    },
+    steps: [
+      { title: "정상 요청", text: "우리 페이지의 폼은 <b>CSRF 토큰</b>을 함께 보내고, 미들웨어가 쿠키의 값과 맞는지 확인해 통과시켜요.",
+        do: [{ move: { path: "user mw view", label: "토큰 ✓", color: "green" } }] },
+      { title: "공격", text: "공격자 사이트가 우리 사이트로 <b>자동 제출 폼</b>을 보내요. 브라우저는 <b>로그인 쿠키를 자동으로</b> 붙여요.",
+        do: [{ show: "evil" }, { hl: "evil" }] },
+      { title: "차단", text: "공격자는 우리 페이지의 <b>토큰 값을 알 수 없어서</b> 미들웨어가 <b>403</b>으로 막아요.",
+        do: [{ show: "block l1" }, { move: { path: "evil block", label: "토큰 ✗", color: "red" } }] },
+      { title: "토큰 넣기", text: "POST 폼마다 <b>{% csrf_token %}</b>, JS 요청은 csrftoken 쿠키 값을 <b>X-CSRFToken 헤더</b>로 보내요.",
+        do: [{ show: "tok" }, { hl: "tok" }] },
+      { title: "규칙", text: "<b>GET은 상태를 바꾸지 않게</b> 만들고(GET은 검사 안 함), SameSite 쿠키·HTTPS와 함께 써요.",
+        do: [{ show: "rule" }, { hl: "rule" }] },
+    ],
+    explain: [
+      "<b>CSRF 공격</b>: Cross-Site Request Forgery(사이트 간 요청 위조)는 브라우저가 <b>요청을 보낼 때 그 사이트의 쿠키를 자동으로 붙이는</b> 성질을 악용해요. 사용자가 우리 쇼핑몰에 로그인한 상태(세션 쿠키 보유)에서 공격자의 페이지를 열면, 그 페이지에 숨겨진 &lt;form action=\"https://shop.example.com/account/email/\" method=\"post\"&gt;가 자동 제출되고 — 브라우저는 우리 사이트의 세션 쿠키를 붙여 보내므로 서버는 '로그인한 사용자의 정상 요청'으로 착각해 이메일 변경·송금·주문을 처리해 버려요. 공격자는 응답을 읽을 수 없지만 <b>상태를 바꾸는 요청</b>만으로 충분히 피해를 줘요. XSS(4-2)와 달리 우리 페이지에 스크립트를 넣을 필요도 없어요.",
+      "<b>Django의 방어</b>: 기본 활성화된 <b>CsrfViewMiddleware</b>가 '안전하지 않은' 메서드(POST, PUT, PATCH, DELETE)에 대해 <b>CSRF 토큰</b>을 검사해요. 동작: (1) 페이지를 렌더링할 때 csrftoken 쿠키를 설정하고, 템플릿의 <b>{% csrf_token %}</b>이 &lt;input type=\"hidden\" name=\"csrfmiddlewaretoken\"&gt;로 (마스킹된) 토큰을 넣어요, (2) 제출 시 미들웨어가 <b>폼 값(또는 X-CSRFToken 헤더)과 쿠키 값이 일치</b>하는지 확인, (3) 공격자 사이트는 동일 출처 정책 때문에 우리 쿠키·페이지 내용을 읽을 수 없어 올바른 토큰을 만들 수 없어요. HTTPS에선 Origin/Referer 헤더도 검사하므로, 다른 도메인의 프런트(React)에서 요청한다면 <b>CSRF_TRUSTED_ORIGINS</b>에 그 출처를 넣어요. 실패하면 <b>403 Forbidden</b>(CSRF verification failed). CBV·FBV 모두 자동 적용되고, 렌더링에 render()(RequestContext)를 써야 토큰이 들어가요.",
+      "<b>JS · API와 주의점</b>: fetch·axios로 POST할 땐 csrftoken 쿠키 값을 읽어 <b>X-CSRFToken 헤더</b>로 보내요(CSRF_COOKIE_HTTPONLY를 켰다면 템플릿에서 토큰을 data 속성으로 넘겨 읽기). HTMX는 hx-headers='{\"X-CSRFToken\": \"{{ csrf_token }}\"}'. DRF는 <b>세션 인증</b>을 쓸 때 CSRF를 강제하고, 토큰·JWT를 Authorization 헤더로 보내는 API는 쿠키 자동 전송이 없어 CSRF 대상이 아니에요(15장). 주의: (1) <b>GET 요청으로 상태를 바꾸지 마세요</b> — GET은 CSRF 검사를 안 하므로 &lt;img src=\"/orders/1/delete/\"&gt; 한 줄로 공격돼요, (2) <b>@csrf_exempt</b>는 외부 웹훅(결제사·Stripe)처럼 서명 검증 등 다른 인증이 있는 엔드포인트에만, (3) 쿠키의 <b>SameSite=Lax</b>(Django 기본)가 교차 사이트 POST에 쿠키를 붙이지 않아 추가 방어가 되지만 그것만 믿지 말고, (4) 운영에선 CSRF_COOKIE_SECURE·SESSION_COOKIE_SECURE = True(16장).",
+    ],
+    points: [
+      "CSRF = 브라우저가 <b>쿠키를 자동으로 붙이는</b> 성질을 악용한 <b>상태 변경 요청</b> 위조",
+      "<b>CsrfViewMiddleware</b>: POST · PUT · PATCH · DELETE에 <b>토큰 ≡ 쿠키</b> 검사, 실패 시 <b>403</b>",
+      "폼은 <b>{% csrf_token %}</b>, JS는 <b>X-CSRFToken</b> 헤더, 다른 출처는 CSRF_TRUSTED_ORIGINS",
+      "<b>GET으로 상태 변경 금지</b>, <b>csrf_exempt</b>는 서명 검증 웹훅 등에만",
+      "SameSite=Lax · Secure 쿠키, 헤더 토큰 · JWT API는 CSRF 대상 아님",
+    ],
+    practice: [
+      { tag: "React", text: "Django 세션 로그인 + React(fetch) 구성에서 POST가 403이 나면 credentials: 'include'로 쿠키를 보내고, csrftoken 쿠키 값을 'X-CSRFToken' 헤더에 넣었는지, 프런트 출처가 CSRF_TRUSTED_ORIGINS(https://app.example.com)에 있는지 차례로 확인하세요." },
+      { tag: "Django", text: "결제사 웹훅 엔드포인트는 외부 서버가 호출하니 CSRF 토큰을 보낼 수 없어 @csrf_exempt가 필요해요. 대신 결제사가 제공하는 서명 헤더를 반드시 검증하고, 실패하면 400을 반환해 아무나 '결제 완료'를 보낼 수 없게 하세요." },
+    ],
+    tables: [{
+      title: "CSRF 관련 설정 · 도구",
+      head: ["항목", "역할"],
+      rows: [
+        ["{% csrf_token %}", "폼에 숨은 토큰 필드 삽입"],
+        ["X-CSRFToken 헤더", "JS 요청의 토큰 전달"],
+        ["CSRF_TRUSTED_ORIGINS", "허용할 다른 출처 목록"],
+        ["@csrf_exempt", "특정 뷰 검사 제외 (신중히)"],
+        ["CSRF_COOKIE_SECURE", "HTTPS에서만 쿠키 전송"],
+      ],
+    }],
+    terms: [
+      ["CSRF", "사용자 브라우저로 원치 않는 요청을 보내게 하는 공격"],
+      ["CSRF 토큰", "우리 페이지에서만 얻을 수 있는 요청 검증 값"],
+      ["CsrfViewMiddleware", "변경 요청의 CSRF 토큰을 검사하는 미들웨어"],
+      ["SameSite", "교차 사이트 요청에 쿠키를 보낼지 정하는 쿠키 속성"],
+      ["csrf_exempt", "뷰를 CSRF 검사에서 제외하는 데코레이터"],
+    ],
+  },
+
+  /* ---------- 5-5 메시지 프레임워크 ---------- */
+  {
+    id: "messages", file: "ch5/05-messages.html",
+    title: "메시지 프레임워크",
+    summary: "메시지 프레임워크는 '저장했어요' 같은 일회성 알림을 다음 요청에 전달한다. 뷰에서 messages.success(request, …)로 추가하고, 템플릿에서 messages를 반복 출력하면 읽은 메시지는 사라진다. 레벨(debug·info·success·warning·error)과 저장소(쿠키·세션)를 설정하며 리다이렉트와 함께 쓰는 게 일반적이다",
+    analogy: {
+      icon: "📌", title: "현관문에 붙이는 포스트잇",
+      text: [
+        "일을 마친 사람이 '<b>택배 받아 뒀어요</b>' 포스트잇을 현관문에 붙여 두면, 다음에 들어오는 사람이 <b>한 번 읽고 떼어 내요</b>.",
+        "메시지도 <b>이번 요청에서 붙이고, 다음 페이지에서 한 번 보여 준 뒤</b> 사라져요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "post", kind: "box", label: "POST 뷰: 주문 저장", x: 20, y: 30, w: 230, h: 44, color: "blue" },
+        { id: "add", kind: "box", label: "messages.success(request, \"저장했어요\")", x: 290, y: 30, w: 480, h: 44, color: "green" },
+        { id: "store", kind: "box", label: "저장소: 쿠키 → 세션 (Fallback)", x: 290, y: 105, w: 480, h: 44, color: "purple", hidden: true },
+        { id: "redir", kind: "box", label: "redirect → GET 목록", x: 20, y: 105, w: 230, h: 44, color: "blue", hidden: true },
+        { id: "tpl", kind: "box", label: "{% for m in messages %} {{ m }} {% endfor %}", x: 20, y: 185, w: 480, h: 44, color: "orange", hidden: true },
+        { id: "gone", kind: "box", label: "읽으면 삭제 (1회성)", x: 520, y: 185, w: 250, h: 44, color: "red", hidden: true },
+        { id: "lv", kind: "box", label: "레벨: debug · info · success · warning · error → m.tags", x: 20, y: 260, w: 750, h: 40, color: "blue", hidden: true },
+      ],
+      links: [{ from: "post", to: "add" }, { id: "l1", from: "add", to: "store", hidden: true }, { id: "l2", from: "post", to: "redir", hidden: true }, { id: "l3", from: "redir", to: "tpl", hidden: true }],
+    },
+    steps: [
+      { title: "메시지 추가", text: "처리를 마친 뷰에서 <b>messages.success(request, '…')</b>로 메시지를 추가해요.",
+        do: [{ move: { path: "post add", label: "추가", color: "green" } }] },
+      { title: "저장", text: "메시지는 다음 요청까지 <b>쿠키나 세션</b>에 보관돼요. 기본은 쿠키 우선, 크면 세션(FallbackStorage).",
+        do: [{ show: "store l1" }, { move: { path: "add store", label: "보관", color: "purple" } }] },
+      { title: "리다이렉트", text: "보통 <b>redirect</b>와 함께 써요. PRG 패턴의 다음 GET 페이지에서 메시지를 보여 줘요.",
+        do: [{ show: "redir l2" }, { move: { path: "post redir", label: "302", color: "blue" } }] },
+      { title: "표시 · 삭제", text: "템플릿에서 <b>messages</b>를 반복 출력하면 그 메시지는 <b>읽힌 것으로 처리돼 사라져요</b>.",
+        do: [{ show: "tpl gone l3" }, { move: { path: "redir tpl", label: "", color: "orange" } }, { hl: "gone" }] },
+      { title: "레벨", text: "<b>debug·info·success·warning·error</b> 레벨이 있고, m.tags로 CSS 클래스(alert-success)를 붙여요.",
+        do: [{ show: "lv" }, { hl: "lv" }] },
+    ],
+    explain: [
+      "<b>왜 필요한가</b>: 폼 처리 후 redirect(PRG, 5-1)를 하면 다음 GET 요청은 새로운 요청이라 '저장했어요' 같은 결과를 컨텍스트로 넘길 수 없어요. URL 쿼리(?saved=1)로 넘기면 주소가 지저분하고 새로고침·북마크 시 다시 보여요. <b>메시지 프레임워크</b>(django.contrib.messages)는 <b>이번 요청에서 메시지를 저장하고 다음에 표시되는 요청에서 한 번 보여 준 뒤 지우는</b> 일회성 알림(플래시 메시지)을 제공해요. startproject 기본 설정에 이미 INSTALLED_APPS의 'django.contrib.messages', MIDDLEWARE의 SessionMiddleware·MessageMiddleware, 컨텍스트 프로세서 messages가 들어 있어요(4-1).",
+      "<b>사용법</b>: 뷰에서 from django.contrib import messages; <b>messages.success(request, '주문을 저장했어요')</b>; return redirect('orders:list'). 레벨별 함수 — messages.debug·<b>info·success·warning·error</b>(일반 add_message(request, level, msg)도 가능). 템플릿(보통 base.html이나 include하는 _messages.html, 4-6): {% if messages %}&lt;ul&gt;{% for message in messages %}&lt;li class=\"alert alert-{{ message.tags }}\"&gt;{{ message }}&lt;/li&gt;{% endfor %}&lt;/ul&gt;{% endif %}. <b>message.tags</b>는 레벨 이름('success', 'error')이라 CSS 클래스로 쓰기 좋고, Bootstrap의 alert-danger에 맞추려면 MESSAGE_TAGS = {messages.ERROR: 'danger'}로 바꿔요. 템플릿에서 messages를 <b>반복(읽기)하면 그 메시지는 소비</b>돼 다음 요청에선 사라져요 — 반대로 읽지 않으면 계속 남아 엉뚱한 페이지에 뜰 수 있으니 모든 페이지의 공통 레이아웃에서 표시해요. CBV는 <b>SuccessMessageMixin</b>(success_message = '%(title)s을(를) 저장했어요')으로 간단히 붙여요.",
+      "<b>저장소와 주의점</b>: MESSAGE_STORAGE로 저장 방식을 정해요 — CookieStorage(서명된 쿠키, 서버 저장 불필요, 4KB 제한), SessionStorage(세션에 저장), <b>FallbackStorage</b>(기본 — 쿠키를 먼저 쓰고 넘치면 세션). 메시지 내용은 사용자에게 그대로 보이고 쿠키 저장소면 브라우저에 (서명은 되지만 암호화 없이) 남을 수 있으니 <b>민감 정보를 넣지 마세요</b>. 메시지 문자열은 자동 이스케이프되므로 링크를 넣으려면 format_html로 만들고 템플릿에서 안전하게 출력해요. 기본 최소 레벨은 INFO라 debug 메시지는 MESSAGE_LEVEL을 낮춰야 보여요. 화면 알림(메시지)과 로그(13장)는 목적이 달라요 — 사용자에게 보여 줄 결과는 messages, 운영자가 추적할 기록은 logging. API·SPA에선 메시지 프레임워크 대신 응답 JSON의 message 필드와 프런트 토스트를 써요(React의 toast 라이브러리).",
+    ],
+    points: [
+      "<b>일회성 알림(플래시 메시지)</b>: 이번 요청에 저장 → 다음 요청에서 1회 표시 → 삭제",
+      "<b>messages.success(request, …)</b> + <b>redirect</b> (PRG와 짝)",
+      "템플릿 <b>{% for m in messages %}</b>, 읽으면 소비, 공통 레이아웃에서 표시",
+      "레벨 <b>debug · info · success · warning · error</b>, <b>m.tags</b> · MESSAGE_TAGS, SuccessMessageMixin",
+      "저장소 <b>Fallback(쿠키 → 세션)</b>, 민감 정보 X, 로그와 구분",
+    ],
+    practice: [
+      { tag: "Django", text: "메시지를 특정 페이지 템플릿에서만 출력하면, 다른 페이지로 리다이렉트된 경우 메시지가 소비되지 않고 남아 있다가 엉뚱한 화면에 뜨게 돼요. base.html에 {% include \"_messages.html\" %}를 넣어 모든 페이지에서 표시하세요." },
+      { tag: "React", text: "Django 템플릿에서 React 위젯 화면으로 넘어가는 구조라면 messages를 서버에서 렌더링한 뒤 {{ messages_json|json_script }}처럼 넘겨 React 토스트로 띄울 수 있어요. 완전한 SPA라면 API 응답의 message 필드를 토스트로 표시하는 방식으로 통일하세요." },
+    ],
+    tables: [{
+      title: "메시지 레벨",
+      head: ["레벨", "함수", "기본 tags"],
+      rows: [
+        ["DEBUG (10)", "messages.debug", "debug"],
+        ["INFO (20)", "messages.info", "info"],
+        ["SUCCESS (25)", "messages.success", "success"],
+        ["WARNING (30)", "messages.warning", "warning"],
+        ["ERROR (40)", "messages.error", "error"],
+      ],
+    }],
+    terms: [
+      ["메시지 프레임워크", "일회성 알림을 다음 요청에 전달하는 Django 기능"],
+      ["플래시 메시지", "한 번 보여 준 뒤 사라지는 알림"],
+      ["MessageMiddleware", "요청마다 메시지 저장소를 준비하는 미들웨어"],
+      ["FallbackStorage", "쿠키를 먼저 쓰고 넘치면 세션에 저장하는 저장소"],
+      ["SuccessMessageMixin", "CBV 성공 시 메시지를 추가하는 믹스인"],
+    ],
+  },
+];

@@ -1,0 +1,523 @@
+/* 챕터 1. 인터넷과 브라우저 */
+window.BOOK.chapters.find((c) => c.id === "ch1").concepts = [
+  /* ---------- 1-1 프론트엔드 개발이란 ---------- */
+  {
+    id: "intro", file: "ch1/01-intro.html",
+    title: "프론트엔드 개발이란",
+    summary: "사용자가 보고 만지는 화면을 만든다. 빠르고, 누구나 쓸 수 있고, 어느 기기에서도 깨지지 않게",
+    analogy: {
+      icon: "🏪", title: "가게의 매장과 진열",
+      text: [
+        "백엔드가 <b>창고와 주방</b>이라면 프론트엔드는 손님이 들어오는 <b>매장</b>이에요. 간판, 진열대, 동선, 계산대, 안내문까지 손님이 겪는 모든 것이에요.",
+        "물건(데이터)이 좋아도 매장이 <b>느리고 복잡하고 휠체어가 못 들어오면</b> 손님은 떠나요. 프론트엔드는 그 경험 전체를 책임져요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "u", icon: "🙂", label: "사용자", x: 70, y: 175, size: 50 },
+        { id: "fe", kind: "zone", label: "프론트엔드 (브라우저 안)", x: 150, y: 20, w: 400, h: 320, color: "blue" },
+        { id: "html", kind: "box", label: "HTML: 구조 · 의미", x: 190, y: 60, w: 320, h: 44, color: "orange" },
+        { id: "css", kind: "box", label: "CSS: 모양 · 배치 · 반응형", x: 190, y: 130, w: 320, h: 44, color: "blue" },
+        { id: "js", kind: "box", label: "JavaScript: 동작 · 상태 · 통신", x: 190, y: 200, w: 320, h: 44, color: "green" },
+        { id: "api", icon: "🐍", label: "API 서버", x: 700, y: 175, size: 50 },
+        { id: "q", kind: "box", label: "성능 · 접근성 · 보안 · 호환성", x: 190, y: 275, w: 320, h: 40, color: "purple", hidden: true },
+      ],
+      links: [{ from: "u", to: "html" }, { from: "js", to: "api" }],
+    },
+    steps: [
+      { title: "세 가지 언어", text: "브라우저는 <b>HTML</b>(구조), <b>CSS</b>(모양), <b>JavaScript</b>(동작) 세 가지를 이해해요. 프레임워크도 결국 이 셋으로 바뀌어 브라우저에 전달돼요.",
+        do: [{ hl: "html css js" }] },
+      { title: "데이터는 API에서", text: "화면에 보여 줄 데이터는 JavaScript가 <b>API 서버</b>에 요청해 받아 와요(fetch). 받은 데이터로 화면을 다시 그려요.",
+        do: [{ move: [{ path: "js api", label: "GET /api/orders", color: "green" }, { path: "api js", label: "JSON", color: "green", delay: 800 }] }] },
+      { title: "사용자의 조작", text: "클릭·입력·스크롤 같은 <b>사용자 이벤트</b>에 반응해 상태를 바꾸고 화면을 갱신해요. 반응이 늦으면 사용자는 '고장 났다'고 느껴요.",
+        do: [{ move: { path: "u html", label: "클릭", color: "blue" } }] },
+      { title: "보이지 않는 품질", text: "<b>성능</b>(빠른 로딩·반응), <b>접근성</b>(키보드·스크린 리더), <b>보안</b>(XSS), <b>호환성</b>(브라우저·화면 크기)까지가 프론트엔드의 일이에요.",
+        do: [{ show: "q" }, { hl: "q" }] },
+      { title: "이 개념서의 지도", text: "인터넷과 브라우저 → HTML·CSS·JS → 도구(Git·패키지·빌드) → 프레임워크 → 테스트·보안 → 렌더링 전략·성능·배포 → 앱 → AI. roadmap.sh 프론트엔드 로드맵 120개 토픽을 16개 챕터로 다뤄요.",
+        do: [{ note: { id: "n1", x: 670, y: 60, text: "16개 챕터", color: "purple" } }] },
+    ],
+    explain: [
+      "<b>프론트엔드 개발</b>은 사용자가 직접 보고 상호작용하는 부분(웹 페이지·웹 앱의 UI)을 만드는 일이에요. 핵심 기술은 <b>HTML</b>(문서 구조와 의미), <b>CSS</b>(시각 표현·레이아웃·반응형), <b>JavaScript</b>(상호작용·상태 관리·서버 통신). 실무에서는 TypeScript, React·Vue 같은 프레임워크, 빌드 도구, 테스트 도구를 함께 써요.",
+      "<b>프론트엔드 엔지니어의 책임</b>: UI 구현(디자인을 컴포넌트로), 상태 관리, API 연동, 라우팅, 폼과 검증, <b>성능</b>(Core Web Vitals: LCP·INP·CLS), <b>접근성</b>(WCAG), <b>반응형</b>(모바일~데스크톱), 브라우저 호환성, 보안(XSS·CSP), SEO(검색 엔진 노출), 테스트, 빌드·배포. 최근엔 SSR·서버 컴포넌트로 서버 쪽 코드도 일부 다루고, AI 기능(채팅·생성) 화면도 만들어요.",
+      "<b>백엔드와의 경계</b>: 백엔드는 데이터의 저장·처리·권한을, 프론트엔드는 그 데이터를 사용자 경험으로 바꾸는 일을 책임져요. 경계에서 중요한 것은 <b>API 계약</b>(OpenAPI·GraphQL 스키마)과 <b>보안의 원칙</b> — 프론트엔드 검증은 편의일 뿐, 권한·검증은 서버가 최종 책임져요. 풀스택 개발자는 이 경계를 양쪽에서 설계할 수 있다는 게 강점이에요.",
+    ],
+    points: [
+      "프론트엔드 = 사용자가 <b>보고 만지는</b> 모든 것",
+      "<b>HTML</b>(구조) · <b>CSS</b>(모양) · <b>JavaScript</b>(동작)",
+      "데이터는 <b>API</b>에서 받아 화면으로",
+      "보이지 않는 품질: <b>성능 · 접근성 · 보안 · 호환성</b>",
+      "프론트 검증은 편의, <b>권한·검증의 최종 책임은 서버</b>",
+    ],
+    practice: [
+      { tag: "React", text: "React로 화면을 만들고 있다면 지금 쓰는 JSX도 결국 HTML 요소로, className은 CSS로, 이벤트 핸들러는 브라우저 이벤트로 바뀌어 동작해요. 이 개념서는 그 아래층(브라우저·HTML·CSS·JS)부터 다시 짚어서 프레임워크가 '왜 이렇게 동작하는지' 이해하는 데 초점을 둬요." },
+      { tag: "Django", text: "Django 템플릿으로 서버에서 HTML을 만드는 방식(SSR)과 React SPA가 API를 호출하는 방식은 둘 다 프론트엔드예요. 어떤 방식을 언제 고르는지는 챕터 12(렌더링 전략)에서 다뤄요." },
+    ],
+    tables: [{
+      title: "프론트엔드 vs 백엔드",
+      head: ["", "프론트엔드", "백엔드"],
+      rows: [
+        ["실행 위치", "사용자 브라우저·기기", "서버"],
+        ["주요 기술", "HTML·CSS·JS/TS, React 등", "Python·Java·Go, DB 등"],
+        ["관심사", "UI·UX·성능·접근성", "데이터·권한·처리·확장"],
+        ["신뢰", "조작 가능 (신뢰 불가)", "최종 검증·권한 판단"],
+      ],
+    }],
+    terms: [
+      ["프론트엔드", "사용자가 직접 보고 상호작용하는 부분"],
+      ["UI / UX", "사용자 인터페이스 / 사용자 경험"],
+      ["SPA", "한 페이지에서 JS로 화면을 바꾸는 웹 앱"],
+      ["반응형 디자인", "화면 크기에 맞춰 레이아웃이 바뀌는 설계"],
+      ["Core Web Vitals", "Google의 사용자 경험 성능 지표 (LCP·INP·CLS)"],
+    ],
+  },
+
+  /* ---------- 1-2 인터넷 ---------- */
+  {
+    id: "internet", file: "ch1/02-internet.html",
+    title: "인터넷은 어떻게 작동하나",
+    summary: "전 세계 네트워크의 네트워크. 데이터는 작은 패킷으로 쪼개져 IP 주소를 따라 여러 경로로 이동한다",
+    analogy: {
+      icon: "📦", title: "택배 네트워크",
+      text: [
+        "큰 짐은 <b>여러 상자(패킷)</b>로 나눠 보내요. 상자마다 <b>받는 주소(IP)</b>와 순번이 붙어 있어서, 각자 다른 트럭·경로로 가도 도착지에서 다시 맞춰요.",
+        "중간의 <b>물류 센터(라우터)</b>는 상자 주소만 보고 다음 센터로 넘겨요. 상자가 사라지면 <b>다시 보내 달라고(TCP)</b> 해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "pc", icon: "💻", label: "내 노트북", x: 70, y: 175, size: 48 },
+        { id: "wifi", icon: "📶", label: "공유기", x: 180, y: 175, size: 40 },
+        { id: "isp", icon: "🏢", label: "ISP", x: 300, y: 175, size: 42 },
+        { id: "r1", icon: "🔀", label: "라우터", x: 440, y: 90, size: 38 },
+        { id: "r2", icon: "🔀", label: "라우터", x: 440, y: 260, size: 38 },
+        { id: "r3", icon: "🔀", label: "라우터", x: 580, y: 175, size: 38 },
+        { id: "srv", icon: "🖥️", label: "서버 (203.0.113.10)", x: 720, y: 175, size: 46 },
+        { id: "stack", kind: "box", label: "HTTP → TLS → TCP/UDP → IP → 이더넷·Wi-Fi", x: 140, y: 310, w: 520, h: 36, color: "purple", hidden: true },
+      ],
+      links: [{ from: "pc", to: "wifi" }, { from: "wifi", to: "isp" }, { from: "isp", to: "r1" }, { from: "isp", to: "r2" }, { from: "r1", to: "r3" }, { from: "r2", to: "r3" }, { from: "r3", to: "srv" }],
+    },
+    steps: [
+      { title: "네트워크의 네트워크", text: "인터넷은 가정·회사·통신사·데이터센터의 수많은 네트워크가 서로 연결된 <b>네트워크의 네트워크</b>예요. 중앙 관리자가 없어요.",
+        do: [{ hl: "isp r1 r2 r3" }] },
+      { title: "패킷으로 쪼갠다", text: "보낼 데이터를 작은 <b>패킷</b>으로 나누고, 각 패킷에 출발·도착 <b>IP 주소</b>를 붙여요.",
+        do: [{ move: [{ path: "pc wifi isp", label: "패킷 1", color: "blue" }, { path: "pc wifi isp", label: "패킷 2", color: "blue", delay: 400 }] }] },
+      { title: "라우터가 길을 고른다", text: "<b>라우터</b>는 도착 IP를 보고 다음 경로로 넘겨요. 패킷마다 <b>다른 길</b>로 갈 수도 있고, 고장 난 길은 피해 가요.",
+        do: [{ move: [{ path: "isp r1 r3 srv", label: "패킷 1", color: "green" }, { path: "isp r2 r3 srv", label: "패킷 2", color: "orange", delay: 300 }] }] },
+      { title: "TCP가 순서·재전송 보장", text: "<b>TCP</b>는 패킷 순서를 맞추고, 빠진 건 다시 보내 달라고 해서 <b>빠짐없이</b> 전달해요. 실시간 영상처럼 속도가 중요하면 <b>UDP</b>(HTTP/3의 QUIC도 UDP 위)를 써요.",
+        do: [{ hl: "srv" }] },
+      { title: "계층 구조", text: "웹 요청은 <b>HTTP → TLS(암호화) → TCP/UDP → IP → 물리망</b>의 층을 거쳐요. 각 층은 아래층을 믿고 자기 일만 해요.",
+        do: [{ show: "stack" }, { hl: "stack" }] },
+    ],
+    explain: [
+      "<b>인터넷</b>은 TCP/IP 프로토콜로 상호 연결된 전 세계 컴퓨터 네트워크의 집합이에요. 1960년대 ARPANET에서 시작했고, 웹(WWW)은 그 위에서 돌아가는 서비스 중 하나예요(1989년 팀 버너스리). 구성 요소: 단말(PC·폰), 공유기·스위치, <b>ISP</b>(인터넷 서비스 제공자), <b>라우터</b>, 해저 케이블·백본망, 데이터센터, IXP(ISP끼리 연결하는 교환 지점).",
+      "<b>동작 원리</b>: 데이터는 <b>패킷</b>으로 나뉘어 전송(패킷 교환). <b>IP</b>는 주소 지정과 경로 선택(IPv4: 203.0.113.10, IPv6: 2001:db8::1), <b>TCP</b>는 연결 수립(3-way handshake)·순서 보장·재전송·흐름 제어, <b>UDP</b>는 연결 없이 빠르게(손실 허용). 계층 모델: 응용(HTTP, DNS) / 전송(TCP, UDP) / 인터넷(IP) / 링크(이더넷, Wi-Fi). <b>QUIC</b>은 UDP 위에 신뢰성과 암호화를 직접 구현해 HTTP/3에서 써요.",
+      "<b>프론트엔드에 주는 의미</b>: 왕복 시간(RTT)이 성능을 좌우해요 — 서버가 멀수록, 요청 수가 많을수록 느려져요. 그래서 CDN(가까운 곳에서 응답), 요청 수 줄이기, HTTP/2·3(연결 재사용·멀티플렉싱), 캐시, 프리커넥트(preconnect)가 중요해요. 모바일 네트워크는 지연이 크고 끊기기 쉬우니 오프라인·재시도·로딩 상태 처리도 설계해야 해요.",
+    ],
+    points: [
+      "인터넷 = <b>네트워크의 네트워크</b> (중앙 관리자 없음)",
+      "데이터는 <b>패킷</b>으로, <b>IP 주소</b>로 목적지 지정",
+      "<b>라우터</b>가 경로 선택, <b>TCP</b>가 순서·재전송 보장",
+      "UDP는 빠르게 (HTTP/3 = <b>QUIC over UDP</b>)",
+      "프론트 성능의 적: <b>왕복 시간(RTT) × 요청 수</b>",
+    ],
+    practice: [
+      { tag: "DevTools", text: "Chrome DevTools의 Network 탭에서 요청 하나를 클릭해 Timing을 보면 DNS 조회, 초기 연결(TCP), SSL, 대기(TTFB), 다운로드 시간이 나뉘어 보여요. 'Protocol' 열을 켜면 h2·h3 사용 여부도 확인할 수 있어요." },
+      { tag: "실무", text: "Network 탭의 Throttling을 'Slow 4G'로 바꿔 우리 화면을 열어 보세요. 사무실 Wi-Fi에서는 안 보이던 로딩 상태 누락, 레이아웃 흔들림, 중복 클릭 문제가 바로 드러나요." },
+    ],
+    tables: [{
+      title: "인터넷 계층과 프로토콜",
+      head: ["계층", "역할", "예"],
+      rows: [
+        ["응용", "서비스별 규칙", "HTTP, DNS, WebSocket"],
+        ["보안", "암호화·인증", "TLS"],
+        ["전송", "프로세스 간 전달·신뢰성", "TCP, UDP, QUIC"],
+        ["인터넷", "주소·경로", "IPv4, IPv6"],
+        ["링크", "물리 전송", "이더넷, Wi-Fi, LTE"],
+      ],
+    }],
+    terms: [
+      ["패킷", "네트워크로 전송되는 데이터 조각"],
+      ["IP 주소", "네트워크에서 기기를 식별하는 주소"],
+      ["라우터", "패킷을 목적지 방향으로 전달하는 장비"],
+      ["TCP / UDP", "신뢰성 있는 전송 / 빠른 비연결 전송"],
+      ["ISP", "인터넷 서비스 제공자 (통신사)"],
+      ["RTT", "요청이 갔다가 돌아오는 왕복 시간"],
+    ],
+  },
+
+  /* ---------- 1-3 HTTP ---------- */
+  {
+    id: "http", file: "ch1/03-http.html",
+    title: "HTTP",
+    summary: "브라우저와 서버가 주고받는 요청·응답의 약속. 메서드·상태 코드·헤더를 읽을 줄 알면 디버깅이 절반은 끝난다",
+    analogy: {
+      icon: "📮", title: "주문서와 영수증",
+      text: [
+        "손님이 <b>주문서(요청)</b>에 '무엇을(URL), 어떻게(메서드), 부가 정보(헤더)'를 적어 내면, 가게는 <b>영수증(응답)</b>에 '결과(상태 코드), 부가 정보(헤더), 물건(본문)'을 담아 줘요.",
+        "주문서 양식이 표준이라 어느 가게(서버)에서나 통해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "b", icon: "🌐", label: "브라우저", x: 80, y: 175, size: 50 },
+        { id: "s", icon: "🖥️", label: "서버", x: 720, y: 175, size: 50 },
+        { id: "req", kind: "box", label: "GET /api/orders HTTP/2 · Accept: application/json · Cookie: …", x: 170, y: 30, w: 460, h: 44, color: "blue" },
+        { id: "res", kind: "box", label: "200 OK · Content-Type: application/json · Cache-Control: …  { … }", x: 170, y: 280, w: 460, h: 44, color: "green", hidden: true },
+        { id: "ver", kind: "box", label: "HTTP/1.1 → HTTP/2 (멀티플렉싱) → HTTP/3 (QUIC)", x: 200, y: 155, w: 400, h: 40, color: "purple", hidden: true },
+      ],
+      links: [{ from: "b", to: "s" }],
+    },
+    steps: [
+      { title: "요청", text: "요청은 <b>메서드</b>(GET·POST·PUT·PATCH·DELETE), <b>URL</b>, <b>헤더</b>(Accept, Cookie, Authorization…), 필요하면 <b>본문</b>으로 이뤄져요.",
+        do: [{ hl: "req" }, { move: { path: "b s", label: "GET /api/orders", color: "blue" } }] },
+      { title: "응답", text: "응답은 <b>상태 코드</b>(200, 404…), <b>헤더</b>(Content-Type, Cache-Control, Set-Cookie…), <b>본문</b>(HTML·JSON·이미지)이에요.",
+        do: [{ show: "res" }, { move: { path: "s b", label: "200 OK + JSON", color: "green" } }] },
+      { title: "상태 코드 읽기", text: "<b>2xx</b> 성공, <b>3xx</b> 리다이렉트·캐시(304), <b>4xx</b> 클라이언트 문제(400·401·403·404·429), <b>5xx</b> 서버 문제(500·502·503). 화면 오류 처리도 이 구분으로 해요.",
+        do: [{ hl: "res" }, { note: { id: "n1", x: 400, y: 120, text: "4xx = 요청 문제 · 5xx = 서버 문제", color: "orange" } }] },
+      { title: "무상태와 쿠키", text: "HTTP는 요청끼리 서로를 기억하지 않아요(<b>무상태</b>). 로그인 상태는 매 요청에 <b>쿠키</b>나 <b>Authorization 헤더</b>를 실어 보내서 유지해요.",
+        do: [{ clearNotes: true }, { move: { path: "b s", label: "Cookie: sessionid=…", color: "orange" } }] },
+      { title: "버전별 차이", text: "HTTP/1.1은 연결당 요청을 하나씩, <b>HTTP/2</b>는 연결 하나에 여러 요청을 동시에(멀티플렉싱), <b>HTTP/3</b>는 QUIC(UDP)으로 연결 수립이 더 빠르고 손실에 강해요.",
+        do: [{ show: "ver" }, { hl: "ver" }] },
+    ],
+    explain: [
+      "<b>HTTP</b>(HyperText Transfer Protocol)는 웹의 응용 계층 프로토콜로, 클라이언트가 요청하고 서버가 응답하는 <b>요청-응답</b>, <b>무상태</b> 모델이에요. 보안 버전은 TLS 위의 <b>HTTPS</b>(챕터 10). <b>메서드</b>: GET(조회, 본문 없음, 캐시 가능), POST(생성·처리), PUT(전체 교체), PATCH(일부 수정), DELETE, HEAD, OPTIONS(CORS 사전 요청).",
+      "<b>자주 보는 헤더</b>: 요청 — Host, Accept, Accept-Language, Content-Type, Authorization, Cookie, Origin, If-None-Match / 응답 — Content-Type, Content-Length·Content-Encoding(gzip·br), <b>Cache-Control</b>·ETag(챕터 13), Set-Cookie, Location(리다이렉트), Access-Control-Allow-Origin(CORS), Content-Security-Policy. <b>상태 코드</b>: 200 OK, 201 Created, 204 No Content, 301·302·307·308 리다이렉트, 304 Not Modified, 400, 401, 403, 404, 409, 422, 429, 500, 502, 503, 504.",
+      "<b>버전</b>: HTTP/1.1(텍스트, keep-alive, 연결당 순차 처리 → 도메인당 6개 연결·스프라이트·번들링 같은 우회 기법이 생김), <b>HTTP/2</b>(바이너리 프레임, 한 연결로 멀티플렉싱, 헤더 압축 HPACK), <b>HTTP/3</b>(QUIC 기반, 연결 수립 지연 감소, 패킷 손실 시 다른 스트림이 막히지 않음). 프론트엔드는 fetch API로 HTTP를 다루고, 오류는 <b>네트워크 실패</b>(fetch reject)와 <b>HTTP 오류 상태</b>(response.ok === false)를 구분해 처리해야 해요.",
+    ],
+    points: [
+      "HTTP = <b>요청-응답 · 무상태</b> 프로토콜",
+      "요청: <b>메서드 · URL · 헤더 · 본문</b> / 응답: <b>상태 코드 · 헤더 · 본문</b>",
+      "<b>2xx</b> 성공 · <b>3xx</b> 이동·캐시 · <b>4xx</b> 요청 문제 · <b>5xx</b> 서버 문제",
+      "로그인 유지 = <b>쿠키·Authorization 헤더</b>",
+      "<b>HTTP/2</b> 멀티플렉싱 · <b>HTTP/3</b> QUIC",
+    ],
+    practice: [
+      { tag: "React", text: "fetch는 404·500에도 reject되지 않아요. const res = await fetch(url); if (!res.ok) throw new HttpError(res.status, await res.json().catch(() => null));처럼 상태 코드를 직접 확인하고, 401이면 로그인 화면으로, 403이면 권한 안내, 422면 폼 필드 오류 표시처럼 상태 코드별로 화면 처리를 나누세요." },
+      { tag: "DevTools", text: "Network 탭에서 요청을 우클릭해 'Copy as cURL'을 하면 터미널에서 그대로 재현할 수 있어요. 백엔드 담당자에게 버그를 전달할 때 요청·응답 헤더와 함께 이걸 주면 소통이 훨씬 빨라져요." },
+    ],
+    tables: [{
+      title: "프론트엔드에서 자주 만나는 상태 코드",
+      head: ["코드", "의미", "화면 처리"],
+      rows: [
+        ["200 / 201 / 204", "성공 / 생성됨 / 본문 없음", "결과 표시, 목록 갱신"],
+        ["304", "캐시 그대로 사용", "(브라우저가 자동 처리)"],
+        ["400 / 422", "잘못된 요청 / 검증 실패", "폼 필드 오류 표시"],
+        ["401", "인증 필요", "로그인 화면으로"],
+        ["403", "권한 없음", "권한 안내"],
+        ["404", "없음", "Not Found 화면"],
+        ["429", "요청 과다", "잠시 후 재시도 안내"],
+        ["500 / 502 / 503", "서버 오류", "재시도 버튼, 오류 보고"],
+      ],
+    }, {
+      title: "HTTP 버전 비교",
+      head: ["", "HTTP/1.1", "HTTP/2", "HTTP/3"],
+      rows: [["전송", "TCP, 텍스트", "TCP, 바이너리", "QUIC (UDP)"], ["동시 요청", "연결당 하나씩", "한 연결로 다중", "한 연결로 다중"], ["손실 영향", "해당 연결 전체 지연", "모든 스트림 지연", "해당 스트림만"]],
+    }],
+    terms: [
+      ["HTTP", "웹의 요청-응답 프로토콜"],
+      ["메서드", "요청의 종류 (GET, POST 등)"],
+      ["상태 코드", "응답 결과를 나타내는 세 자리 숫자"],
+      ["헤더", "요청·응답의 부가 정보"],
+      ["무상태", "요청 간 상태를 기억하지 않는 성질"],
+      ["멀티플렉싱", "한 연결로 여러 요청·응답을 동시에 주고받는 것"],
+    ],
+  },
+
+  /* ---------- 1-4 도메인과 DNS ---------- */
+  {
+    id: "domain-dns", file: "ch1/04-domain-dns.html",
+    title: "도메인 이름과 DNS",
+    summary: "사람이 기억하는 이름(example.com)을 컴퓨터가 쓰는 IP 주소로 바꿔 주는 인터넷의 전화번호부",
+    analogy: {
+      icon: "📒", title: "전화번호부와 114",
+      text: [
+        "친구 전화번호를 외우지 않고 <b>이름으로</b> 연락처를 찾아요. 모르는 가게면 <b>114</b>에 물어보고, 한 번 알게 된 번호는 <b>연락처에 저장</b>해 둬요.",
+        "DNS가 인터넷의 114이고, 브라우저·OS가 그 결과를 <b>캐시</b>해 둬요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "b", icon: "🌐", label: "브라우저 · OS 캐시", x: 80, y: 175, size: 48 },
+        { id: "res", icon: "🧭", label: "리졸버 (ISP·8.8.8.8)", x: 280, y: 175, size: 46 },
+        { id: "root", icon: "🌳", label: "루트 서버", x: 520, y: 50, size: 40 },
+        { id: "tld", icon: "🏷️", label: ".com 서버", x: 620, y: 175, size: 40 },
+        { id: "auth", icon: "📗", label: "example.com 권한 서버", x: 520, y: 300, size: 40 },
+        { id: "rec", kind: "box", label: "A · AAAA · CNAME · MX · TXT 레코드 + TTL", x: 40, y: 290, w: 330, h: 40, color: "purple", hidden: true },
+      ],
+      links: [{ from: "b", to: "res" }, { from: "res", to: "root" }, { from: "res", to: "tld" }, { from: "res", to: "auth" }],
+    },
+    steps: [
+      { title: "도메인 이름", text: "<b>www.example.com</b>은 오른쪽부터 최상위 도메인(.com), 도메인(example), 서브도메인(www)이에요. 도메인은 <b>등록 기관</b>에서 연 단위로 빌려 써요.",
+        do: [{ note: { id: "n1", x: 300, y: 20, text: "www . example . com", color: "blue" } }] },
+      { title: "먼저 캐시 확인", text: "브라우저·OS가 최근에 조회한 결과가 <b>캐시</b>에 있으면 바로 써요. 없으면 <b>리졸버</b>(ISP나 공용 DNS)에 물어봐요.",
+        do: [{ clearNotes: true }, { move: { path: "b res", label: "example.com?", color: "blue" } }] },
+      { title: "단계적으로 찾아간다", text: "리졸버는 <b>루트 → .com → example.com 권한 서버</b> 순서로 물어 최종 IP를 알아내요.",
+        do: [{ move: [{ path: "res root", label: ".com은?", color: "gray" }, { path: "res tld", label: "example.com은?", color: "gray", delay: 600 }, { path: "res auth", label: "IP는?", color: "green", delay: 1200 }] }] },
+      { title: "답을 받아 캐시", text: "권한 서버가 IP(<b>A 레코드</b>)를 알려 주면 리졸버와 브라우저가 <b>TTL</b> 동안 캐시하고 접속을 시작해요.",
+        do: [{ move: { path: "auth res b", label: "203.0.113.10 (TTL 300)", color: "green" } }] },
+      { title: "레코드 종류", text: "<b>A</b>(IPv4), <b>AAAA</b>(IPv6), <b>CNAME</b>(다른 이름의 별칭), <b>MX</b>(메일), <b>TXT</b>(소유 인증 등). 배포 서비스에 도메인을 연결할 때 이걸 설정해요.",
+        do: [{ show: "rec" }, { hl: "rec" }] },
+    ],
+    explain: [
+      "<b>도메인 이름</b>은 IP 주소를 사람이 읽기 쉽게 붙인 이름이에요. 구조: 루트(.) → <b>TLD</b>(최상위 도메인: .com, .jp, .kr, .dev) → 2단계 도메인(example) → 서브도메인(www, app, api). 도메인은 <b>레지스트라</b>(등록 대행: お名前.com, Route 53, Cloudflare Registrar 등)를 통해 등록하고 갱신해요(만료되면 서비스 중단 → 자동 갱신 필수).",
+      "<b>DNS 조회 과정</b>: 브라우저 캐시 → OS 캐시(hosts 파일 포함) → <b>재귀 리졸버</b>(ISP, 8.8.8.8, 1.1.1.1) → 루트 네임서버 → TLD 네임서버 → <b>권한 네임서버</b>(도메인의 실제 레코드 보유) → 응답을 <b>TTL</b>만큼 캐시. <b>레코드</b>: A, AAAA, CNAME(별칭; 루트 도메인에는 원칙적으로 못 씀 → ALIAS·ANAME·CNAME 평탄화), MX, TXT(도메인 소유 확인, SPF), NS, CAA(인증서 발급 허용 CA).",
+      "<b>프론트엔드 실무</b>: Vercel·Netlify·Cloudflare Pages에 커스텀 도메인 연결(서브도메인은 CNAME, 루트는 A·ALIAS), 도메인 이전 전에 TTL을 미리 짧게 낮추기, DNS 변경은 캐시 때문에 즉시 반영되지 않음, 외부 리소스 도메인에 <b>dns-prefetch·preconnect</b>로 조회 시간 줄이기, 서브도메인이 다르면 다른 출처라 CORS·쿠키 설정에 영향(챕터 10).",
+    ],
+    points: [
+      "도메인 = IP의 <b>사람용 이름</b> (TLD · 도메인 · 서브도메인)",
+      "조회: <b>캐시 → 리졸버 → 루트 → TLD → 권한 서버</b>",
+      "결과는 <b>TTL</b> 동안 캐시 → 변경 반영에 시간",
+      "레코드: <b>A · AAAA · CNAME · MX · TXT</b>",
+      "외부 도메인은 <b>preconnect·dns-prefetch</b>로 빠르게",
+    ],
+    practice: [
+      { tag: "HTML", text: "폰트·API·분석 도구처럼 다른 도메인의 리소스를 쓴다면 <head>에 <link rel=\"preconnect\" href=\"https://api.example.com\" crossorigin>을 넣어 DNS 조회·연결을 미리 시작하세요. 수백 ms를 줄일 수 있어요(너무 많이 넣으면 오히려 낭비)." },
+      { tag: "배포", text: "Vercel에 app.example.com을 연결할 때는 DNS에 CNAME app → cname.vercel-dns.com을, 루트 example.com은 A 레코드나 ALIAS를 설정해요. 설정 후 dig app.example.com이나 nslookup으로 실제 응답을 확인하세요." },
+    ],
+    tables: [{
+      title: "DNS 레코드",
+      head: ["레코드", "의미", "예"],
+      rows: [
+        ["A", "도메인 → IPv4", "example.com → 203.0.113.10"],
+        ["AAAA", "도메인 → IPv6", "example.com → 2001:db8::1"],
+        ["CNAME", "다른 도메인의 별칭", "app → cname.vercel-dns.com"],
+        ["MX", "메일 서버", "mail.example.com"],
+        ["TXT", "텍스트 (소유 확인, SPF)", "google-site-verification=…"],
+        ["NS", "권한 네임서버 지정", "ns1.example-dns.com"],
+      ],
+    }],
+    terms: [
+      ["도메인 이름", "IP 주소에 붙인 사람용 이름"],
+      ["TLD", "최상위 도메인 (.com, .jp 등)"],
+      ["DNS", "도메인 이름을 IP 주소로 바꾸는 시스템"],
+      ["리졸버", "사용자 대신 DNS 조회를 수행하는 서버"],
+      ["TTL", "DNS 응답을 캐시해도 되는 시간"],
+      ["레지스트라", "도메인 등록을 대행하는 업체"],
+    ],
+  },
+
+  /* ---------- 1-5 호스팅 ---------- */
+  {
+    id: "hosting", file: "ch1/05-hosting.html",
+    title: "호스팅",
+    summary: "만든 웹사이트를 인터넷에 올려 24시간 접속 가능하게 하는 것. 정적 파일이면 CDN, 서버가 필요하면 서버·서버리스",
+    analogy: {
+      icon: "🏬", title: "가게 자리 빌리기",
+      text: [
+        "물건(웹사이트)을 만들었으면 손님이 찾아올 <b>가게 자리</b>가 필요해요. 진열만 하면 되는 <b>무인 판매대(정적 호스팅)</b>, 직원이 주문을 받아 만드는 <b>식당(서버 호스팅)</b>이 있어요.",
+        "무인 판매대는 싸고 <b>전국 지점(CDN)</b>에 똑같이 깔기 쉬워요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "build", kind: "box", label: "빌드 결과: index.html · JS · CSS · 이미지", x: 20, y: 30, w: 330, h: 44, color: "gray" },
+        { id: "static", kind: "box", label: "정적 호스팅 + CDN (S3+CloudFront · Pages)", x: 420, y: 30, w: 360, h: 44, color: "green" },
+        { id: "ssr", kind: "box", label: "서버 필요 (SSR·API): 서버리스 · 컨테이너", x: 420, y: 140, w: 360, h: 44, color: "orange" },
+        { id: "u1", icon: "🙂", label: "도쿄 사용자", x: 120, y: 240, size: 40 },
+        { id: "u2", icon: "🙂", label: "서울 사용자", x: 300, y: 300, size: 40 },
+        { id: "edge", icon: "🌍", label: "가까운 엣지", x: 470, y: 270, size: 44 },
+      ],
+      links: [{ from: "build", to: "static" }, { from: "u1", to: "edge" }, { from: "u2", to: "edge" }, { from: "edge", to: "static", dashed: true }, { from: "edge", to: "ssr", dashed: true }],
+    },
+    steps: [
+      { title: "빌드 결과물", text: "React·Vue 앱을 빌드하면 <b>HTML·JS·CSS·이미지 파일</b>이 나와요. SPA라면 이 파일들만 있으면 서비스할 수 있어요.",
+        do: [{ hl: "build" }] },
+      { title: "정적 호스팅", text: "파일을 그대로 내려 주는 <b>정적 호스팅</b>(S3+CloudFront, GitHub Pages, Netlify, Vercel, Cloudflare Pages)은 싸고 빠르고 서버 관리가 없어요.",
+        do: [{ move: { path: "build static", label: "업로드", color: "green" } }] },
+      { title: "CDN으로 가까이", text: "<b>CDN</b>은 파일을 전 세계 <b>엣지</b>에 복사해 두고 사용자와 가까운 곳에서 응답해요. 거리(RTT)가 줄어 빨라져요.",
+        do: [{ move: [{ path: "u1 edge", label: "요청", color: "blue" }, { path: "u2 edge", label: "요청", color: "blue", delay: 300 }] }] },
+      { title: "서버가 필요할 때", text: "<b>SSR</b>(요청마다 HTML 생성), API 라우트, 인증 처리가 있으면 코드를 실행할 곳이 필요해요: <b>서버리스 함수</b>, 엣지 함수, 컨테이너·VM.",
+        do: [{ hl: "ssr" }, { move: { path: "edge ssr", label: "동적 요청", color: "orange" } }] },
+      { title: "플랫폼이 묶어 준다", text: "Vercel·Netlify 같은 플랫폼은 <b>Git 푸시 → 빌드 → 정적 파일은 CDN, 동적 부분은 함수</b>로 자동 배포하고, PR마다 미리보기 URL도 줘요(챕터 13).",
+        do: [{ note: { id: "n1", x: 660, y: 230, text: "Git 푸시 = 배포", color: "purple" } }] },
+    ],
+    explain: [
+      "<b>호스팅</b>은 웹사이트·앱을 인터넷에서 접근할 수 있도록 서버 자원에 올려 운영하는 것이에요. 종류: <b>정적 호스팅</b>(파일 그대로 제공: SPA·SSG 결과물), <b>공유 호스팅</b>(여러 사이트가 서버 공유, PHP·WordPress에 흔함), <b>VPS·VM</b>(가상 서버, 직접 관리), <b>PaaS</b>(Heroku·Render·Railway처럼 코드만 올리면 실행), <b>서버리스·엣지 함수</b>, <b>컨테이너</b>(ECS·Cloud Run).",
+      "<b>CDN</b>(Content Delivery Network): 전 세계 엣지 서버에 콘텐츠를 캐시해 가까운 곳에서 응답. 효과: 지연 감소, 원본 서버 부하 감소, 대용량 트래픽·DDoS 흡수, HTTPS·HTTP/3 기본 제공. 대표: CloudFront, Cloudflare, Fastly, Akamai. 캐시 정책은 Cache-Control로 제어하고, 배포 시 파일명 해시로 무효화 문제를 피해요(챕터 13).",
+      "<b>프론트엔드 선택 가이드</b>: SPA·정적 사이트 → 정적 호스팅 + CDN(가장 싸고 빠름, SPA는 모든 경로를 index.html로 돌려주는 설정 필요), SSR·풀스택 프레임워크(Next.js·Nuxt) → Vercel·Netlify 같은 플랫폼 또는 Node 서버(컨테이너), 사내 시스템 → 회사 클라우드(S3+CloudFront, ECS) 정책에 맞추기. 환경 변수(API 주소), 커스텀 도메인·HTTPS, 미리보기 배포, 롤백이 쉬운지도 비교해요.",
+    ],
+    points: [
+      "호스팅 = 사이트를 <b>24시간 접속 가능하게</b> 올리는 것",
+      "SPA·정적 사이트 = <b>정적 호스팅 + CDN</b> (싸고 빠름)",
+      "<b>CDN</b>: 가까운 엣지에서 응답 → 지연 감소",
+      "SSR·API가 있으면 <b>서버리스·컨테이너</b> 필요",
+      "플랫폼: <b>Git 푸시 → 자동 빌드·배포 · PR 미리보기</b>",
+    ],
+    practice: [
+      { tag: "AWS", text: "React SPA를 AWS에 올리는 기본 구성은 S3(비공개 버킷) + CloudFront(OAC로 S3 접근) + ACM 인증서예요. SPA 라우팅(/orders/42 새로고침)이 403·404가 나지 않게 CloudFront 사용자 지정 오류 응답이나 CloudFront Functions로 index.html을 돌려주도록 설정해요." },
+      { tag: "React", text: "개인 프로젝트·데모라면 GitHub 저장소를 Vercel이나 Netlify, Cloudflare Pages에 연결하는 것만으로 빌드·HTTPS·CDN·PR 미리보기가 끝나요. Vite 앱은 빌드 명령 npm run build, 출력 폴더 dist만 지정하면 돼요." },
+    ],
+    tables: [{
+      title: "호스팅 방식 비교",
+      head: ["방식", "적합", "관리 부담", "예"],
+      rows: [
+        ["정적 호스팅 + CDN", "SPA, SSG, 문서 사이트", "거의 없음", "S3+CloudFront, GitHub Pages, Cloudflare Pages"],
+        ["프론트 플랫폼", "Next.js·Nuxt 등 풀스택", "낮음", "Vercel, Netlify"],
+        ["PaaS", "Node 서버·API", "낮음", "Render, Railway, Heroku"],
+        ["서버리스·엣지 함수", "API·SSR 일부", "낮음", "Lambda, Cloudflare Workers"],
+        ["VM·컨테이너", "세밀한 제어, 사내 정책", "높음", "EC2, ECS, Cloud Run"],
+      ],
+    }],
+    terms: [
+      ["호스팅", "웹사이트를 서버에 올려 접속 가능하게 운영하는 것"],
+      ["정적 호스팅", "미리 만든 파일을 그대로 제공하는 호스팅"],
+      ["CDN", "전 세계 엣지에서 콘텐츠를 제공하는 네트워크"],
+      ["엣지", "사용자와 가까운 CDN 서버 위치"],
+      ["PaaS", "코드만 올리면 실행 환경을 제공하는 플랫폼"],
+      ["미리보기 배포", "PR마다 임시 URL로 배포해 확인하는 기능"],
+    ],
+  },
+
+  /* ---------- 1-6 브라우저 ---------- */
+  {
+    id: "browsers", file: "ch1/06-browsers.html",
+    title: "브라우저의 구조",
+    summary: "렌더링 엔진과 JavaScript 엔진, 탭마다 분리된 프로세스. 브라우저마다 엔진이 달라 같은 코드도 다르게 보일 수 있다",
+    analogy: {
+      icon: "🎭", title: "극장",
+      text: [
+        "브라우저는 <b>극장</b>이에요. <b>무대 연출가(렌더링 엔진)</b>가 대본(HTML)과 의상·조명 지시(CSS)로 무대를 꾸미고, <b>배우(JS 엔진)</b>가 대본의 행동을 실행해요.",
+        "공연장(탭)마다 <b>방화벽으로 분리</b>돼 있어서 한 공연에 불이 나도 다른 공연은 계속돼요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "ui", kind: "box", label: "UI: 주소창 · 탭 · 북마크", x: 30, y: 25, w: 740, h: 40, color: "gray" },
+        { id: "re", kind: "box", label: "렌더링 엔진 (Blink · WebKit · Gecko)", x: 30, y: 100, w: 360, h: 60, color: "blue" },
+        { id: "js", kind: "box", label: "JS 엔진 (V8 · JavaScriptCore · SpiderMonkey)", x: 410, y: 100, w: 360, h: 60, color: "green" },
+        { id: "net", kind: "box", label: "네트워크 · 저장소 (캐시 · 쿠키 · IndexedDB)", x: 30, y: 195, w: 360, h: 44, color: "orange" },
+        { id: "sb", kind: "box", label: "탭·사이트별 프로세스 격리 (샌드박스)", x: 410, y: 195, w: 360, h: 44, color: "purple" },
+        { id: "mk", kind: "box", label: "Chrome·Edge = Blink · Safari = WebKit · Firefox = Gecko", x: 100, y: 290, w: 600, h: 40, color: "gray", hidden: true },
+      ],
+      links: [],
+    },
+    steps: [
+      { title: "렌더링 엔진", text: "HTML·CSS를 읽어 화면을 그리는 핵심이에요. Chrome·Edge·Opera는 <b>Blink</b>, Safari는 <b>WebKit</b>, Firefox는 <b>Gecko</b>를 써요.",
+        do: [{ hl: "re" }] },
+      { title: "JavaScript 엔진", text: "JS 코드를 빠르게 실행하는 엔진: Chrome의 <b>V8</b>(Node.js도 사용), Safari의 JavaScriptCore, Firefox의 SpiderMonkey. JIT 컴파일로 자주 쓰는 코드를 기계어로 바꿔요.",
+        do: [{ hl: "js" }] },
+      { title: "네트워크와 저장소", text: "HTTP 요청, <b>HTTP 캐시</b>, 쿠키, localStorage, IndexedDB, Service Worker 캐시 같은 저장 공간도 브라우저가 관리해요.",
+        do: [{ hl: "net" }] },
+      { title: "프로세스 격리", text: "현대 브라우저는 탭·사이트마다 <b>별도 프로세스</b>와 <b>샌드박스</b>로 격리해요. 한 탭이 멈추거나 악성 사이트가 있어도 다른 탭·OS를 보호해요.",
+        do: [{ hl: "sb" }] },
+      { title: "엔진 차이 = 호환성", text: "엔진이 다르면 새 CSS·JS 기능 지원 시기가 달라요. <b>Can I use</b>·MDN 호환성 표로 확인하고, Safari(iOS는 사실상 모든 브라우저가 WebKit)까지 꼭 테스트해요.",
+        do: [{ show: "mk" }, { hl: "mk" }] },
+    ],
+    explain: [
+      "<b>브라우저 구성</b>: 사용자 인터페이스(주소창·탭), 브라우저 엔진(UI와 렌더링 엔진 사이 조정), <b>렌더링 엔진</b>(HTML 파싱, CSS 적용, 레이아웃, 페인트), <b>JavaScript 엔진</b>(파싱 → 바이트코드 → JIT 최적화), 네트워킹, UI 백엔드, <b>데이터 저장</b>(쿠키, localStorage, sessionStorage, IndexedDB, Cache Storage). Chrome은 멀티 프로세스 구조(브라우저·렌더러·GPU·네트워크 프로세스)와 사이트 격리(Site Isolation)로 안정성·보안을 높였어요.",
+      "<b>주요 엔진</b>: Blink(Chrome, Edge, Opera, Samsung Internet, Brave), WebKit(Safari, iOS의 모든 브라우저 — 일본 등 일부 지역에서는 규제로 다른 엔진 허용이 시작됐어요), Gecko(Firefox). JS 엔진: V8(Chrome, Node.js, Deno), JavaScriptCore(Safari, Bun), SpiderMonkey(Firefox). 웹 표준은 W3C·WHATWG가 정하고, 각 엔진이 구현하며, <b>Interop</b> 프로젝트로 엔진 간 차이를 줄이고 있어요.",
+      "<b>개발 관점</b>: 지원 대상 브라우저 목록(browserslist)을 정해 빌드 도구가 그에 맞게 변환·폴리필하게 하기, 기능 감지(@supports, 'IntersectionObserver' in window), 점진적 향상, 실제 기기(특히 iOS Safari) 테스트, 브라우저별 저장소 제한(Safari의 7일 스크립트 저장소 만료 정책 등) 이해. 브라우저 개발자 도구(챕터 3)가 모든 디버깅의 출발점이에요.",
+    ],
+    points: [
+      "브라우저 = <b>렌더링 엔진 + JS 엔진</b> + 네트워크·저장소",
+      "<b>Blink</b>(Chrome·Edge) · <b>WebKit</b>(Safari) · <b>Gecko</b>(Firefox)",
+      "<b>V8</b>은 Chrome과 Node.js가 공유",
+      "탭·사이트별 <b>프로세스 격리·샌드박스</b>",
+      "엔진 차이 → <b>Can I use·browserslist·실기기 테스트</b>",
+    ],
+    practice: [
+      { tag: "빌드", text: "package.json에 \"browserslist\": [\"> 0.5% in JP\", \"last 2 versions\", \"not dead\", \"iOS >= 16\"]처럼 지원 대상을 적어 두면 Vite·Babel·Autoprefixer·Lightning CSS가 그 기준으로 문법 변환과 접두사를 처리해요. 고객이 정한 지원 브라우저 요건을 코드로 남기는 효과도 있어요." },
+      { tag: "실무", text: "일본·한국 업무 시스템은 아직 iPhone Safari 사용자가 많아요. Chrome에서만 확인하지 말고 Safari(맥이면 개발자 메뉴의 반응형 디자인 모드, 실기기면 Web Inspector 연결)로 날짜 입력, 100vh, position: sticky 같은 차이가 나기 쉬운 부분을 꼭 확인하세요." },
+    ],
+    tables: [{
+      title: "주요 브라우저와 엔진",
+      head: ["브라우저", "렌더링 엔진", "JS 엔진"],
+      rows: [
+        ["Chrome · Edge · Opera", "Blink", "V8"],
+        ["Safari (iOS 브라우저 대부분)", "WebKit", "JavaScriptCore"],
+        ["Firefox", "Gecko", "SpiderMonkey"],
+      ],
+    }, {
+      title: "브라우저 저장소",
+      head: ["저장소", "용량·수명", "용도"],
+      rows: [["쿠키", "작음, 요청마다 전송", "세션·인증"], ["localStorage", "수 MB, 영구 (동기)", "간단한 설정값"], ["sessionStorage", "탭 단위", "임시 상태"], ["IndexedDB", "큼, 비동기", "오프라인 데이터"], ["Cache Storage", "큼", "Service Worker 캐시"]],
+    }],
+    terms: [
+      ["렌더링 엔진", "HTML·CSS를 해석해 화면을 그리는 엔진"],
+      ["JS 엔진", "JavaScript를 실행하는 엔진 (V8 등)"],
+      ["JIT 컴파일", "실행 중 자주 쓰는 코드를 기계어로 변환"],
+      ["샌드박스", "프로세스를 격리해 피해를 제한하는 보안 구조"],
+      ["browserslist", "지원 대상 브라우저를 정의하는 설정"],
+      ["폴리필", "구형 브라우저에 없는 기능을 채워 주는 코드"],
+    ],
+  },
+
+  /* ---------- 1-7 렌더링 과정 ---------- */
+  {
+    id: "rendering", file: "ch1/07-rendering.html",
+    title: "URL 입력부터 화면까지: 렌더링 과정",
+    summary: "HTML → DOM, CSS → CSSOM, 합쳐서 렌더 트리 → 레이아웃 → 페인트 → 합성. 이 경로를 알면 성능 문제가 보인다",
+    analogy: {
+      icon: "🏠", title: "집 짓기",
+      text: [
+        "<b>설계도(HTML)</b>로 방 구조를 세우고(DOM), <b>인테리어 지침(CSS)</b>을 정리한 뒤(CSSOM), 둘을 합쳐 실제로 보일 것만 고르고(렌더 트리), <b>치수를 재고(레이아웃)</b>, <b>칠하고(페인트)</b>, <b>층을 합쳐(합성)</b> 완성해요.",
+        "중간에 가구 위치를 바꾸면(레이아웃 변경) 치수 재기부터 다시 해야 해서 비싸요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "h", kind: "box", label: "HTML", x: 20, y: 40, w: 100, h: 40, color: "orange" },
+        { id: "dom", kind: "box", label: "DOM", x: 170, y: 40, w: 100, h: 40, color: "orange" },
+        { id: "c", kind: "box", label: "CSS", x: 20, y: 140, w: 100, h: 40, color: "blue" },
+        { id: "cssom", kind: "box", label: "CSSOM", x: 170, y: 140, w: 100, h: 40, color: "blue" },
+        { id: "rt", kind: "box", label: "렌더 트리", x: 320, y: 90, w: 110, h: 40, color: "purple" },
+        { id: "lay", kind: "box", label: "레이아웃", x: 470, y: 90, w: 100, h: 40, color: "green" },
+        { id: "pt", kind: "box", label: "페인트", x: 590, y: 90, w: 90, h: 40, color: "green" },
+        { id: "cp", kind: "box", label: "합성", x: 700, y: 90, w: 80, h: 40, color: "green" },
+        { id: "jsb", kind: "box", label: "<script> 는 파싱을 멈춘다 → defer · async · type=module", x: 20, y: 280, w: 520, h: 40, color: "red", hidden: true },
+        { id: "cost", kind: "box", label: "width 변경 = 레이아웃부터 · transform·opacity = 합성만", x: 280, y: 200, w: 500, h: 40, color: "orange", hidden: true },
+      ],
+      links: [{ from: "h", to: "dom" }, { from: "c", to: "cssom" }, { from: "dom", to: "rt" }, { from: "cssom", to: "rt" }, { from: "rt", to: "lay" }, { from: "lay", to: "pt" }, { from: "pt", to: "cp" }],
+    },
+    steps: [
+      { title: "요청과 응답", text: "URL 입력 → DNS 조회 → TCP·TLS 연결 → HTTP 요청 → <b>HTML 응답</b>을 받으면 브라우저가 위에서부터 <b>파싱</b>을 시작해요.",
+        do: [{ hl: "h" }] },
+      { title: "DOM과 CSSOM", text: "HTML은 <b>DOM 트리</b>로, CSS는 <b>CSSOM</b>으로 바뀌어요. CSS는 <b>렌더링을 막는</b> 리소스라 CSS가 다 올 때까지 화면이 그려지지 않아요.",
+        do: [{ move: [{ path: "h dom", label: "파싱", color: "orange" }, { path: "c cssom", label: "파싱", color: "blue", delay: 300 }] }] },
+      { title: "스크립트는 파싱을 멈춘다", text: "일반 <code>&lt;script&gt;</code>를 만나면 HTML 파싱을 <b>멈추고</b> 다운로드·실행해요. 그래서 <b>defer</b>(파싱 후 순서대로 실행)나 type=module을 써요.",
+        do: [{ show: "jsb" }, { hl: "jsb" }] },
+      { title: "렌더 트리 → 레이아웃 → 페인트", text: "DOM과 CSSOM을 합쳐 <b>보이는 요소만</b>의 렌더 트리를 만들고, 크기·위치를 계산(<b>레이아웃</b>)하고, 픽셀을 칠해요(<b>페인트</b>).",
+        do: [{ move: { path: "dom rt lay pt cp", label: "렌더링", color: "purple" } }] },
+      { title: "합성과 업데이트 비용", text: "레이어를 GPU로 <b>합성</b>해 화면에 보여요. 이후 변경 시 <b>width·top</b> 변경은 레이아웃부터 다시(비쌈), <b>transform·opacity</b>는 합성만 다시(저렴)라 애니메이션은 이 둘로 해요.",
+        do: [{ show: "cost" }, { hl: "cost cp" }] },
+    ],
+    explain: [
+      "<b>URL 입력부터 화면까지</b>: ① URL 해석 ② 캐시·HSTS 확인 ③ DNS 조회 ④ TCP 연결(+ TLS 핸드셰이크, HTTP/3면 QUIC) ⑤ HTTP 요청·응답 ⑥ HTML 파싱 → DOM, 발견한 CSS·JS·이미지 요청(프리로드 스캐너가 미리 발견) ⑦ CSS → CSSOM ⑧ JS 실행(DOM·CSSOM 조작 가능) ⑨ 렌더 트리 ⑩ 레이아웃(리플로우) ⑪ 페인트 ⑫ 합성(Composite). 이 경로를 <b>주요 렌더링 경로</b>(Critical Rendering Path)라고 해요.",
+      "<b>막는 리소스</b>: CSS는 렌더링 차단(render-blocking), 동기 스크립트는 파싱 차단(parser-blocking). 해결: 중요한 CSS만 먼저(critical CSS), 나머지 지연, 스크립트는 <b>defer</b>(문서 순서 유지, DOMContentLoaded 전 실행)·<b>async</b>(받는 즉시 실행, 순서 무관, 분석 스크립트용)·<b>type=module</b>(기본 defer), 중요한 리소스 <b>preload</b>, 이미지 lazy loading, 폰트 font-display: swap.",
+      "<b>업데이트 비용</b>: 레이아웃 속성(width, height, top, margin, font-size) 변경 → 레이아웃 + 페인트 + 합성, 페인트 속성(color, background) → 페인트 + 합성, <b>transform·opacity</b> → 합성만(GPU, 가장 저렴). JS에서 스타일 변경과 offsetHeight 같은 레이아웃 읽기를 번갈아 하면 <b>강제 동기 레이아웃</b>(layout thrashing)이 생겨 매우 느려져요 → 읽기를 모으고 쓰기를 모으기, requestAnimationFrame 사용. DevTools Performance 패널에서 이 단계들을 눈으로 볼 수 있어요.",
+    ],
+    points: [
+      "<b>HTML → DOM</b>, <b>CSS → CSSOM</b> → 렌더 트리",
+      "<b>레이아웃 → 페인트 → 합성</b>",
+      "CSS = <b>렌더링 차단</b>, 동기 script = <b>파싱 차단</b> → <b>defer</b>",
+      "애니메이션은 <b>transform·opacity</b> (합성만)",
+      "읽기·쓰기 번갈아 하면 <b>강제 동기 레이아웃</b>",
+    ],
+    practice: [
+      { tag: "HTML", text: "<script src=\"app.js\"></script>를 <head>에 두면 다운로드·실행 동안 화면이 멈춰요. <script defer src=\"app.js\"></script>로 바꾸거나 Vite처럼 type=\"module\"로 넣으면 파싱을 막지 않아요. 구글 애널리틱스 같은 독립 스크립트는 async가 적합해요." },
+      { tag: "React", text: "모달·드로어 열고 닫는 애니메이션을 left·height로 하면 매 프레임 레이아웃이 일어나 끊겨요. transform: translateX()·scale()과 opacity로 바꾸면 합성만 일어나 60fps에 가까워져요. DevTools Rendering 탭의 'Paint flashing'을 켜면 어디가 다시 칠해지는지 보여요." },
+    ],
+    tables: [{
+      title: "스크립트 로딩 방식",
+      head: ["속성", "다운로드", "실행 시점", "순서"],
+      rows: [
+        ["(없음)", "파싱 멈추고 다운로드", "즉시", "문서 순서"],
+        ["defer", "파싱과 병렬", "파싱 완료 후", "문서 순서 유지"],
+        ["async", "파싱과 병렬", "다운로드 즉시", "보장 안 됨"],
+        ["type=module", "파싱과 병렬", "파싱 완료 후 (기본 defer)", "문서 순서 유지"],
+      ],
+    }, {
+      title: "CSS 속성 변경 비용",
+      head: ["변경 속성", "다시 하는 단계", "비용"],
+      rows: [["width, height, top, margin", "레이아웃 → 페인트 → 합성", "높음"], ["color, background, box-shadow", "페인트 → 합성", "중간"], ["transform, opacity", "합성", "낮음"]],
+    }],
+    terms: [
+      ["DOM", "HTML을 트리 구조 객체로 표현한 것"],
+      ["CSSOM", "CSS 규칙을 객체로 표현한 것"],
+      ["주요 렌더링 경로", "HTML·CSS·JS가 화면 픽셀이 되기까지의 단계"],
+      ["레이아웃 (리플로우)", "요소의 크기와 위치를 계산하는 단계"],
+      ["합성", "레이어들을 합쳐 최종 화면을 만드는 단계"],
+      ["렌더링 차단 리소스", "다 받을 때까지 화면 표시를 막는 리소스"],
+    ],
+  },
+];

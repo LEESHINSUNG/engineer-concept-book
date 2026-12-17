@@ -1,0 +1,578 @@
+/* 챕터 3. 뷰 */
+window.BOOK.chapters.find((c) => c.id === "ch3").concepts = [
+  /* ---------- 3-1 뷰와 views.py ---------- */
+  {
+    id: "views", file: "ch3/01-views.html",
+    title: "뷰와 views.py",
+    summary: "뷰는 HttpRequest를 받아 HttpResponse를 반환하는 호출 가능한 객체다. 앱의 views.py에 함수나 클래스로 작성하고 URLconf에 연결한다. render·redirect·get_object_or_404 같은 단축 함수와 JsonResponse를 쓰며, 뷰는 얇게 유지하고 로직은 모델·서비스로 옮긴다",
+    analogy: {
+      icon: "🧑‍🍳", title: "주문을 받는 요리사",
+      text: [
+        "뷰는 <b>주문서(요청)</b>를 받아 <b>요리(응답)</b>를 내놓는 요리사예요. 창고(모델)에서 재료를 꺼내 접시(템플릿)에 담아요.",
+        "어떤 요리든 <b>반드시 접시에 담아 내보내야</b> 해요 — 빈손(None)으로 나오면 오류예요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "req", kind: "box", label: "HttpRequest", x: 20, y: 120, w: 160, h: 50, color: "blue" },
+        { id: "view", kind: "box", label: "def order_detail(request, pk):", x: 240, y: 120, w: 300, h: 50, color: "green" },
+        { id: "res", kind: "box", label: "HttpResponse", x: 600, y: 120, w: 170, h: 50, color: "orange" },
+        { id: "get", kind: "box", label: "get_object_or_404(Order, pk=pk)", x: 240, y: 30, w: 300, h: 44, color: "blue", hidden: true },
+        { id: "short", kind: "box", label: "render · redirect · JsonResponse", x: 240, y: 210, w: 300, h: 44, color: "purple", hidden: true },
+        { id: "thin", kind: "box", label: "뷰는 얇게: 로직은 모델 · 서비스로", x: 20, y: 275, w: 750, h: 40, color: "red", hidden: true },
+      ],
+      links: [{ from: "req", to: "view" }, { from: "view", to: "res" }, { id: "lg", from: "view", to: "get", hidden: true }, { id: "ls", from: "view", to: "short", hidden: true }],
+    },
+    steps: [
+      { title: "요청 → 응답", text: "뷰는 <b>request를 첫 인자</b>로 받고(URL 인자는 그다음) <b>HttpResponse를 반환</b>하는 함수나 클래스예요.",
+        do: [{ move: { path: "req view res", label: "처리", color: "green" } }] },
+      { title: "데이터 가져오기", text: "<b>get_object_or_404</b>로 객체를 찾고, 없으면 자동으로 404를 내요.",
+        do: [{ show: "get lg" }, { hl: "get" }] },
+      { title: "응답 만들기", text: "HTML은 <b>render</b>(템플릿 + 컨텍스트), 이동은 <b>redirect</b>, API는 <b>JsonResponse</b>로 만들어요.",
+        do: [{ show: "short ls" }, { hl: "short" }] },
+      { title: "views.py", text: "앱의 <b>views.py</b>에 모아 두고 URLconf에 연결해요. 커지면 views/ 패키지로 나눠요.",
+        do: [{ hl: "view" }] },
+      { title: "얇은 뷰", text: "뷰는 <b>요청 해석·권한·응답</b>만, 비즈니스 로직은 <b>모델 메서드·서비스</b>로 옮겨요.",
+        do: [{ show: "thin" }, { hl: "thin" }] },
+    ],
+    explain: [
+      "<b>뷰의 정의</b>: Django에서 뷰는 '<b>웹 요청을 받아 웹 응답을 돌려주는 파이썬 호출 가능 객체</b>'예요. 규칙은 단 두 가지 — (1) 첫 번째 인자로 <b>HttpRequest</b>를 받고(URL 경로 변환기의 값은 키워드 인자로 이어서), (2) 반드시 <b>HttpResponse</b>(또는 하위 클래스)를 반환하거나 예외를 일으켜요. 응답 내용은 무엇이든 될 수 있어요 — HTML, JSON, 리다이렉트, 파일 다운로드, 404, 이미지, CSV. 뷰는 관례적으로 앱의 <b>views.py</b>에 두지만 위치는 자유이고, URLconf(2-5)에서 path('&lt;int:pk&gt;/', views.order_detail, name='detail')로 연결해요. 형태는 <b>함수 기반 뷰(FBV, 3-2)</b>와 <b>클래스 기반 뷰(CBV, 3-3)</b> 두 가지예요.",
+      "<b>자주 쓰는 도구</b>: django.shortcuts — <b>render(request, 'orders/detail.html', {'order': order}, status=200)</b>(템플릿 렌더링 + HttpResponse), <b>redirect('orders:detail', pk=order.pk)</b>(302, 2-7), <b>get_object_or_404(Order, pk=pk, user=request.user)</b>(없으면 Http404 — 조건을 함께 넣어 남의 주문 접근을 404로 막기), get_list_or_404. 응답 클래스 — HttpResponse(content, content_type, status), <b>JsonResponse({'ok': True})</b>(dict가 아니면 safe=False), HttpResponseRedirect, HttpResponseNotAllowed, HttpResponseForbidden, StreamingHttpResponse(대용량 CSV), FileResponse(파일 다운로드). 데코레이터 — @require_http_methods(['GET', 'POST']), @require_POST, @login_required(10장), @permission_required, @cache_page(12장), @csrf_exempt(가급적 금지, 5장).",
+      "<b>views.py 관리 원칙</b>: (1) <b>얇은 뷰</b>(1-4) — 뷰는 입력 해석(request.GET/POST·폼), 권한 확인, 서비스 호출, 응답 생성만 하고, '주문 금액 계산·재고 차감·결제 요청' 같은 비즈니스 규칙은 모델 메서드(6-7)나 services.py로 옮겨요. 그래야 같은 로직을 API(15장)·관리 명령·Celery(12장)에서 재사용하고 DB 없이 테스트할 수 있어요. (2) 파일이 커지면 views.py → <b>views/ 패키지</b>(views/orders.py, views/payments.py)로 나누고 urls.py에서 명시적으로 import해요. (3) 뷰 안에서 쿼리를 루프로 돌리지 않기(N+1, 8장). (4) 응답 형식을 섞지 않기 — HTML 뷰와 JSON API는 분리(API는 DRF). (5) 뷰 테스트는 테스트 클라이언트로 상태 코드·템플릿·컨텍스트를 확인해요(14장). 뷰가 무엇을 반환할지 확신이 없을 땐 2-4의 요청-응답 흐름을 떠올려요.",
+    ],
+    points: [
+      "뷰 = <b>HttpRequest를 받아 HttpResponse를 반환</b>하는 호출 가능 객체",
+      "URL 인자는 <b>키워드 인자</b>로, 함수(FBV) · 클래스(CBV) 두 형태",
+      "<b>render · redirect · get_object_or_404</b>(조건 포함) · JsonResponse · FileResponse",
+      "데코레이터 <b>@require_POST · @login_required</b> · @cache_page",
+      "<b>얇은 뷰</b> → 모델 메서드 · services.py, 커지면 views/ 패키지",
+    ],
+    practice: [
+      { tag: "Django", text: "order = Order.objects.get(pk=pk)로 조회하면 다른 사용자의 주문도 보이고, 없는 pk면 500이 나요. get_object_or_404(Order, pk=pk, user=request.user)처럼 소유자 조건을 함께 넣으면 권한 없는 접근과 없는 데이터 모두 404로 처리돼요." },
+      { tag: "React", text: "React에서 쓸 간단한 JSON이 필요하다고 기존 HTML 뷰에 if request.headers.get('Accept') == 'application/json'으로 분기를 넣기 시작하면 뷰가 금방 복잡해져요. API는 DRF나 Django Ninja로 따로 만들고(15장), 공통 로직은 서비스 함수로 공유하세요." },
+    ],
+    tables: [{
+      title: "자주 쓰는 응답 · 단축 함수",
+      head: ["도구", "용도"],
+      rows: [
+        ["render()", "템플릿 렌더링 → HttpResponse"],
+        ["redirect()", "302 리다이렉트 (이름 · 모델 · URL)"],
+        ["get_object_or_404()", "조회, 없으면 404"],
+        ["JsonResponse", "JSON 응답"],
+        ["FileResponse · StreamingHttpResponse", "파일 · 대용량 스트리밍"],
+      ],
+    }],
+    terms: [
+      ["뷰", "요청을 받아 응답을 반환하는 호출 가능 객체"],
+      ["render()", "템플릿과 컨텍스트로 HTML 응답을 만드는 함수"],
+      ["get_object_or_404()", "객체를 조회하고 없으면 404를 일으키는 함수"],
+      ["JsonResponse", "JSON 본문을 가진 응답 클래스"],
+      ["얇은 뷰", "로직을 최소화하고 위임하는 뷰 설계 원칙"],
+    ],
+  },
+
+  /* ---------- 3-2 함수 기반 뷰 ---------- */
+  {
+    id: "fbv", file: "ch3/02-fbv.html",
+    title: "함수 기반 뷰 (FBV)",
+    summary: "함수 기반 뷰는 request를 받는 평범한 파이썬 함수다. 흐름이 위에서 아래로 그대로 보여 읽기 쉽고, request.method로 GET·POST를 분기하며, 데코레이터로 인증·메서드 제한을 붙인다. 단순하거나 흐름이 특이한 화면에 좋고, 반복 패턴이 많아지면 CBV를 고려한다",
+    analogy: {
+      icon: "📜", title: "순서대로 적힌 레시피",
+      text: [
+        "함수 뷰는 <b>1번부터 순서대로 적힌 레시피</b>예요. 무슨 일이 어떤 순서로 일어나는지 <b>위에서 아래로 읽으면</b> 다 보여요.",
+        "대신 비슷한 레시피를 여러 개 쓰면 <b>같은 단계를 매번 다시</b> 적어야 해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "dec", kind: "box", label: "@login_required · @require_http_methods", x: 20, y: 25, w: 750, h: 40, color: "red" },
+        { id: "fn", kind: "box", label: "def order_create(request):", x: 20, y: 80, w: 750, h: 40, color: "green" },
+        { id: "post", kind: "box", label: "if request.method == \"POST\": 폼 검증 → 저장", x: 45, y: 135, w: 420, h: 40, color: "orange", hidden: true },
+        { id: "redir", kind: "box", label: "→ redirect (PRG)", x: 490, y: 135, w: 280, h: 40, color: "blue", hidden: true },
+        { id: "get", kind: "box", label: "else: 빈 폼", x: 45, y: 185, w: 420, h: 40, color: "purple", hidden: true },
+        { id: "render", kind: "box", label: "return render(…, {\"form\": form})", x: 45, y: 235, w: 725, h: 40, color: "green", hidden: true },
+        { id: "pros", kind: "box", label: "장점: 명시적 · 읽기 쉬움 / 단점: 반복 코드", x: 20, y: 285, w: 750, h: 32, color: "blue", hidden: true },
+      ],
+      links: [{ id: "lr", from: "post", to: "redir", hidden: true }],
+    },
+    steps: [
+      { title: "평범한 함수", text: "FBV는 <b>request를 받는 함수</b>일 뿐이에요. 특별한 상속이나 규칙이 없어요.",
+        do: [{ hl: "fn" }] },
+      { title: "POST 처리", text: "<b>request.method</b>로 분기해 POST면 폼을 검증하고 저장한 뒤 <b>redirect</b>해요(PRG).",
+        do: [{ show: "post redir lr" }, { hl: "post redir" }] },
+      { title: "GET 처리", text: "GET이면 <b>빈 폼</b>(또는 조회 결과)을 준비해요.",
+        do: [{ show: "get" }, { hl: "get" }] },
+      { title: "응답", text: "검증 실패한 폼이든 빈 폼이든 <b>render</b>로 같은 템플릿에 돌려줘요. 오류 메시지가 함께 표시돼요.",
+        do: [{ show: "render" }, { hl: "render" }] },
+      { title: "데코레이터 · 장단점", text: "<b>데코레이터</b>로 로그인·메서드 제한을 붙여요. 명시적이라 읽기 쉽지만 비슷한 뷰가 많으면 반복돼요.",
+        do: [{ show: "pros" }, { hl: "dec pros" }] },
+    ],
+    explain: [
+      "<b>FBV의 형태</b>: 함수 기반 뷰는 def order_list(request): … return render(request, 'orders/list.html', {'orders': orders})처럼 <b>request를 받는 일반 함수</b>예요. URL 인자는 def order_detail(request, pk):처럼 받고, 쿼리 문자열은 request.GET.get('q', ''), 폼 데이터는 request.POST, JSON 본문은 json.loads(request.body), 업로드는 request.FILES, 로그인 사용자는 request.user. 장점은 <b>명시성</b> — 무슨 일이 어떤 순서로 일어나는지 함수 본문만 읽으면 다 보이고, 파이썬만 알면 이해할 수 있어요. 디버거 중단점을 걸기도 쉽고, 특이한 흐름(여러 폼을 한 화면에서 처리, 외부 API 결과에 따라 분기)을 자유롭게 쓸 수 있어요.",
+      "<b>GET/POST 처리 패턴</b>: 폼 화면의 전형적인 구조 — @login_required def order_create(request): if request.method == 'POST': form = OrderForm(request.POST); if form.is_valid(): order = form.save(commit=False); order.user = request.user; order.save(); messages.success(request, '주문했어요'); return redirect(order) / else: form = OrderForm() / return render(request, 'orders/form.html', {'form': form}). 핵심 포인트: (1) 검증 성공 시 <b>redirect</b>로 PRG 패턴(1-2 — 새로고침 중복 제출 방지), (2) 검증 실패 시엔 같은 템플릿에 <b>오류가 담긴 form</b>을 다시 렌더링(입력값 유지), (3) 허용 메서드를 <b>@require_http_methods(['GET', 'POST'])</b>나 @require_POST로 제한(나머지는 405), (4) 상태를 바꾸는 작업은 반드시 POST(GET으로 삭제 금지 — 링크 미리보기·크롤러가 실행할 수 있음). 폼과 검증은 5장에서 자세히 다뤄요.",
+      "<b>언제 FBV를 쓰나</b>: FBV vs CBV는 오래된 논쟁이지만 실무 기준은 단순해요. FBV가 좋은 경우 — 흐름이 단순하거나(목록 하나, 대시보드), 반대로 <b>독특해서</b> 제네릭 뷰의 틀에 맞지 않는 경우(여러 모델·폼을 한 화면에서, 외부 결제 콜백, 웹훅), 팀이 명시적인 코드를 선호하는 경우. CBV(3-3)가 좋은 경우 — 목록·상세·생성·수정·삭제처럼 <b>반복되는 CRUD 패턴</b>이 많고 믹스인으로 권한 같은 공통 기능을 재사용할 때. 둘을 한 프로젝트에서 섞어 쓰는 것도 흔해요. 어떤 방식이든 (1) 뷰를 얇게, (2) 권한 검사를 빠뜨리지 않기(데코레이터 또는 믹스인), (3) 같은 패턴이 세 번 이상 반복되면 헬퍼 함수나 CBV로 추출 — 이 세 가지가 더 중요해요. async def로 비동기 FBV도 만들 수 있어요(12장).",
+    ],
+    points: [
+      "FBV = <b>request를 받는 평범한 함수</b>, 흐름이 위→아래로 보임",
+      "request.<b>GET · POST · body · FILES · user</b>",
+      "<b>if request.method == 'POST'</b>: 검증 → 저장 → <b>redirect(PRG)</b> / 실패면 오류 폼 렌더링",
+      "<b>@require_http_methods · @require_POST · @login_required</b>, 상태 변경은 POST만",
+      "단순 · <b>독특한 흐름</b>엔 FBV, 반복 CRUD는 CBV, 섞어 써도 OK",
+    ],
+    practice: [
+      { tag: "Django", text: "주문 취소를 <a href=\"/orders/3/cancel/\"> 링크(GET)로 처리하면 메신저 링크 미리보기나 브라우저 프리페치가 실제로 주문을 취소할 수 있어요. 취소는 <form method=\"post\">와 {% csrf_token %}로 보내고 뷰에 @require_POST를 붙이세요." },
+      { tag: "AWS", text: "외부 결제사·SNS 웹훅을 받는 뷰는 제네릭 뷰 틀에 맞지 않으니 FBV + @require_POST + @csrf_exempt(서명 검증으로 대체)로 만들어요. 요청 본문의 서명을 반드시 검증하고, 처리는 빠르게 큐(SQS·Celery)에 넣은 뒤 200을 반환하세요." },
+    ],
+    tables: [{
+      title: "request에서 읽기",
+      head: ["속성", "내용"],
+      rows: [
+        ["request.method", "GET · POST · PUT …"],
+        ["request.GET", "쿼리 문자열 (QueryDict)"],
+        ["request.POST", "폼 본문 (QueryDict)"],
+        ["request.body", "원시 본문 (JSON은 json.loads)"],
+        ["request.FILES", "업로드 파일"],
+        ["request.user", "로그인 사용자 · AnonymousUser"],
+      ],
+    }],
+    terms: [
+      ["FBV", "함수로 작성한 Django 뷰"],
+      ["PRG 패턴", "POST 처리 후 리다이렉트해 GET으로 보여 주는 패턴"],
+      ["QueryDict", "같은 키에 여러 값을 가질 수 있는 Django 딕셔너리"],
+      ["require_POST", "POST 요청만 허용하는 뷰 데코레이터"],
+      ["405", "허용되지 않은 HTTP 메서드 응답 코드"],
+    ],
+  },
+
+  /* ---------- 3-3 클래스 기반 뷰 ---------- */
+  {
+    id: "cbv", file: "ch3/03-cbv.html",
+    title: "클래스 기반 뷰 (CBV)",
+    summary: "클래스 기반 뷰는 View를 상속한 클래스로, as_view()가 요청마다 인스턴스를 만들고 dispatch()가 HTTP 메서드에 맞는 get()·post()를 호출한다. 상속과 믹스인으로 공통 동작을 재사용하고 클래스 속성으로 설정을 바꾼다. MRO와 호출 흐름을 알아야 디버깅이 쉽다",
+    analogy: {
+      icon: "🏭", title: "조립 라인 설계도",
+      text: [
+        "CBV는 <b>표준 조립 라인 설계도</b>예요. 공통 공정은 이미 정해져 있고, <b>필요한 부품(속성·메서드)만 바꿔 끼우면</b> 새 제품 라인이 생겨요.",
+        "편리하지만 <b>라인 안에서 무슨 일이 일어나는지</b> 알아야 고장 났을 때 고칠 수 있어요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "url", kind: "box", label: "OrderView.as_view()", x: 20, y: 120, w: 190, h: 50, color: "purple" },
+        { id: "inst", kind: "box", label: "요청마다 인스턴스 · setup()", x: 260, y: 120, w: 230, h: 50, color: "blue" },
+        { id: "disp", kind: "box", label: "dispatch()", x: 540, y: 120, w: 140, h: 50, color: "orange" },
+        { id: "get", kind: "box", label: "get()", x: 700, y: 50, w: 80, h: 44, color: "green", hidden: true },
+        { id: "post", kind: "box", label: "post()", x: 700, y: 200, w: 80, h: 44, color: "green", hidden: true },
+        { id: "mix", kind: "box", label: "LoginRequiredMixin + View → 상속 · 믹스인 재사용", x: 20, y: 270, w: 750, h: 44, color: "red", hidden: true },
+        { id: "attr", kind: "box", label: "클래스 속성으로 설정 (template_name …)", x: 20, y: 30, w: 470, h: 44, color: "purple", hidden: true },
+      ],
+      links: [{ from: "url", to: "inst" }, { from: "inst", to: "disp" }, { id: "lg", from: "disp", to: "get", hidden: true }, { id: "lp", from: "disp", to: "post", hidden: true }],
+    },
+    steps: [
+      { title: "as_view()", text: "URLconf엔 클래스 자체가 아니라 <b>as_view()</b>가 만든 함수를 연결해요. 그 함수가 <b>요청마다 새 인스턴스</b>를 만들어요.",
+        do: [{ move: { path: "url inst", label: "요청", color: "purple" } }] },
+      { title: "dispatch", text: "<b>dispatch()</b>가 request.method를 보고 같은 이름의 메서드(get·post)를 호출해요. 없으면 405.",
+        do: [{ show: "get post lg lp" }, { move: { path: "inst disp get", label: "GET", color: "green" } }] },
+      { title: "메서드 분리", text: "if request.method 분기 대신 <b>get()·post()</b> 메서드로 깔끔하게 나눠요.",
+        do: [{ hl: "get post" }] },
+      { title: "클래스 속성", text: "<b>template_name·model</b> 같은 클래스 속성이나 as_view(template_name=…) 인자로 동작을 바꿔요.",
+        do: [{ show: "attr" }, { hl: "attr" }] },
+      { title: "상속 · 믹스인", text: "<b>LoginRequiredMixin</b> 같은 믹스인을 왼쪽에 섞어 공통 기능을 재사용해요. 순서(MRO)가 중요해요.",
+        do: [{ show: "mix" }, { hl: "mix" }] },
+    ],
+    explain: [
+      "<b>CBV의 동작</b>: 클래스 기반 뷰는 django.views.View(또는 그 하위 클래스)를 상속해요. class OrderView(View): def get(self, request, pk): … def post(self, request, pk): …. URLconf에는 <b>OrderView.as_view()</b>를 넣어요 — as_view()는 클래스 메서드로, 실제 뷰 함수를 만들어 반환해요. 요청이 오면 그 함수가 (1) <b>클래스의 새 인스턴스</b>를 만들고(요청마다 새로 — 그래서 self에 요청별 상태를 저장해도 안전), (2) <b>setup()</b>으로 self.request·self.args·self.kwargs를 설정하고, (3) <b>dispatch()</b>를 호출해요. dispatch는 request.method.lower()와 같은 이름의 메서드(get, post, put, delete…)를 찾아 호출하고, 없으면 http_method_not_allowed(405)를 반환해요. 그래서 if request.method == 'POST' 분기가 메서드 분리로 바뀌어요. head는 get을 자동 재사용하고, options도 기본 제공돼요.",
+      "<b>설정과 재사용</b>: CBV의 힘은 <b>클래스 속성과 상속</b>이에요. (1) 속성으로 동작 설정 — template_name, model, paginate_by, http_method_names = ['get', 'post'](허용 메서드 제한). URLconf에서 as_view(template_name='…')처럼 덮어쓸 수도 있어요(클래스에 이미 있는 속성만). (2) <b>메서드 오버라이드</b> — get_queryset(), get_context_data(), dispatch()를 재정의해 일부만 바꾸고 super()로 나머지는 그대로(3-6). (3) <b>믹스인</b> — 작은 기능 단위 클래스를 섞어 넣기: LoginRequiredMixin(로그인 필요), PermissionRequiredMixin, UserPassesTestMixin, 직접 만든 OwnerQuerysetMixin. 믹스인은 <b>왼쪽에, 기본 뷰는 오른쪽 끝에</b> 두어요 — 파이썬 MRO(Python 책 6-5)상 왼쪽 클래스의 dispatch가 먼저 실행돼 인증 검사가 뷰 로직보다 먼저 일어나요. FBV용 데코레이터는 method_decorator(login_required, name='dispatch')로 CBV에 붙여요.",
+      "<b>CBV를 다루는 요령</b>: CBV의 단점은 '<b>어디서 무슨 일이 일어나는지 숨겨진다</b>'는 거예요 — 제네릭 뷰(3-4)는 여러 믹스인이 겹친 깊은 상속 구조라서 get_context_data가 어디서 오는지 찾기 어려워요. 그래서 (1) <b>ccbv.co.uk</b>(Classy Class-Based Views — 각 CBV의 모든 메서드·속성과 출처를 한 페이지에 보여 주는 사이트)를 참고하고, (2) 오버라이드할 땐 거의 항상 <b>super()를 호출</b>해 기본 동작을 유지하고, (3) 믹스인을 너무 많이 쌓지 않고, (4) 한 CBV가 너무 많은 걸 하면 FBV로 바꾸는 것도 고려해요. 비동기 CBV는 핸들러 메서드를 모두 async def로 정의하면 돼요(섞으면 오류). DRF의 APIView·ViewSet(15장)도 같은 CBV 구조를 확장한 거라 여기서 익힌 흐름(as_view → dispatch → 핸들러)이 그대로 쓰여요.",
+    ],
+    points: [
+      "<b>View 상속</b> + get() · post() 메서드, URLconf엔 <b>as_view()</b>",
+      "요청마다 <b>새 인스턴스</b> → setup() → <b>dispatch()</b> → 메서드 (없으면 405)",
+      "<b>클래스 속성</b>(template_name · http_method_names) · as_view(인자)로 설정",
+      "<b>믹스인은 왼쪽</b>(LoginRequiredMixin), 기본 뷰는 오른쪽, method_decorator",
+      "숨겨진 흐름 → <b>ccbv.co.uk</b> · super() 호출 · 과한 믹스인 금지",
+    ],
+    practice: [
+      { tag: "Django", text: "class OrderListView(ListView, LoginRequiredMixin)처럼 믹스인을 오른쪽에 두면 ListView의 dispatch가 먼저 실행돼 로그인 검사가 동작하지 않을 수 있어요. 항상 class OrderListView(LoginRequiredMixin, ListView)처럼 믹스인을 왼쪽에 두세요." },
+      { tag: "React", text: "React 클래스 컴포넌트의 생명 주기 메서드(render·componentDidMount)처럼 CBV도 정해진 순서(setup → dispatch → get → get_context_data → render_to_response)로 메서드가 호출돼요. 이 순서를 알면 어디를 오버라이드해야 할지 바로 보여요." },
+    ],
+    tables: [{
+      title: "CBV 요청 처리 순서",
+      head: ["단계", "메서드", "역할"],
+      rows: [
+        ["1", "as_view() 반환 함수", "인스턴스 생성"],
+        ["2", "setup()", "self.request · args · kwargs 설정"],
+        ["3", "dispatch()", "메서드별 핸들러 선택 · 믹스인 검사"],
+        ["4", "get() · post() …", "실제 처리"],
+        ["-", "http_method_not_allowed()", "핸들러 없으면 405"],
+      ],
+    }],
+    terms: [
+      ["CBV", "클래스로 작성한 Django 뷰"],
+      ["as_view()", "CBV를 URLconf에 연결할 뷰 함수로 만드는 클래스 메서드"],
+      ["dispatch()", "HTTP 메서드에 맞는 핸들러를 호출하는 메서드"],
+      ["믹스인", "작은 기능을 섞어 넣는 보조 클래스"],
+      ["MRO", "메서드를 찾는 클래스 순서"],
+    ],
+  },
+
+  /* ---------- 3-4 제네릭 뷰: ListView · DetailView ---------- */
+  {
+    id: "generic", file: "ch3/04-generic.html",
+    title: "제네릭 뷰: ListView · DetailView",
+    summary: "제네릭 뷰는 '목록 보기·상세 보기' 같은 흔한 패턴을 미리 구현한 CBV다. ListView는 queryset을 object_list로, DetailView는 pk나 slug로 찾은 객체를 object로 템플릿에 넘긴다. model·template_name·context_object_name·paginate_by 속성과 get_queryset 오버라이드로 대부분을 해결한다",
+    analogy: {
+      icon: "📋", title: "빈칸 채우기 서식",
+      text: [
+        "'<b>목록 페이지</b>', '<b>상세 페이지</b>'는 어느 서비스에나 있어요. 제네릭 뷰는 이를 위한 <b>빈칸 채우기 서식</b>이에요.",
+        "'모델: 주문', '템플릿: 주문 목록' 같은 <b>빈칸만 채우면</b> 페이지가 완성돼요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "lv", kind: "box", label: "OrderListView(ListView) · model=Order", x: 20, y: 30, w: 370, h: 44, color: "blue" },
+        { id: "lo", kind: "box", label: "object_list · order_list · page_obj", x: 20, y: 95, w: 370, h: 44, color: "green", hidden: true },
+        { id: "lt", kind: "box", label: "orders/order_list.html", x: 20, y: 160, w: 370, h: 44, color: "orange", hidden: true },
+        { id: "dv", kind: "box", label: "OrderDetailView(DetailView)", x: 410, y: 30, w: 360, h: 44, color: "blue", hidden: true },
+        { id: "do", kind: "box", label: "pk · slug 조회 → object (없으면 404)", x: 410, y: 95, w: 360, h: 44, color: "green", hidden: true },
+        { id: "dt", kind: "box", label: "orders/order_detail.html", x: 410, y: 160, w: 360, h: 44, color: "orange", hidden: true },
+        { id: "q", kind: "box", label: "get_queryset(): 내 주문만 · select_related · 정렬", x: 20, y: 240, w: 750, h: 44, color: "red", hidden: true },
+      ],
+      links: [{ id: "l1", from: "lv", to: "lo", hidden: true }, { id: "l2", from: "lo", to: "lt", hidden: true }, { id: "l3", from: "dv", to: "do", hidden: true }, { id: "l4", from: "do", to: "dt", hidden: true }],
+    },
+    steps: [
+      { title: "ListView", text: "<b>model = Order</b>만 지정하면 전체 목록을 조회해 템플릿에 넘겨요.",
+        do: [{ hl: "lv" }] },
+      { title: "목록 컨텍스트", text: "템플릿엔 <b>object_list</b>와 <b>order_list</b>(모델명_list)가, paginate_by를 주면 <b>page_obj</b>도 들어가요.",
+        do: [{ show: "lo lt l1 l2" }, { move: { path: "lv lo lt", label: "렌더링", color: "green" } }] },
+      { title: "DetailView", text: "URL의 <b>pk 또는 slug</b>로 객체 하나를 찾아 <b>object·order</b>로 넘기고, 없으면 404를 내요.",
+        do: [{ show: "dv do dt l3 l4" }, { move: { path: "dv do dt", label: "pk=3", color: "green" } }] },
+      { title: "템플릿 이름", text: "기본 템플릿은 <b>앱/모델명_list.html · 모델명_detail.html</b>이에요. template_name으로 바꿔요.",
+        do: [{ hl: "lt dt" }] },
+      { title: "get_queryset", text: "<b>get_queryset()</b>을 오버라이드해 '내 주문만', select_related, 정렬을 적용해요. 권한·성능의 핵심 지점이에요.",
+        do: [{ show: "q" }, { hl: "q" }] },
+    ],
+    explain: [
+      "<b>제네릭 뷰란</b>: 웹 서비스의 화면은 대부분 '<b>목록 보기 · 상세 보기 · 만들기 · 고치기 · 지우기</b>'예요. Django는 이 패턴을 미리 구현한 CBV를 django.views.generic에 제공해요 — 표시용 <b>ListView·DetailView</b>(이 절), 편집용 CreateView·UpdateView·DeleteView·FormView(3-5), 단순용 TemplateView(템플릿만 렌더링 — 소개 페이지)·RedirectView, 날짜 기반 ArchiveIndexView·YearArchiveView 등. 각각 여러 믹스인(MultipleObjectMixin, SingleObjectMixin, TemplateResponseMixin, ContextMixin)을 조합한 클래스라서, 속성 몇 개로 동작을 정하고 필요한 메서드만 오버라이드해요. 이것이 Django의 '빠른 개발'을 가능하게 하는 핵심 도구 중 하나예요.",
+      "<b>ListView와 DetailView</b>: <b>ListView</b> — class OrderListView(LoginRequiredMixin, ListView): model = Order; paginate_by = 20; ordering = ['-created_at']. 템플릿 컨텍스트에 <b>object_list</b>와 <b>order_list</b>(모델명_list — context_object_name='orders'로 바꿀 수 있음), paginate_by가 있으면 page_obj·paginator·is_paginated(3-8)가 들어가요. 기본 템플릿 이름은 <b>orders/order_list.html</b>. <b>DetailView</b> — class OrderDetailView(DetailView): model = Order. URL의 <b>pk</b>(path('&lt;int:pk&gt;/', …)) 또는 <b>slug</b>(slug_field·slug_url_kwarg로 바꿀 수 있음)로 get_object()가 객체를 찾고, 없으면 Http404. 컨텍스트에 <b>object</b>와 <b>order</b>, 기본 템플릿은 orders/order_detail.html. 조회 대상은 queryset 속성이나 get_queryset()에서 가져와요.",
+      "<b>get_queryset이 핵심</b>: 제네릭 뷰를 실무에 쓸 때 가장 중요한 오버라이드는 <b>get_queryset()</b>이에요. (1) <b>권한</b> — def get_queryset(self): return Order.objects.filter(user=self.request.user) → 목록에도, DetailView의 조회에도 적용돼 남의 주문 pk를 넣으면 자연스럽게 404가 돼요(별도 검사 누락 방지). (2) <b>성능</b> — .select_related('customer').prefetch_related('items')로 템플릿에서 관계를 접근할 때의 N+1을 막아요(8장). (3) <b>필터·정렬</b> — 검색어 q = self.request.GET.get('q')로 필터링. 주의: model = Order만 두면 Order.objects.all()이 대상이라 <b>모든 사용자의 데이터</b>가 노출돼요. queryset = Order.objects.filter(…)를 클래스 속성으로 쓰면 request에 접근할 수 없으니 사용자별 조건은 get_queryset에서. 템플릿에 넘길 추가 데이터는 get_context_data(3-6)로 더해요.",
+    ],
+    points: [
+      "제네릭 뷰 = 흔한 패턴의 <b>미리 만든 CBV</b> (List · Detail · Create · Update · Delete · Template)",
+      "<b>ListView</b>: object_list · 모델명_list · <b>paginate_by</b> · ordering, 템플릿 모델명_list.html",
+      "<b>DetailView</b>: <b>pk · slug</b>로 get_object() → object · 모델명, 없으면 404",
+      "<b>context_object_name · template_name</b>으로 이름 변경",
+      "<b>get_queryset()</b>: 내 데이터만(권한) · <b>select_related</b>(성능) · 검색 — model만 두면 전체 노출",
+    ],
+    practice: [
+      { tag: "Django", text: "DetailView에 model = Invoice만 지정하면 /invoices/1/, /invoices/2/를 바꿔 가며 남의 송장을 볼 수 있어요. LoginRequiredMixin과 get_queryset()에서 Invoice.objects.filter(company=self.request.user.company)로 범위를 좁히면 목록과 상세 모두 자동으로 보호돼요." },
+      { tag: "실무", text: "ListView 템플릿에서 {{ order.customer.name }}을 출력하면 행마다 쿼리가 나가요. Debug Toolbar(13장)의 SQL 패널에서 비슷한 쿼리가 20개씩 반복되면 get_queryset에 select_related('customer')를 추가하세요." },
+    ],
+    tables: [{
+      title: "ListView · DetailView 기본값",
+      head: ["항목", "ListView", "DetailView"],
+      rows: [
+        ["조회", "get_queryset() 전체", "pk · slug로 get_object()"],
+        ["컨텍스트", "object_list · order_list", "object · order"],
+        ["템플릿", "orders/order_list.html", "orders/order_detail.html"],
+        ["없을 때", "빈 목록 (allow_empty)", "404"],
+        ["페이지", "paginate_by → page_obj", "-"],
+      ],
+    }],
+    terms: [
+      ["제네릭 뷰", "흔한 화면 패턴을 미리 구현한 클래스 기반 뷰"],
+      ["ListView", "객체 목록을 보여 주는 제네릭 뷰"],
+      ["DetailView", "객체 하나를 보여 주는 제네릭 뷰"],
+      ["get_queryset()", "뷰가 다룰 쿼리셋을 반환하는 메서드"],
+      ["context_object_name", "템플릿에서 쓸 객체 변수 이름"],
+    ],
+  },
+
+  /* ---------- 3-5 편집 뷰: Create · Update · Delete ---------- */
+  {
+    id: "editing", file: "ch3/05-editing.html",
+    title: "편집 뷰: CreateView · UpdateView · DeleteView",
+    summary: "CreateView·UpdateView는 모델 폼을 자동으로 만들어 GET에 폼 표시, POST에 검증·저장·리다이렉트를 처리한다. fields 또는 form_class로 입력 필드를 정하고, form_valid에서 현재 사용자 같은 값을 채운다. DeleteView는 GET에 확인 페이지, POST에 삭제를 하며 success_url로 이동한다",
+    analogy: {
+      icon: "📝", title: "접수 창구의 표준 절차",
+      text: [
+        "서류 접수 창구는 '<b>빈 양식 주기 → 작성본 검토 → 틀리면 돌려주기 → 맞으면 접수 후 안내</b>'라는 같은 절차를 반복해요.",
+        "편집 뷰는 이 절차를 그대로 구현해 둔 창구예요. <b>어떤 양식(fields)</b>을 쓸지와 <b>접수 후 어디로 안내할지(success_url)</b>만 정하면 돼요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "get", kind: "box", label: "GET → 빈 폼 (Update는 기존 값)", x: 20, y: 30, w: 370, h: 44, color: "blue" },
+        { id: "post", kind: "box", label: "POST → form.is_valid()?", x: 20, y: 100, w: 370, h: 44, color: "orange" },
+        { id: "ok", kind: "box", label: "form_valid → save → success_url", x: 410, y: 70, w: 360, h: 44, color: "green", hidden: true },
+        { id: "ng", kind: "box", label: "form_invalid → 오류와 함께 다시 표시", x: 410, y: 130, w: 360, h: 44, color: "red", hidden: true },
+        { id: "fields", kind: "box", label: "fields = [\"title\", \"amount\"] · form_class", x: 20, y: 175, w: 370, h: 44, color: "purple", hidden: true },
+        { id: "fv", kind: "box", label: "form_valid: instance.user = request.user", x: 410, y: 195, w: 360, h: 44, color: "green", hidden: true },
+        { id: "del", kind: "box", label: "DeleteView: GET 확인 페이지 · POST 삭제", x: 20, y: 260, w: 750, h: 44, color: "red", hidden: true },
+      ],
+      links: [{ from: "get", to: "post" }, { id: "lo", from: "post", to: "ok", hidden: true }, { id: "ln", from: "post", to: "ng", hidden: true }],
+    },
+    steps: [
+      { title: "GET", text: "GET 요청엔 <b>빈 폼</b>(UpdateView는 기존 값이 채워진 폼)을 템플릿에 보여 줘요.",
+        do: [{ hl: "get" }] },
+      { title: "POST 검증", text: "POST면 폼을 <b>검증</b>해 성공은 form_valid(저장 → success_url 리다이렉트), 실패는 form_invalid(오류 표시)로 가요.",
+        do: [{ show: "ok ng lo ln" }, { move: { path: "get post ok", label: "유효", color: "green" } }] },
+      { title: "필드 지정", text: "<b>fields</b>로 입력받을 필드를 명시하거나 직접 만든 <b>form_class</b>를 써요. '__all__'은 피해요.",
+        do: [{ show: "fields" }, { hl: "fields" }] },
+      { title: "form_valid", text: "<b>form_valid</b>를 오버라이드해 작성자 같은 값을 채운 뒤 super()로 저장해요.",
+        do: [{ show: "fv" }, { hl: "fv" }] },
+      { title: "DeleteView", text: "<b>GET은 확인 페이지</b>, <b>POST로 삭제</b>하고 success_url로 이동해요. 삭제도 소유자 범위로 제한해요.",
+        do: [{ show: "del" }, { hl: "del" }] },
+    ],
+    explain: [
+      "<b>CreateView와 UpdateView</b>: 둘 다 내부적으로 <b>ModelForm</b>(5장)을 자동 생성해요. class OrderCreateView(LoginRequiredMixin, CreateView): model = Order; fields = ['title', 'amount', 'memo']; success_url = reverse_lazy('orders:list'). 동작: <b>GET</b> → 빈 폼을 템플릿(기본 orders/order_form.html — Create와 Update가 같은 템플릿을 씀)에 form으로 넘김. <b>POST</b> → 폼에 request.POST·FILES를 넣고 is_valid() → 성공이면 <b>form_valid()</b>가 form.save()로 저장하고 self.object에 담은 뒤 success_url로 302 리다이렉트(PRG), 실패면 <b>form_invalid()</b>가 오류가 담긴 폼을 다시 렌더링. success_url을 생략하면 저장된 객체의 get_absolute_url()로 가요(2-7). UpdateView는 DetailView처럼 pk·slug로 객체를 찾아 그 값으로 폼을 채운다는 점만 달라요.",
+      "<b>필드 지정과 form_valid</b>: (1) <b>fields</b> — 사용자가 수정할 수 있는 필드만 <b>명시적으로</b> 나열해요. fields = '__all__'이나 exclude는 나중에 모델에 is_staff·price 같은 민감한 필드가 추가되면 폼에 자동 노출돼 '대량 할당(mass assignment)' 취약점이 될 수 있어요. 검증·위젯을 세밀하게 제어하려면 <b>form_class = OrderForm</b>. (2) <b>form_valid</b> — 폼에 없는 값(작성자, 회사, 상태)을 채울 때: def form_valid(self, form): form.instance.user = self.request.user; return super().form_valid(form). 저장 후 처리(메시지, 알림 큐잉)도 super() 이후에. (3) 성공 메시지는 SuccessMessageMixin(success_message = '저장했어요', 5장). (4) 폼에 request.user를 넘겨야 하면 get_form_kwargs()를 오버라이드해요. 여러 모델을 함께 저장하면 form_valid를 transaction.atomic으로 감싸요(8장).",
+      "<b>DeleteView와 보안</b>: <b>DeleteView</b> — class OrderDeleteView(LoginRequiredMixin, DeleteView): model = Order; success_url = reverse_lazy('orders:list'). <b>GET</b>은 '정말 삭제할까요?' 확인 페이지(기본 orders/order_confirm_delete.html), <b>POST</b>는 삭제 후 success_url로 리다이렉트(Django 4.0+는 FormMixin 기반이라 form_valid에서 삭제 — 삭제 전 처리는 form_valid 오버라이드). GET 요청만으로 삭제되지 않게 설계된 거예요. 공통 보안 원칙: (1) UpdateView·DeleteView 모두 <b>get_queryset()으로 소유자 범위</b>를 제한해 남의 데이터 수정·삭제를 404로 막기(3-4), (2) 권한별 제어는 PermissionRequiredMixin·UserPassesTestMixin(10장), (3) 실제 삭제 대신 is_deleted 플래그(소프트 삭제)가 필요한지 업무 요구를 확인, (4) 템플릿 폼엔 {% csrf_token %}(5장). 이 다섯 제네릭 뷰로 CRUD 화면 대부분이 몇 줄로 끝나요.",
+    ],
+    points: [
+      "<b>CreateView · UpdateView</b>: ModelForm 자동, GET 폼 · POST 검증 → <b>form_valid / form_invalid</b>",
+      "성공 시 <b>success_url</b>(reverse_lazy) 또는 get_absolute_url로 리다이렉트, 템플릿 모델명_form.html",
+      "<b>fields 명시</b>('__all__' 금지 — 대량 할당), 세밀하면 <b>form_class</b>",
+      "<b>form_valid</b>에서 form.instance.user = request.user → super(), get_form_kwargs",
+      "<b>DeleteView</b>: GET 확인 · <b>POST 삭제</b>, 모두 <b>get_queryset으로 소유자 제한</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "UpdateView에 fields = '__all__'을 쓴 프로필 수정 화면에서, 나중에 User 모델에 is_vip 필드가 추가되자 사용자가 개발자 도구로 is_vip=on을 보내 스스로 VIP가 된 사례가 있어요. 수정 가능한 필드는 항상 목록으로 명시하세요." },
+      { tag: "React", text: "React 폼 + DRF로 같은 기능을 만들면 CreateView의 역할(검증·저장·오류 반환)을 시리얼라이저와 ViewSet이 맡아요. 차이는 리다이렉트 대신 201 + 생성된 객체 JSON, 실패 시 400 + 필드별 오류 JSON을 돌려준다는 점이에요." },
+    ],
+    tables: [{
+      title: "편집 뷰 요약",
+      head: ["뷰", "GET", "POST 성공", "기본 템플릿"],
+      rows: [
+        ["CreateView", "빈 폼", "생성 → success_url", "모델명_form.html"],
+        ["UpdateView", "기존 값 폼", "수정 → success_url", "모델명_form.html"],
+        ["DeleteView", "확인 페이지", "삭제 → success_url", "모델명_confirm_delete.html"],
+        ["FormView", "폼", "form_valid (모델 없음)", "template_name 지정"],
+      ],
+    }],
+    terms: [
+      ["CreateView", "객체 생성 폼을 처리하는 제네릭 뷰"],
+      ["UpdateView", "기존 객체 수정 폼을 처리하는 제네릭 뷰"],
+      ["DeleteView", "확인 후 객체를 삭제하는 제네릭 뷰"],
+      ["form_valid()", "폼 검증 성공 시 호출되는 메서드"],
+      ["대량 할당", "허용하지 않은 필드까지 입력으로 바뀌는 취약점"],
+    ],
+  },
+
+  /* ---------- 3-6 뷰 커스터마이징 ---------- */
+  {
+    id: "customizing", file: "ch3/06-customizing.html",
+    title: "뷰 커스터마이징",
+    summary: "제네릭 뷰는 정해진 훅 메서드를 오버라이드해 바꾼다. get_queryset(무엇을), get_context_data(템플릿에 더 넘길 것), get_object(어떤 객체), get_template_names, dispatch(진입 전 검사), get_success_url 등이 있고 대부분 super()를 호출해 기본 동작을 유지한다. 공통 동작은 직접 믹스인으로 만든다",
+    analogy: {
+      icon: "🔧", title: "기본 차에 옵션 달기",
+      text: [
+        "제네릭 뷰는 <b>기본 사양의 차</b>예요. 처음부터 새로 만들지 않고 <b>정해진 장착 지점(훅 메서드)</b>에 옵션을 달아요.",
+        "옵션을 달 때도 <b>원래 기능(super())은 살려 둬야</b> 브레이크가 사라지는 사고가 안 나요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "disp", kind: "box", label: "dispatch(): 진입 전 검사", x: 20, y: 30, w: 370, h: 44, color: "red" },
+        { id: "qs", kind: "box", label: "get_queryset(): 무엇을", x: 20, y: 95, w: 370, h: 44, color: "blue", hidden: true },
+        { id: "obj", kind: "box", label: "get_object(): 어떤 객체", x: 410, y: 95, w: 360, h: 44, color: "blue", hidden: true },
+        { id: "ctx", kind: "box", label: "get_context_data(): 템플릿에 추가", x: 20, y: 160, w: 370, h: 44, color: "green", hidden: true },
+        { id: "tpl", kind: "box", label: "get_template_names() · get_success_url()", x: 410, y: 160, w: 360, h: 44, color: "orange", hidden: true },
+        { id: "sup", kind: "box", label: "항상 super() 호출 → 기본 동작 유지", x: 20, y: 225, w: 750, h: 40, color: "purple", hidden: true },
+        { id: "mix", kind: "box", label: "반복되면 직접 믹스인 (OwnerMixin)", x: 20, y: 280, w: 750, h: 36, color: "green", hidden: true },
+      ],
+      links: [],
+    },
+    steps: [
+      { title: "진입 검사", text: "<b>dispatch()</b>를 오버라이드하면 모든 메서드(get·post)보다 먼저 실행돼 접근 조건을 검사할 수 있어요.",
+        do: [{ hl: "disp" }] },
+      { title: "대상 정하기", text: "<b>get_queryset()</b>으로 목록·조회 대상을, <b>get_object()</b>로 단일 객체를 찾는 방법을 바꿔요.",
+        do: [{ show: "qs obj" }, { hl: "qs obj" }] },
+      { title: "컨텍스트 추가", text: "<b>get_context_data(**kwargs)</b>에서 super() 결과에 통계·필터 목록 같은 값을 더해 템플릿에 넘겨요.",
+        do: [{ show: "ctx" }, { hl: "ctx" }] },
+      { title: "템플릿 · 이동", text: "<b>get_template_names()</b>로 조건별 템플릿, <b>get_success_url()</b>로 동적 이동 주소를 정해요.",
+        do: [{ show: "tpl" }, { hl: "tpl" }] },
+      { title: "super와 믹스인", text: "거의 항상 <b>super()</b>를 호출해 기본 동작을 유지하고, 반복되는 커스터마이징은 <b>믹스인</b>으로 뽑아요.",
+        do: [{ show: "sup mix" }, { hl: "sup mix" }] },
+    ],
+    explain: [
+      "<b>훅 메서드</b>: 제네릭 뷰는 '처리 과정의 각 단계를 메서드로 쪼개 둔' 구조라서, 원하는 단계만 오버라이드하면 돼요. 표시 계열 — <b>get_queryset()</b>(대상 쿼리셋 — 권한·필터·성능, 3-4), <b>get_object(queryset=None)</b>(단일 객체를 찾는 방식 — 예: URL 없이 현재 사용자의 프로필), <b>get_context_data(**kwargs)</b>(템플릿에 넘길 딕셔너리), get_context_object_name, <b>get_template_names()</b>(템플릿 이름 목록 — HTMX 요청이면 부분 템플릿 반환 등), get_paginate_by. 편집 계열 — get_form_class, <b>get_form_kwargs()</b>(폼 생성자에 user 등 전달), get_initial(초기값), <b>form_valid / form_invalid</b>(3-5), <b>get_success_url()</b>(저장된 객체에 따라 이동 주소 결정). 흐름 제어 — <b>dispatch()</b>(모든 HTTP 메서드 이전 — 접근 검사·공통 전처리), setup().",
+      "<b>올바른 오버라이드 패턴</b>: 대부분의 훅은 <b>super()를 호출해 기본 결과를 받은 뒤 고치는</b> 방식이에요. def get_context_data(self, **kwargs): context = super().get_context_data(**kwargs); context['total'] = self.get_queryset().aggregate(s=Sum('amount'))['s']; context['status_choices'] = Order.Status.choices; return context — super()를 빼면 object_list·page_obj·form 같은 기본 컨텍스트가 사라져요. get_queryset도 return super().get_queryset().filter(user=self.request.user)처럼 쓰면 model·ordering 설정이 유지돼요. dispatch는 def dispatch(self, request, *args, **kwargs): if not request.user.company.is_active: return redirect('billing:expired'); return super().dispatch(request, *args, **kwargs). 단, 믹스인 순서(3-3)상 LoginRequiredMixin보다 내 dispatch가 먼저 실행될 수 있으니 request.user가 로그인 상태인지 함께 확인해요.",
+      "<b>믹스인으로 재사용</b>: 같은 오버라이드를 여러 뷰에 복사하고 있다면 <b>직접 믹스인</b>을 만들어요. class OwnerQuerysetMixin: def get_queryset(self): return super().get_queryset().filter(user=self.request.user) → class OrderDetailView(LoginRequiredMixin, OwnerQuerysetMixin, DetailView). 믹스인도 super()를 호출해야 다른 믹스인·기본 뷰와 협력할 수 있어요(협력적 다중 상속). 그 밖의 예: 감사 로그를 남기는 AuditMixin(form_valid에서 기록), 회사별 데이터를 거르는 TenantMixin, HTMX 부분 렌더링 믹스인. 주의: 믹스인이 3~4개를 넘거나 서로의 내부 동작에 의존하면 흐름을 추적하기 어려워져요 — 그럴 땐 FBV로 명시적으로 쓰는 게 나을 수 있어요. 어떤 메서드를 오버라이드해야 할지 모를 땐 ccbv.co.uk에서 해당 뷰의 메서드 목록과 호출 관계를 확인해요.",
+    ],
+    points: [
+      "<b>훅 메서드만 오버라이드</b>: get_queryset · get_object · <b>get_context_data</b> · get_template_names",
+      "편집: <b>get_form_kwargs</b> · get_initial · form_valid · <b>get_success_url</b>",
+      "<b>dispatch()</b> = 모든 메서드 전 검사 (믹스인 순서 · 로그인 여부 주의)",
+      "거의 항상 <b>super() 결과를 받아 고치기</b> (빼면 기본 컨텍스트 소실)",
+      "반복은 <b>직접 믹스인</b>(OwnerQuerysetMixin · TenantMixin), 과하면 FBV",
+    ],
+    practice: [
+      { tag: "Django", text: "멀티 테넌트 SaaS라면 모든 목록·상세·수정 뷰에 TenantQuerysetMixin(get_queryset에서 company=self.request.user.company 필터)을 붙이는 규칙을 정하세요. 뷰마다 필터를 직접 쓰면 하나만 빠뜨려도 다른 회사 데이터가 노출돼요." },
+      { tag: "React", text: "HTMX로 목록의 일부만 갱신할 땐 get_template_names()에서 request.headers.get('HX-Request')이면 'orders/_rows.html'(부분 템플릿)을, 아니면 전체 페이지 템플릿을 반환하는 믹스인을 만들면 같은 뷰로 두 경우를 처리할 수 있어요." },
+    ],
+    tables: [{
+      title: "자주 오버라이드하는 메서드",
+      head: ["메서드", "언제"],
+      rows: [
+        ["get_queryset()", "권한 범위 · 필터 · select_related"],
+        ["get_context_data()", "템플릿에 값 추가"],
+        ["get_object()", "URL 외 방식으로 객체 찾기"],
+        ["get_form_kwargs()", "폼에 request.user 전달"],
+        ["get_success_url()", "저장 결과에 따른 이동"],
+        ["dispatch()", "모든 메서드 전 접근 검사"],
+      ],
+    }],
+    terms: [
+      ["훅 메서드", "동작을 바꾸기 위해 오버라이드하도록 마련된 메서드"],
+      ["get_context_data()", "템플릿 컨텍스트를 만드는 메서드"],
+      ["get_form_kwargs()", "폼 생성자 인자를 만드는 메서드"],
+      ["super()", "부모 클래스의 원래 구현을 호출하는 내장 함수"],
+      ["협력적 다중 상속", "모든 클래스가 super()로 다음 클래스에 처리를 넘기는 방식"],
+    ],
+  },
+
+  /* ---------- 3-7 오류 페이지 ---------- */
+  {
+    id: "error-pages", file: "ch3/07-error-pages.html",
+    title: "오류 페이지",
+    summary: "DEBUG=False에서 Django는 404·500·403·400 상황에 templates의 404.html·500.html·403.html·400.html을 렌더링한다. 뷰에서 Http404·PermissionDenied·SuspiciousOperation을 일으키면 해당 오류가 되고, handler404 등으로 오류 뷰를 바꿀 수 있다. 500 템플릿은 단순하게 유지하고 오류는 로그·Sentry로 수집한다",
+    analogy: {
+      icon: "🪧", title: "안내 표지판",
+      text: [
+        "길을 잃은 손님에게 아무 설명 없이 문을 닫는 대신 '<b>이 페이지는 없어요, 홈으로 가세요</b>' 같은 친절한 <b>표지판</b>을 세워요.",
+        "다만 내부 설비도(디버그 정보)는 손님에게 보여 주지 않고, <b>관리실(로그)</b>에만 기록해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "v", kind: "box", label: "뷰에서 예외", x: 20, y: 120, w: 160, h: 50, color: "blue" },
+        { id: "e404", kind: "box", label: "Http404 → 404.html", x: 240, y: 25, w: 260, h: 44, color: "orange" },
+        { id: "e403", kind: "box", label: "PermissionDenied → 403.html", x: 240, y: 85, w: 260, h: 44, color: "orange" },
+        { id: "e400", kind: "box", label: "SuspiciousOperation → 400", x: 240, y: 145, w: 260, h: 44, color: "orange" },
+        { id: "e500", kind: "box", label: "처리 안 된 예외 → 500.html", x: 240, y: 205, w: 260, h: 44, color: "red" },
+        { id: "dbg", kind: "box", label: "DEBUG=True: 상세 디버그 페이지", x: 540, y: 60, w: 230, h: 44, color: "purple", hidden: true },
+        { id: "log", kind: "box", label: "로그 · Sentry · ADMINS 메일", x: 540, y: 205, w: 230, h: 44, color: "green", hidden: true },
+        { id: "h", kind: "box", label: "handler404 = \"core.views.not_found\" (루트 URLconf)", x: 20, y: 275, w: 750, h: 40, color: "blue", hidden: true },
+      ],
+      links: [{ from: "v", to: "e404" }, { from: "v", to: "e403" }, { from: "v", to: "e400" }, { from: "v", to: "e500" }, { id: "ll", from: "e500", to: "log", hidden: true }],
+    },
+    steps: [
+      { title: "예외 → 상태 코드", text: "뷰에서 <b>Http404·PermissionDenied·SuspiciousOperation</b>을 일으키면 각각 404·403·400 응답이 돼요.",
+        do: [{ hl: "e404 e403 e400" }] },
+      { title: "500", text: "처리되지 않은 예외는 <b>500</b>이 돼요. 사용자에겐 500.html을 보여 주고 원인은 숨겨요.",
+        do: [{ move: { path: "v e500", label: "예외", color: "red" } }] },
+      { title: "DEBUG 차이", text: "<b>DEBUG=True</b>면 트레이스백·설정이 보이는 디버그 페이지, False면 <b>templates의 404.html·500.html</b>을 써요.",
+        do: [{ show: "dbg" }, { hl: "dbg" }] },
+      { title: "오류 수집", text: "500은 <b>로그·Sentry</b>로 수집하고, 설정하면 ADMINS에게 메일이 가요(13장).",
+        do: [{ show: "log ll" }, { hl: "log" }] },
+      { title: "오류 뷰 교체", text: "루트 URLconf의 <b>handler404·handler500</b>으로 오류 응답을 만드는 뷰를 바꿀 수 있어요.",
+        do: [{ show: "h" }, { hl: "h" }] },
+    ],
+    explain: [
+      "<b>예외와 오류 응답</b>: Django는 뷰에서 일어난 특정 예외를 HTTP 오류 응답으로 바꿔요(2-4). <b>Http404</b>(get_object_or_404가 일으키는 것, 또는 raise Http404('주문이 없어요')) → 404, <b>PermissionDenied</b>(django.core.exceptions — 권한 없음) → 403, <b>SuspiciousOperation</b>과 하위 예외(잘못된 Host 헤더 DisallowedHost, 위조된 세션 등) → 400, BadRequest → 400, CSRF 실패 → 403(CSRF_FAILURE_VIEW로 별도 페이지), 그 밖의 <b>처리되지 않은 모든 예외</b> → 500. 의도한 오류는 예외로 표현하고(예: 남의 주문 → 404로 존재 자체를 숨기기, 권한 부족 → 403), 응답을 직접 만들 때는 HttpResponseNotFound·HttpResponseForbidden을 써요.",
+      "<b>오류 템플릿</b>: <b>DEBUG=True</b>일 땐 404는 시도한 URL 패턴 목록을, 500은 트레이스백·지역 변수·설정·요청 정보가 담긴 <b>디버그 페이지</b>를 보여 줘요 — 개발엔 매우 유용하지만 운영에서 노출되면 비밀·구조가 새요. <b>DEBUG=False</b>일 땐 템플릿 디렉터리의 <b>404.html, 500.html, 403.html, 400.html</b>을 찾아 렌더링하고, 없으면 아주 단순한 기본 응답을 내요. 프로젝트 templates/ 최상위에 두면 돼요. 404·403·400 템플릿은 base.html을 상속해 사이트 디자인과 '홈으로 가기'·검색 링크를 넣어도 되지만, <b>500.html은 최대한 단순하게</b>(정적 HTML, 상속·DB·컨텍스트 프로세서 없이) — 500은 DB 장애나 템플릿 오류 상황에서도 렌더링돼야 하기 때문이에요(기본 500 뷰는 컨텍스트 없이 렌더링). 오류 페이지를 확인하려면 개발 중 DEBUG=False와 ALLOWED_HOSTS를 잠시 설정해 보거나 테스트로 검증해요.",
+      "<b>커스텀 오류 뷰와 수집</b>: 루트 URLconf(config/urls.py)에 <b>handler404 = 'core.views.page_not_found'</b>, handler500, handler403, handler400을 지정하면 오류 응답을 만드는 뷰를 교체할 수 있어요 — 시그니처는 (request, exception)이고 500만 (request). API 경로(/api/)에선 HTML 대신 JSON 오류를 주고 싶을 때 등에 써요(DRF는 자체 예외 처리기가 있음, 15장). 500의 원인은 사용자에게 보이지 않으니 반드시 <b>수집</b>해야 해요 — LOGGING 설정의 django.request 로거(13장), ADMINS + 메일 핸들러(소규모), <b>Sentry</b>(sentry-sdk — 트레이스백·요청·사용자·릴리스별 집계, 실무 표준), CloudWatch Logs. 404가 갑자기 많으면 깨진 링크나 스캐너 접근이니 로그에서 패턴을 봐요(BrokenLinkEmailsMiddleware도 있음). 오류 페이지에 요청 ID를 보여 주면 고객 문의를 로그와 연결하기 쉬워요.",
+    ],
+    points: [
+      "<b>Http404</b>(404) · <b>PermissionDenied</b>(403) · <b>SuspiciousOperation</b>(400) · 처리 안 된 예외(500)",
+      "<b>DEBUG=True</b>: 상세 디버그 페이지 (운영 노출 금지)",
+      "<b>DEBUG=False</b>: templates/ <b>404.html · 500.html · 403.html · 400.html</b>",
+      "<b>500.html은 단순하게</b>(상속 · DB · 컨텍스트 없이)",
+      "<b>handler404 · handler500</b>(루트 URLconf), 500은 <b>로그 · Sentry</b>로 수집",
+    ],
+    practice: [
+      { tag: "Django", text: "500.html이 {% extends 'base.html' %}를 쓰고 base.html이 메뉴를 DB에서 읽는 컨텍스트 프로세서에 의존하면, DB 장애 때 500 페이지 렌더링도 실패해 사용자에게 아무것도 안 보여요. 500.html은 인라인 CSS의 정적 HTML로 만드세요." },
+      { tag: "AWS", text: "sentry-sdk를 Django에 연결할 때 environment='production', release=GIT_SHA를 설정하면 어떤 배포에서 오류가 늘었는지 바로 보여요. CloudWatch 경보는 ALB의 5xx 비율에 걸어 Sentry와 함께 이중으로 감시하세요." },
+    ],
+    tables: [{
+      title: "오류와 처리",
+      head: ["상황", "예외 · 원인", "템플릿 · 핸들러"],
+      rows: [
+        ["없는 페이지 · 객체", "Http404 · URL 불일치", "404.html · handler404"],
+        ["권한 없음 · CSRF 실패", "PermissionDenied", "403.html · handler403"],
+        ["잘못된 요청", "SuspiciousOperation · BadRequest", "400.html · handler400"],
+        ["서버 오류", "처리 안 된 예외", "500.html · handler500"],
+      ],
+    }],
+    terms: [
+      ["Http404", "404 응답을 일으키는 예외"],
+      ["PermissionDenied", "403 응답을 일으키는 예외"],
+      ["handler404", "404 응답을 만들 뷰를 지정하는 URLconf 변수"],
+      ["Sentry", "애플리케이션 오류를 수집·분석하는 서비스"],
+      ["디버그 페이지", "DEBUG=True일 때 보이는 상세 오류 화면"],
+    ],
+  },
+
+  /* ---------- 3-8 페이지네이션 ---------- */
+  {
+    id: "pagination", file: "ch3/08-pagination.html",
+    title: "페이지네이션",
+    summary: "Paginator는 쿼리셋을 페이지 단위로 나누고 LIMIT/OFFSET 쿼리로 필요한 행만 가져온다. ListView는 paginate_by만으로 page_obj를 제공하고, FBV는 Paginator.get_page()로 잘못된 페이지 번호를 안전하게 처리한다. 정렬을 고정하고, 대용량에선 COUNT와 OFFSET 비용 때문에 커서 기반 페이지네이션을 고려한다",
+    analogy: {
+      icon: "📖", title: "두꺼운 책을 쪽으로 나누기",
+      text: [
+        "주문 10만 건을 한 페이지에 다 보여 주면 <b>책 한 권을 한 장에 인쇄</b>하는 것과 같아요. 쪽(페이지)으로 나눠 보여 줘요.",
+        "책장을 넘길 때 <b>필요한 쪽만 꺼내 오고</b>(LIMIT/OFFSET), 순서가 섞이지 않게 <b>쪽 번호 기준(정렬)</b>을 고정해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "qs", kind: "box", label: "Order.objects.order_by(\"-created_at\", \"-id\")", x: 20, y: 30, w: 450, h: 44, color: "blue" },
+        { id: "pg", kind: "box", label: "Paginator(qs, 20)", x: 520, y: 30, w: 250, h: 44, color: "purple" },
+        { id: "page", kind: "box", label: "get_page(\"3\") → page_obj", x: 520, y: 100, w: 250, h: 44, color: "green", hidden: true },
+        { id: "sql", kind: "box", label: "SELECT … LIMIT 20 OFFSET 40 · COUNT(*)", x: 20, y: 100, w: 450, h: 44, color: "orange", hidden: true },
+        { id: "tpl", kind: "box", label: "page_obj.has_next · number · paginator.num_pages", x: 20, y: 170, w: 750, h: 44, color: "green", hidden: true },
+        { id: "lv", kind: "box", label: "ListView: paginate_by = 20", x: 20, y: 240, w: 370, h: 44, color: "blue", hidden: true },
+        { id: "cur", kind: "box", label: "대용량: 커서(키셋) 방식", x: 410, y: 240, w: 360, h: 44, color: "red", hidden: true },
+      ],
+      links: [{ from: "qs", to: "pg" }, { id: "lp", from: "pg", to: "page", hidden: true }],
+    },
+    steps: [
+      { title: "정렬 고정", text: "먼저 <b>정렬이 고정된</b> 쿼리셋을 준비해요. 정렬이 없으면 페이지마다 항목이 중복·누락될 수 있어요.",
+        do: [{ hl: "qs" }] },
+      { title: "Paginator", text: "<b>Paginator(qs, 20)</b>로 20개씩 나누고 <b>get_page(번호)</b>로 페이지를 가져와요. 잘못된 번호도 안전하게 처리해요.",
+        do: [{ show: "page lp" }, { move: { path: "qs pg page", label: "page=3", color: "green" } }] },
+      { title: "SQL", text: "전체를 가져오지 않고 <b>LIMIT/OFFSET</b>으로 필요한 행만, 페이지 수 계산을 위해 <b>COUNT(*)</b>를 실행해요.",
+        do: [{ show: "sql" }, { hl: "sql" }] },
+      { title: "템플릿", text: "<b>page_obj</b>의 has_next·previous_page_number·number와 paginator.num_pages로 페이지 링크를 그려요.",
+        do: [{ show: "tpl" }, { hl: "tpl" }] },
+      { title: "ListView · 대용량", text: "ListView는 <b>paginate_by</b>만 주면 돼요. 수백만 건에선 COUNT·OFFSET이 느려 <b>커서 방식</b>을 고려해요.",
+        do: [{ show: "lv cur" }, { hl: "lv cur" }] },
+    ],
+    explain: [
+      "<b>Paginator 기본</b>: django.core.paginator.<b>Paginator(object_list, per_page)</b>는 리스트나 쿼리셋을 페이지로 나눠요. 쿼리셋이면 <b>지연 평가</b> 덕분에 전체를 메모리에 올리지 않고, 페이지를 요청할 때 <b>LIMIT/OFFSET</b> 쿼리(SELECT … LIMIT 20 OFFSET 40)로 그 페이지 행만 가져와요. 페이지 수 계산을 위해 <b>COUNT(*)</b> 쿼리도 한 번 실행해요. FBV 사용: paginator = Paginator(qs, 20); page_obj = <b>paginator.get_page(request.GET.get('page'))</b> — get_page는 숫자가 아니면 1페이지, 범위를 넘으면 마지막 페이지를 돌려줘 안전해요(page()는 PageNotAnInteger·EmptyPage 예외를 냄). 옵션: orphans(마지막 페이지가 너무 적으면 앞 페이지에 합치기), allow_empty_first_page.",
+      "<b>ListView와 템플릿</b>: ListView는 <b>paginate_by = 20</b>만 지정하면 ?page=N을 읽어 페이지를 나누고 컨텍스트에 <b>page_obj</b>, paginator, is_paginated를 넣어요(object_list는 현재 페이지 항목). page_kwarg로 쿼리 파라미터 이름, paginate_orphans, get_paginate_by()로 사용자가 고른 개수를 지원할 수 있어요. 템플릿: {% for order in page_obj %} … {% endfor %}, {% if page_obj.has_previous %}&lt;a href=\"?page={{ page_obj.previous_page_number }}\"&gt;이전&lt;/a&gt;{% endif %}, {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}, {{ page_obj.paginator.count }}건. 페이지 번호 목록이 길면 paginator.get_elided_page_range(page_obj.number, on_each_side=2)로 '1 … 4 5 6 … 50'을 만들어요. <b>검색·필터와 함께</b> 쓸 땐 페이지 링크에 기존 쿼리 문자열(q, status)을 유지해야 해요 — 커스텀 템플릿 태그나 request.GET.copy() + urlencode로 처리.",
+      "<b>함정과 대용량 처리</b>: (1) <b>정렬 고정</b> — 정렬 없는 쿼리셋을 나누면 DB가 매번 다른 순서를 줄 수 있어 페이지 간 중복·누락이 생기고, Django가 UnorderedObjectListWarning을 경고해요. order_by('-created_at', '-id')처럼 <b>고유한 키를 마지막 기준</b>으로 넣어요. (2) <b>OFFSET 비용</b> — OFFSET 100000은 DB가 앞의 10만 행을 읽고 버려야 해서 뒤 페이지일수록 느려져요. (3) <b>COUNT 비용</b> — 수백만 행 테이블의 COUNT(*)는 PostgreSQL에서 느릴 수 있어요. 대안: <b>커서(키셋) 페이지네이션</b> — '마지막으로 본 created_at·id보다 작은 것 20개'(WHERE (created_at, id) &lt; (…) ORDER BY … LIMIT 20)로 인덱스를 타서 깊은 페이지도 빠르고, 새 데이터가 들어와도 중복이 없어요(대신 임의 페이지 번호로 점프 불가 — 무한 스크롤·API에 적합, DRF CursorPagination, 15장). 총 개수가 꼭 필요 없으면 '다음 페이지 있음'만 확인하는 방식으로 COUNT를 생략할 수도 있어요.",
+    ],
+    points: [
+      "<b>Paginator(qs, n)</b>: 지연 평가 → <b>LIMIT/OFFSET</b> + <b>COUNT(*)</b>",
+      "<b>get_page()</b>: 잘못된 번호 안전 처리 (page()는 예외)",
+      "ListView <b>paginate_by</b> → <b>page_obj</b> · is_paginated, get_elided_page_range",
+      "<b>정렬 고정</b>(고유 키 마지막), 필터 쿼리 문자열 유지",
+      "깊은 OFFSET · 큰 COUNT 느림 → <b>커서(키셋) 페이지네이션</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "검색 결과 2페이지 링크를 ?page=2로만 만들면 검색어가 사라져 전체 목록 2페이지로 가요. 템플릿 태그로 현재 request.GET을 복사해 page만 바꾼 쿼리 문자열을 만들어 쓰면 필터·정렬이 유지돼요." },
+      { tag: "React", text: "React 무한 스크롤 목록은 페이지 번호보다 커서 방식이 잘 맞아요. DRF의 CursorPagination은 next 링크에 커서를 담아 주므로, 프런트는 next URL만 따라가면 새 데이터가 추가돼도 중복 없이 이어서 불러올 수 있어요." },
+    ],
+    tables: [{
+      title: "페이지네이션 방식 비교",
+      head: ["항목", "번호(OFFSET)", "커서(키셋)"],
+      rows: [
+        ["임의 페이지 이동", "가능", "불가 (다음 · 이전)"],
+        ["깊은 페이지 성능", "느려짐", "일정 (인덱스)"],
+        ["데이터 추가 시", "중복 · 누락 가능", "안정적"],
+        ["총 개수", "COUNT 필요", "보통 생략"],
+        ["적합", "관리 화면 · 검색 결과", "무한 스크롤 · API · 대용량"],
+      ],
+    }],
+    terms: [
+      ["Paginator", "목록을 페이지로 나누는 Django 클래스"],
+      ["page_obj", "현재 페이지 정보를 담은 객체"],
+      ["LIMIT/OFFSET", "가져올 행 수와 건너뛸 행 수를 지정하는 SQL"],
+      ["커서 페이지네이션", "마지막 항목 기준으로 다음 묶음을 가져오는 방식"],
+      ["get_page()", "잘못된 페이지 번호를 안전하게 처리하는 메서드"],
+    ],
+  },
+];

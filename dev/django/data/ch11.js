@@ -1,0 +1,365 @@
+/* 챕터 11. 미들웨어 · 시그널 · 현지화 */
+window.BOOK.chapters.find((c) => c.id === "ch11").concepts = [
+  /* ---------- 11-1 미들웨어 ---------- */
+  {
+    id: "middleware", file: "ch11/01-middleware.html",
+    title: "미들웨어",
+    summary: "미들웨어는 모든 요청과 응답을 감싸는 훅 계층으로, settings.MIDDLEWARE에 적힌 순서대로 요청이 위에서 아래로 들어가고 응답은 아래에서 위로 나온다. 보안 헤더·세션·CSRF·인증·메시지·클릭재킹 방지 같은 기능이 미들웨어로 구현돼 있어 순서가 중요하다. 중간 미들웨어가 응답을 반환하면 뒤쪽 미들웨어와 뷰는 실행되지 않는다",
+    analogy: {
+      icon: "🧅", title: "양파 껍질 검문소",
+      text: [
+        "요청은 <b>양파 껍질처럼 겹겹이 놓인 검문소</b>를 바깥에서 안으로 통과해 뷰에 닿고, 응답은 <b>같은 검문소를 거꾸로</b> 지나 나가요.",
+        "중간 검문소가 '<b>여기서 돌아가세요</b>'(응답 반환)라고 하면 안쪽 검문소와 뷰까지 가지 않아요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "req", kind: "box", label: "요청", x: 20, y: 30, w: 110, h: 40, color: "blue" },
+        { id: "m1", kind: "box", label: "SecurityMiddleware", x: 160, y: 30, w: 200, h: 40, color: "purple" },
+        { id: "m2", kind: "box", label: "SessionMiddleware", x: 160, y: 80, w: 200, h: 40, color: "purple" },
+        { id: "m3", kind: "box", label: "CsrfViewMiddleware", x: 160, y: 130, w: 200, h: 40, color: "purple" },
+        { id: "m4", kind: "box", label: "AuthenticationMiddleware", x: 160, y: 180, w: 200, h: 40, color: "purple" },
+        { id: "view", kind: "box", label: "뷰", x: 420, y: 180, w: 120, h: 40, color: "green" },
+        { id: "res", kind: "box", label: "응답 (역순으로 통과)", x: 580, y: 30, w: 190, h: 40, color: "orange", hidden: true },
+        { id: "short", kind: "box", label: "중간에서 응답 반환 → 뷰 실행 X", x: 420, y: 100, w: 350, h: 40, color: "red", hidden: true },
+        { id: "order", kind: "box", label: "settings.MIDDLEWARE 순서 = 실행 순서 (의존 관계 주의)", x: 20, y: 250, w: 750, h: 40, color: "orange", hidden: true },
+      ],
+      links: [{ from: "req", to: "m1" }, { from: "m1", to: "m2" }, { from: "m2", to: "m3" }, { from: "m3", to: "m4" }, { from: "m4", to: "view" }],
+    },
+    steps: [
+      { title: "요청 방향", text: "요청은 <b>MIDDLEWARE 목록의 위에서 아래로</b> 각 미들웨어를 거쳐 뷰에 도착해요.",
+        do: [{ move: { path: "req m1 m2 m3 m4 view", label: "요청", color: "blue" } }] },
+      { title: "응답 방향", text: "뷰가 만든 응답은 <b>아래에서 위로</b>, 즉 역순으로 미들웨어를 지나 클라이언트로 나가요.",
+        do: [{ show: "res" }, { move: { path: "view m4 m3 m2 m1", label: "응답", color: "orange" } }] },
+      { title: "단락", text: "중간 미들웨어가 <b>응답을 바로 반환</b>하면(CSRF 실패 403 등) 그 안쪽과 뷰는 실행되지 않아요.",
+        do: [{ show: "short" }, { hl: "m3 short" }] },
+      { title: "기본 미들웨어", text: "보안 헤더, <b>세션</b>, CSRF, <b>인증(request.user)</b>, 메시지, 클릭재킹 방지가 모두 미들웨어예요.",
+        do: [{ hl: "m1 m2 m3 m4" }] },
+      { title: "순서", text: "인증은 세션 뒤에 와야 하는 것처럼 <b>의존 관계</b>가 있어 목록 순서가 중요해요.",
+        do: [{ show: "order" }, { hl: "order" }] },
+    ],
+    explain: [
+      "<b>미들웨어란</b>: 미들웨어는 Django의 <b>요청/응답 처리 과정에 끼워 넣는 가벼운 플러그인</b>이에요. 모든 요청이 거쳐 가므로 '모든 뷰에 공통으로 필요한 일'을 한 곳에서 처리해요 — 보안 헤더, 세션 로드, CSRF 검사, 사용자 식별, 언어 선택, 압축, 로깅, 요청 ID 부여, 점검 모드. 1-2·2-4에서 본 요청 흐름에서 'URL 라우팅 전후'를 감싸는 계층이 바로 미들웨어예요. settings.<b>MIDDLEWARE</b> 리스트에 경로 문자열로 등록하고, 요청은 <b>위에서 아래로</b>, 응답은 <b>아래에서 위로</b> 통과해요(양파 구조). 그래서 '위쪽' 미들웨어는 요청을 가장 먼저 보고 응답을 가장 마지막에 봐요.",
+      "<b>기본 미들웨어</b>: startproject가 넣는 목록과 역할 — (1) <b>SecurityMiddleware</b>: HTTPS 리다이렉트(SECURE_SSL_REDIRECT), HSTS, X-Content-Type-Options 등 보안 헤더(16장), (2) <b>SessionMiddleware</b>: 쿠키로 세션을 로드해 request.session 제공, (3) <b>CommonMiddleware</b>: APPEND_SLASH(끝 슬래시 리다이렉트), DISALLOWED_USER_AGENTS, (4) <b>CsrfViewMiddleware</b>: POST 등의 CSRF 토큰 검사(5-4), (5) <b>AuthenticationMiddleware</b>: 세션에서 request.user 설정(10-1) — SessionMiddleware 뒤여야 함, (6) <b>MessageMiddleware</b>: 메시지 프레임워크(5-5), (7) <b>XFrameOptionsMiddleware</b>: X-Frame-Options로 클릭재킹 방지. 자주 추가하는 것 — LocaleMiddleware(언어 선택, 11-5 — Session 뒤·Common 앞), GZipMiddleware, WhiteNoise(Security 바로 뒤, 4-7), CorsMiddleware(django-cors-headers — Common보다 위), Debug Toolbar, allauth AccountMiddleware(10-6), LoginRequiredMiddleware(5.1+).",
+      "<b>순서와 단락</b>: 미들웨어끼리 <b>의존 관계</b>가 있어 순서를 틀리면 조용히 오동작해요 — 인증은 세션이 필요하고, 메시지는 세션·인증 뒤, 언어 선택은 세션 뒤, CORS 헤더는 응답을 일찍 만드는 미들웨어보다 위, 압축은 응답 본문을 바꾸는 다른 미들웨어보다 위(응답 시 마지막에 압축). 미들웨어가 요청 단계에서 <b>HttpResponse를 반환하면 '단락(short-circuit)'</b>되어 그 아래 미들웨어와 뷰는 실행되지 않고, 이미 지나온 미들웨어들만 응답을 처리해요(CSRF 실패 403, 점검 모드 503, 레이트 리밋 429). 성능: 미들웨어는 <b>모든 요청</b>(정적 파일·헬스 체크 포함)에 실행되므로 무거운 작업(DB 쿼리, 외부 호출)을 넣으면 사이트 전체가 느려져요. 특정 뷰에만 필요한 기능은 데코레이터·믹스인이 더 적합해요. 비동기 뷰와 함께 쓸 땐 미들웨어도 async를 지원해야 오버헤드가 없어요(11-2, 12장).",
+    ],
+    points: [
+      "미들웨어 = 모든 요청 · 응답을 감싸는 <b>공통 처리 계층</b> (양파 구조)",
+      "요청은 <b>위 → 아래</b>, 응답은 <b>아래 → 위</b> (settings.MIDDLEWARE 순서)",
+      "기본: <b>Security · Session · Common · Csrf · Authentication · Message · XFrameOptions</b>",
+      "<b>순서 의존</b>(인증은 세션 뒤, Locale · CORS · WhiteNoise · GZip 위치) 주의",
+      "응답 반환 시 <b>단락</b>, 모든 요청에 실행되니 <b>무거운 작업 금지</b> → 특정 뷰는 데코레이터",
+    ],
+    practice: [
+      { tag: "React", text: "React 개발 서버(localhost:5173)에서 Django API를 호출할 때 CORS 오류가 나면 django-cors-headers의 CorsMiddleware를 MIDDLEWARE 목록의 CommonMiddleware보다 위에 두고 CORS_ALLOWED_ORIGINS에 출처를 넣으세요. 아래에 두면 일부 응답에 헤더가 안 붙어요." },
+      { tag: "Django", text: "모든 요청에서 사용자 마지막 접속 시간을 DB에 UPDATE하는 미들웨어를 넣었더니 정적 파일·헬스 체크까지 쿼리가 늘었다면, 경로를 걸러 내고 캐시로 5분에 한 번만 갱신하도록 바꾸세요. 미들웨어의 비용은 전체 요청 수에 곱해져요." },
+    ],
+    tables: [{
+      title: "기본 미들웨어 역할",
+      head: ["미들웨어", "역할"],
+      rows: [
+        ["SecurityMiddleware", "HTTPS 리다이렉트 · 보안 헤더"],
+        ["SessionMiddleware", "request.session"],
+        ["CommonMiddleware", "APPEND_SLASH 등"],
+        ["CsrfViewMiddleware", "CSRF 토큰 검사"],
+        ["AuthenticationMiddleware", "request.user"],
+        ["MessageMiddleware", "메시지 프레임워크"],
+        ["XFrameOptionsMiddleware", "클릭재킹 방지"],
+      ],
+    }],
+    terms: [
+      ["미들웨어", "모든 요청·응답을 가로채 처리하는 플러그인 계층"],
+      ["MIDDLEWARE", "사용할 미들웨어와 순서를 정하는 설정"],
+      ["단락 (short-circuit)", "중간에서 응답을 반환해 이후 처리를 생략하는 것"],
+      ["클릭재킹", "투명한 프레임으로 클릭을 가로채는 공격"],
+      ["CORS", "다른 출처의 브라우저 요청을 허용하는 규칙"],
+    ],
+  },
+
+  /* ---------- 11-2 커스텀 미들웨어 ---------- */
+  {
+    id: "custom-middleware", file: "ch11/02-custom-middleware.html",
+    title: "커스텀 미들웨어",
+    summary: "커스텀 미들웨어는 get_response를 받아 미들웨어 함수(또는 __call__ 메서드)를 반환하는 팩토리로 작성하며, get_response 호출 전 코드는 요청 처리, 호출 후 코드는 응답 처리다. process_view·process_exception·process_template_response 훅을 추가로 쓸 수 있고, MiddlewareNotUsed로 비활성화한다. 요청 ID·처리 시간·점검 모드·접근 로그 같은 공통 기능에 쓰며 async 호환을 고려한다",
+    analogy: {
+      icon: "⏱️", title: "출입 기록 직원 추가",
+      text: [
+        "검문소 줄에 '<b>들어올 때 시각 기록, 나갈 때 걸린 시간 기록</b>'하는 직원을 한 명 새로 세우는 거예요.",
+        "그 직원은 손님을 <b>안쪽으로 보내기 전(요청)</b>과 <b>돌아 나올 때(응답)</b> 두 번 일해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "fac", kind: "box", label: "def timing(get_response):", x: 20, y: 25, w: 370, h: 40, color: "purple" },
+        { id: "pre", kind: "box", label: "① 요청 처리: start = time()", x: 20, y: 80, w: 370, h: 40, color: "blue" },
+        { id: "call", kind: "box", label: "② response = get_response(request)", x: 20, y: 135, w: 370, h: 40, color: "green" },
+        { id: "post", kind: "box", label: "③ 응답 처리: X-Elapsed 헤더", x: 20, y: 190, w: 370, h: 40, color: "orange" },
+        { id: "inner", kind: "box", label: "다음 미들웨어 · 뷰", x: 470, y: 135, w: 300, h: 40, color: "green" },
+        { id: "hooks", kind: "box", label: "process_view · process_exception · process_template_response", x: 20, y: 255, w: 750, h: 36, color: "red", hidden: true },
+      ],
+      links: [{ from: "fac", to: "pre" }, { from: "pre", to: "call" }, { from: "call", to: "post" }, { from: "call", to: "inner" }],
+    },
+    steps: [
+      { title: "팩토리", text: "미들웨어는 <b>get_response를 받아</b> 실제 처리 함수를 돌려주는 팩토리예요. 서버 시작 시 한 번 만들어져요.",
+        do: [{ hl: "fac" }] },
+      { title: "요청 처리", text: "<b>get_response 호출 전</b> 코드는 요청이 뷰로 가기 전에 실행돼요(시작 시각, 요청 ID 부여).",
+        do: [{ move: { path: "fac pre", label: "", color: "blue" } }, { hl: "pre" }] },
+      { title: "안쪽 호출", text: "<b>get_response(request)</b>가 다음 미들웨어와 뷰를 실행하고 응답을 돌려줘요.",
+        do: [{ move: { path: "pre call inner", label: "요청", color: "green" } }] },
+      { title: "응답 처리", text: "<b>호출 후</b> 코드는 응답에 헤더를 붙이거나 로그를 남겨요.",
+        do: [{ move: { path: "inner call post", label: "응답", color: "orange" } }] },
+      { title: "추가 훅", text: "<b>process_view</b>(뷰 직전), <b>process_exception</b>(뷰 예외), process_template_response도 쓸 수 있어요.",
+        do: [{ show: "hooks" }, { hl: "hooks" }] },
+    ],
+    explain: [
+      "<b>작성 형태</b>: 함수형 — def timing_middleware(get_response): <b># 서버 시작 시 1회 설정</b>; def middleware(request): start = time.perf_counter(); <b>response = get_response(request)</b>; response['X-Elapsed-ms'] = f'{(time.perf_counter() - start) * 1000:.1f}'; return response; return middleware. 클래스형 — class RequestIDMiddleware: def __init__(self, get_response): self.get_response = get_response; def __call__(self, request): request.id = request.headers.get('X-Request-ID') or uuid4().hex; response = self.get_response(request); response['X-Request-ID'] = request.id; return response. 등록은 settings.MIDDLEWARE에 'core.middleware.RequestIDMiddleware'. __init__은 <b>서버(워커) 시작 시 한 번</b>만 실행되고 요청마다가 아니에요 — 요청별 상태를 self에 저장하면 다른 요청과 섞여요(request 객체에 담아요). 설정에 따라 미들웨어를 끄고 싶으면 __init__에서 <b>raise MiddlewareNotUsed</b>.",
+      "<b>추가 훅 메서드</b>(클래스형): (1) <b>process_view(request, view_func, view_args, view_kwargs)</b> — URL 해석 후 뷰 호출 직전. None을 반환하면 계속 진행, HttpResponse를 반환하면 뷰 대신 그 응답(특정 뷰 차단, 뷰 속성 기반 처리 — getattr(view_func, 'public', False)). (2) <b>process_exception(request, exception)</b> — 뷰가 예외를 일으켰을 때. 응답을 반환하면 그걸로 대체(도메인 예외 → JSON 오류 응답 변환), None이면 기본 처리(500 — 3-7). (3) <b>process_template_response(request, response)</b> — TemplateResponse의 렌더링 전 컨텍스트·템플릿 수정. 응답 스트리밍(StreamingHttpResponse)은 response.content가 없으니 본문을 건드리는 미들웨어는 streaming 여부를 확인해요. 단락 응답(get_response를 호출하지 않고 반환)으로 점검 모드: if settings.MAINTENANCE and not request.path.startswith('/health'): return HttpResponse('점검 중', status=503).",
+      "<b>활용과 주의</b>: 좋은 용도 — <b>요청 ID</b>(로그 추적 — 13장 로깅 필터와 연결), 처리 시간 측정, 접근 로그·감사, 점검 모드, 테넌트·사이트 식별(서브도메인 → request.tenant), 보안 헤더(CSP — django-csp), 간단한 IP 제한·레이트 리밋(본격적인 건 WAF·django-ratelimit), 사용자 활동 시각 기록(캐시로 빈도 제한). 주의 — (1) 모든 요청에 실행되니 가볍게, 경로 예외(정적·헬스 체크)를 두고, (2) request.user 같은 지연 객체를 일찍 평가하면 쿼리가 늘 수 있고, (3) 예외 처리 미들웨어가 오류를 삼켜 Sentry 보고가 사라지지 않게, (4) <b>비동기 호환</b> — 기본적으로 미들웨어는 동기라 async 뷰 앞에서 스레드 전환 비용이 생겨요. sync_capable·async_capable 플래그와 iscoroutinefunction 분기, 또는 @sync_and_async_middleware 데코레이터로 둘 다 지원해요(12장). 테스트는 RequestFactory로 요청을 만들어 미들웨어를 직접 호출해 검증해요(14장).",
+    ],
+    points: [
+      "<b>팩토리(get_response)</b> → 처리 함수 · __call__, <b>호출 전 = 요청, 호출 후 = 응답</b>",
+      "__init__은 <b>서버 시작 시 1회</b> — 요청별 상태는 request에, <b>MiddlewareNotUsed</b>",
+      "<b>process_view · process_exception</b> · process_template_response 훅",
+      "용도: <b>요청 ID</b> · 처리 시간 · 점검 모드(503) · 테넌트 식별 · 보안 헤더",
+      "가볍게 · 경로 예외 · 오류 삼키지 않기 · <b>async 호환</b>(sync_and_async_middleware)",
+    ],
+    practice: [
+      { tag: "AWS", text: "ALB는 X-Amzn-Trace-Id 헤더를 붙여 줘요. 커스텀 미들웨어에서 이 값(없으면 uuid4)을 request.id로 저장하고 로깅 필터로 모든 로그에 넣으면, CloudWatch Logs Insights에서 요청 하나의 전체 로그를 한 번에 찾을 수 있어요." },
+      { tag: "실무", text: "배포 중 DB 마이그레이션 시간 동안 점검 페이지를 보여 주려면 환경 변수나 캐시 플래그를 확인하는 MaintenanceMiddleware를 Security 바로 아래에 두고, /health와 관리자 IP는 통과시키세요. 503과 Retry-After 헤더를 함께 주면 검색 엔진에도 안전해요." },
+    ],
+    tables: [{
+      title: "미들웨어 훅",
+      head: ["훅", "실행 시점", "응답 반환 시"],
+      rows: [
+        ["__call__ (get_response 전)", "요청 진입", "단락 — 이후 실행 X"],
+        ["process_view", "뷰 호출 직전", "뷰 대신 그 응답"],
+        ["process_exception", "뷰에서 예외", "오류 응답 대체"],
+        ["process_template_response", "TemplateResponse 렌더링 전", "수정된 응답"],
+        ["__call__ (get_response 후)", "응답 반환 길", "-"],
+      ],
+    }],
+    terms: [
+      ["get_response", "다음 미들웨어·뷰를 호출하는 함수"],
+      ["process_view", "뷰 호출 직전에 실행되는 미들웨어 훅"],
+      ["process_exception", "뷰 예외 시 실행되는 미들웨어 훅"],
+      ["MiddlewareNotUsed", "미들웨어를 비활성화하는 예외"],
+      ["요청 ID", "요청 하나를 추적하기 위한 고유 식별자"],
+    ],
+  },
+
+  /* ---------- 11-3 라우팅 미들웨어 ---------- */
+  {
+    id: "routing-middleware", file: "ch11/03-routing-middleware.html",
+    title: "라우팅 미들웨어 (호스트별 URLconf · DB 라우팅)",
+    summary: "미들웨어는 요청마다 request.urlconf를 바꿔 도메인·서브도메인별로 다른 URL 구성을 쓰게 할 수 있다. 또 요청 정보(테넌트·읽기/쓰기)를 contextvars에 저장하고 DATABASE_ROUTERS의 라우터가 이를 읽어 요청별로 DB를 선택하게 할 수 있다. 라우팅 정보는 요청이 끝나면 반드시 초기화하고, 단순한 경우엔 django-hosts·멀티테넌트 패키지를 검토한다",
+    analogy: {
+      icon: "🚏", title: "버스 터미널 안내원",
+      text: [
+        "입구 안내원이 손님의 <b>표(도메인)</b>를 보고 '<b>관리자 승강장</b>', '<b>API 승강장</b>'으로 다른 노선도(URLconf)를 건네줘요.",
+        "회사별 손님이면 '<b>A사 창고</b>', '<b>B사 창고</b>'로 보낼 곳(DB)을 메모해 두고, 손님이 떠나면 <b>메모를 지워요</b>.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "r1", kind: "box", label: "admin.example.com", x: 20, y: 25, w: 220, h: 40, color: "blue" },
+        { id: "r2", kind: "box", label: "api.example.com", x: 20, y: 75, w: 220, h: 40, color: "blue" },
+        { id: "mw", kind: "box", label: "HostRoutingMiddleware", x: 290, y: 50, w: 220, h: 40, color: "purple" },
+        { id: "u1", kind: "box", label: "urlconf = urls_admin", x: 550, y: 25, w: 220, h: 40, color: "green" },
+        { id: "u2", kind: "box", label: "urlconf = urls_api", x: 550, y: 75, w: 220, h: 40, color: "green" },
+        { id: "ctx", kind: "box", label: "contextvars: 현재 테넌트 = \"acme\"", x: 290, y: 160, w: 480, h: 40, color: "orange", hidden: true },
+        { id: "router", kind: "box", label: "DB 라우터 db_for_read/write → \"acme\" DB", x: 290, y: 215, w: 480, h: 40, color: "orange", hidden: true },
+        { id: "reset", kind: "box", label: "요청 종료 시 초기화 · 단순하면 django-hosts", x: 20, y: 275, w: 750, h: 36, color: "red", hidden: true },
+      ],
+      links: [{ from: "r1", to: "mw" }, { from: "r2", to: "mw" }, { from: "mw", to: "u1" }, { from: "mw", to: "u2" }, { id: "l1", from: "ctx", to: "router", hidden: true }],
+    },
+    steps: [
+      { title: "호스트 확인", text: "미들웨어가 <b>request.get_host()</b>로 어떤 도메인·서브도메인 요청인지 확인해요.",
+        do: [{ move: [{ path: "r1 mw", label: "", color: "blue" }, { path: "r2 mw", label: "", color: "blue" }] }] },
+      { title: "URLconf 교체", text: "<b>request.urlconf</b>를 설정하면 그 요청은 ROOT_URLCONF 대신 지정한 URL 구성으로 라우팅돼요.",
+        do: [{ move: [{ path: "mw u1", label: "", color: "green" }, { path: "mw u2", label: "", color: "green" }] }] },
+      { title: "요청 문맥 저장", text: "멀티테넌트에선 테넌트·읽기 전용 여부를 <b>contextvars</b>에 저장해요.",
+        do: [{ show: "ctx" }, { hl: "ctx" }] },
+      { title: "DB 선택", text: "<b>DATABASE_ROUTERS</b>의 라우터가 그 값을 읽어 db_for_read·db_for_write에서 DB 별칭을 골라요.",
+        do: [{ show: "router l1" }, { move: { path: "ctx router", label: "", color: "orange" } }] },
+      { title: "정리", text: "요청이 끝나면 값을 <b>반드시 초기화</b>해요. 흔한 경우는 <b>django-hosts</b>·멀티테넌트 패키지가 편해요.",
+        do: [{ show: "reset" }, { hl: "reset" }] },
+    ],
+    explain: [
+      "<b>호스트별 URLconf</b>: 기본적으로 Django는 ROOT_URLCONF 하나로 모든 요청을 라우팅해요(2-5). 그런데 미들웨어가 요청 객체에 <b>request.urlconf</b>를 설정하면 그 요청만 다른 URLconf 모듈로 해석돼요 — 하나의 Django 프로젝트로 admin.example.com(관리 화면), api.example.com(API), www.example.com(웹)을 서로 다른 URL 구성으로 운영할 수 있어요: class HostRoutingMiddleware: def __call__(self, request): host = request.get_host().split(':')[0]; request.urlconf = HOST_URLCONFS.get(host, settings.ROOT_URLCONF); return self.get_response(request). 주의 — (1) URL 해석이 끝나기 전에 설정해야 하므로 미들웨어 요청 단계에서, (2) reverse()는 기본적으로 현재 요청의 urlconf를 쓰지만 다른 호스트의 URL을 만들 땐 urlconf 인자나 전체 URL이 필요해요, (3) ALLOWED_HOSTS에 모든 호스트를 등록, (4) 이런 패턴이 많다면 <b>django-hosts</b>(호스트 패턴 → URLconf, 호스트를 포함한 reverse 지원)를 쓰는 게 깔끔해요.",
+      "<b>요청별 DB 라우팅</b>: DB 라우터(DATABASE_ROUTERS, 7-1)는 db_for_read(model, **hints)·db_for_write·allow_relation·allow_migrate 메서드로 '<b>어떤 DB를 쓸지</b>'를 결정해요. 하지만 라우터 메서드는 request를 받지 않아요. 그래서 '<b>요청에 따라</b>' DB를 고르려면 미들웨어가 요청 정보를 <b>contextvars</b>(스레드·코루틴 안전한 문맥 변수)에 저장하고 라우터가 읽는 패턴을 써요: current_db = ContextVar('current_db', default='default') → 미들웨어에서 token = current_db.set(tenant_db_alias(request)); try: return self.get_response(request) finally: current_db.reset(token) → 라우터 def db_for_read(self, model, **hints): return current_db.get(). 활용 — (1) 고객사(테넌트)마다 DB를 분리하는 멀티테넌트, (2) GET 요청은 읽기 복제본, 쓰기 요청은 primary(쓰기 직후 읽기의 복제 지연 주의 — 같은 요청에서 쓴 뒤엔 primary 고정), (3) 리포트 경로만 분석용 DB.",
+      "<b>주의와 대안</b>: (1) 예전 코드는 threading.local을 썼지만 async 뷰에선 코루틴 간 값이 섞일 수 있어 <b>contextvars</b>가 안전해요, (2) 값을 <b>finally에서 초기화</b>하지 않으면 워커가 다음 요청을 처리할 때 이전 테넌트의 DB를 써 데이터가 다른 고객사에 노출되는 치명적 사고가 나요, (3) Celery 작업·관리 명령은 미들웨어를 거치지 않으니 작업 인자로 테넌트를 넘겨 같은 문맥을 설정해요, (4) 트랜잭션·select_related는 DB 사이에서 동작하지 않으니 관계는 같은 DB 안에서만, (5) 마이그레이션은 allow_migrate와 migrate --database=별칭으로 DB마다 실행. 테넌트 분리 방식 선택: 같은 테이블 + tenant_id 컬럼(가장 단순 — 매니저에서 필터 강제), PostgreSQL <b>스키마 분리</b>(django-tenants — 도메인으로 스키마 선택), DB 분리(가장 강한 격리, 운영 비용 큼). 요구 사항(규제·데이터 격리 수준·고객 수)에 따라 고르고, 검증된 패키지를 먼저 검토해요.",
+    ],
+    points: [
+      "미들웨어에서 <b>request.urlconf</b> 설정 → 호스트별 URL 구성 (ALLOWED_HOSTS · reverse 주의)",
+      "호스트 라우팅이 많으면 <b>django-hosts</b>",
+      "DB 라우터는 request를 모름 → 미들웨어가 <b>contextvars</b>에 저장, 라우터가 읽음",
+      "멀티테넌트 · 읽기 복제본 · 분석 DB, <b>finally에서 초기화</b>(안 하면 데이터 노출)",
+      "Celery · 명령은 직접 문맥 설정, 테넌트 방식: <b>컬럼 · 스키마(django-tenants) · DB</b>",
+    ],
+    practice: [
+      { tag: "AWS", text: "GET 요청을 RDS 읽기 복제본으로 보내는 라우팅을 넣었다면, '저장 후 바로 목록으로 리다이렉트'한 다음 요청에서 방금 쓴 데이터가 안 보이는 복제 지연 문제가 생겨요. 쓰기 직후 몇 초간은 세션 플래그로 primary를 쓰게 하거나, 중요한 화면은 항상 primary를 읽게 하세요." },
+      { tag: "실무", text: "멀티테넌트 미들웨어에서 테넌트 문맥 초기화를 finally에 두지 않으면, 예외가 난 요청 다음에 같은 워커가 처리한 요청이 이전 고객사 DB를 볼 수 있어요. 테스트에 '예외 발생 후 다음 요청의 테넌트' 케이스를 꼭 넣으세요." },
+    ],
+    tables: [{
+      title: "멀티테넌트 분리 방식",
+      head: ["방식", "격리 수준", "운영 부담"],
+      rows: [
+        ["tenant_id 컬럼", "낮음 (필터 누락 위험)", "낮음"],
+        ["스키마 분리 (django-tenants)", "중간", "중간"],
+        ["DB 분리 (라우터)", "높음", "높음"],
+      ],
+    }],
+    terms: [
+      ["request.urlconf", "요청별로 사용할 URLconf를 지정하는 속성"],
+      ["DB 라우터", "모델·작업별로 사용할 DB를 결정하는 클래스"],
+      ["contextvars", "스레드·코루틴별로 안전한 문맥 변수"],
+      ["멀티테넌트", "하나의 시스템으로 여러 고객사 데이터를 분리 운영하는 구조"],
+      ["django-hosts", "호스트별 URLconf 라우팅을 제공하는 패키지"],
+    ],
+  },
+
+  /* ---------- 11-4 시그널 ---------- */
+  {
+    id: "signals", file: "ch11/04-signals.html",
+    title: "시그널",
+    summary: "시그널은 어떤 일이 일어났을 때 등록된 수신자 함수를 호출하는 발행-구독 메커니즘이다. pre_save·post_save·pre_delete·post_delete·m2m_changed, request_started·finished, user_logged_in 같은 내장 시그널이 있고 @receiver로 연결한다. 시그널은 동기 실행되며 bulk 작업·update()에선 발생하지 않고 흐름을 숨기므로, 앱 간 느슨한 연결에만 쓰고 핵심 로직은 명시적으로 호출한다",
+    analogy: {
+      icon: "📢", title: "사내 방송",
+      text: [
+        "'<b>신규 회원 가입!</b>'이라고 <b>방송</b>하면, 그 방송을 듣고 있던 부서(수신자)들이 각자 일을 해요 — 프로필 만들기, 환영 메일 준비.",
+        "편리하지만 방송실만 봐서는 <b>누가 어떤 일을 하는지 보이지 않아서</b>, 중요한 일은 직접 지시하는 게 나아요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "save", kind: "box", label: "user.save() (생성)", x: 20, y: 40, w: 220, h: 44, color: "blue" },
+        { id: "sig", kind: "box", label: "post_save 시그널", x: 290, y: 40, w: 200, h: 44, color: "purple" },
+        { id: "r1", kind: "box", label: "@receiver: Profile 생성", x: 540, y: 15, w: 230, h: 40, color: "green" },
+        { id: "r2", kind: "box", label: "@receiver: 캐시 무효화", x: 540, y: 70, w: 230, h: 40, color: "green" },
+        { id: "list", kind: "box", label: "pre/post_save · pre/post_delete · m2m_changed · user_logged_in", x: 20, y: 140, w: 750, h: 40, color: "blue", hidden: true },
+        { id: "sync", kind: "box", label: "동기 실행 · 같은 트랜잭션", x: 20, y: 200, w: 370, h: 44, color: "orange", hidden: true },
+        { id: "skip", kind: "box", label: "update() · bulk_* 는 발생 X", x: 410, y: 200, w: 360, h: 44, color: "red", hidden: true },
+        { id: "rule", kind: "box", label: "앱 간 느슨한 연결에만 · 핵심 로직은 명시적 호출", x: 20, y: 268, w: 750, h: 40, color: "red", hidden: true },
+      ],
+      links: [{ from: "save", to: "sig" }, { from: "sig", to: "r1" }, { from: "sig", to: "r2" }],
+    },
+    steps: [
+      { title: "발행", text: "모델 저장이 끝나면 Django가 <b>post_save</b> 시그널을 발행해요(sender, instance, created).",
+        do: [{ move: { path: "save sig", label: "발행", color: "purple" } }] },
+      { title: "수신", text: "<b>@receiver</b>로 연결된 함수들이 차례로 호출돼요. 발행 쪽은 수신자를 몰라도 돼요.",
+        do: [{ move: [{ path: "sig r1", label: "", color: "green" }, { path: "sig r2", label: "", color: "green" }] }] },
+      { title: "내장 시그널", text: "모델 저장·삭제·M2M 변경, 요청 시작·종료, <b>로그인·로그아웃</b>, 마이그레이션 후 등이 있어요.",
+        do: [{ show: "list" }, { hl: "list" }] },
+      { title: "동기 실행", text: "수신자는 <b>같은 스레드·트랜잭션</b>에서 실행돼요. 느린 일은 on_commit + Celery로 넘겨요.",
+        do: [{ show: "sync skip" }, { hl: "sync skip" }] },
+      { title: "사용 원칙", text: "시그널은 흐름을 숨겨요. <b>다른 앱과의 느슨한 연결</b>에만 쓰고 핵심 로직은 서비스 함수로 명시해요.",
+        do: [{ show: "rule" }, { hl: "rule" }] },
+    ],
+    explain: [
+      "<b>시그널이란</b>: 시그널은 '<b>무슨 일이 일어났다</b>'를 알리면, 그걸 구독한 함수들(receiver)이 호출되는 <b>발행-구독(observer)</b> 메커니즘이에요. 발행하는 쪽(sender)이 수신자를 import하지 않아도 되므로 <b>앱 간 결합을 줄이는</b> 데 써요. 내장 시그널 — 모델: <b>pre_save · post_save</b>(created 인자로 생성/수정 구분), <b>pre_delete · post_delete</b>, <b>m2m_changed</b>(action='post_add' 등), pre_init·post_init. 요청: request_started, request_finished, got_request_exception. 인증: <b>user_logged_in · user_logged_out · user_login_failed</b>(감사 로그·로그인 시도 제한). 관리: post_migrate(초기 데이터·권한 생성 — 10-5), setting_changed(테스트). 커스텀 시그널도 만들 수 있어요: order_paid = Signal() → order_paid.send(sender=Order, order=o) → 수신자 연결.",
+      "<b>연결 방법</b>: from django.db.models.signals import post_save; from django.dispatch import receiver; <b>@receiver(post_save, sender=settings.AUTH_USER_MODEL)</b> def create_profile(sender, instance, created, **kwargs): if created: Profile.objects.create(user=instance). 수신자는 반드시 <b>**kwargs</b>를 받아야 해요(나중에 인자가 추가돼도 깨지지 않게). sender를 지정하지 않으면 모든 모델 저장에 호출돼요. 수신자 모듈은 import돼야 연결되므로 앱의 <b>signals.py</b>에 두고 <b>AppConfig.ready()</b>에서 import해요(models.py에 두면 순환 import 위험): class AccountsConfig(AppConfig): def ready(self): from . import signals. 중복 연결을 막으려면 dispatch_uid를 줘요. 테스트에서 시그널을 끄거나 확인할 땐 Signal.disconnect, mock을 써요.",
+      "<b>주의와 원칙</b>: (1) <b>동기 실행</b> — 수신자는 save()를 호출한 같은 스레드·트랜잭션에서 순서대로 실행돼요. 수신자가 외부 API를 호출하면 save()가 그만큼 느려지고, 수신자에서 예외가 나면 저장한 쪽까지 실패해요. 메일·외부 연동은 <b>transaction.on_commit + Celery</b>(8-7, 12장)로 넘겨요. (2) <b>발생하지 않는 경우</b> — QuerySet.update(), bulk_create·bulk_update(일부 DB 제외), raw SQL, loaddata(raw=True 인자) — 시그널에 의존한 로직은 이 경로에서 빠져요(8-3). (3) <b>흐름이 숨겨져요</b> — order.save()만 보고는 재고 차감·메일 발송이 일어나는지 알 수 없어 디버깅·테스트가 어려워져요. 그래서 공식 문서도 '가능하면 직접 호출하라'고 권해요. 기준: <b>같은 앱 안의 핵심 비즈니스 흐름</b>(주문 → 재고 → 결제)은 서비스 함수에서 명시적으로 호출, 시그널은 <b>다른 앱·서드파티 이벤트에 반응</b>(User 생성 시 우리 앱의 프로필 생성, 로그인 감사 로그, 캐시 무효화)에만 써요.",
+    ],
+    points: [
+      "시그널 = <b>발행-구독</b>, 발행 쪽이 수신자를 몰라도 됨 (앱 간 결합 감소)",
+      "<b>pre/post_save(created) · pre/post_delete · m2m_changed · user_logged_in</b> · post_migrate · 커스텀 Signal",
+      "<b>@receiver(시그널, sender=…)</b> + <b>**kwargs</b>, signals.py를 <b>AppConfig.ready()</b>에서 import",
+      "<b>동기 · 같은 트랜잭션</b> → 느린 일은 on_commit + Celery, <b>update() · bulk_*</b>에선 발생 X",
+      "흐름을 숨김 → <b>핵심 로직은 명시적 호출</b>, 시그널은 다른 앱 이벤트 반응에만",
+    ],
+    practice: [
+      { tag: "Django", text: "post_save 수신자에서 send_mail()을 바로 호출하면 메일 서버가 느릴 때 사용자 가입 요청 전체가 느려지고, 트랜잭션이 롤백돼도 메일이 나가요. transaction.on_commit(lambda: send_welcome.delay(instance.pk))로 바꾸세요." },
+      { tag: "실무", text: "Order의 post_save 시그널로 재고를 차감하고 있다면, 관리자가 Admin 액션의 queryset.update(status='paid')로 일괄 변경할 때 재고가 안 줄어요. 주문 결제 흐름은 services.pay_order(order) 같은 함수에서 명시적으로 처리하세요." },
+    ],
+    tables: [{
+      title: "자주 쓰는 내장 시그널",
+      head: ["시그널", "발생 시점", "주요 인자"],
+      rows: [
+        ["post_save", "save() 완료 후", "instance · created"],
+        ["post_delete", "삭제 후", "instance"],
+        ["m2m_changed", "M2M 추가 · 제거", "action · pk_set"],
+        ["user_logged_in", "로그인 성공", "request · user"],
+        ["user_login_failed", "로그인 실패", "credentials · request"],
+        ["post_migrate", "migrate 후", "app_config"],
+      ],
+    }],
+    terms: [
+      ["시그널", "이벤트 발생 시 등록된 함수를 호출하는 발행-구독 메커니즘"],
+      ["receiver", "시그널을 받아 실행되는 함수"],
+      ["sender", "시그널을 발행한 주체 (주로 모델 클래스)"],
+      ["AppConfig.ready", "앱 로딩 완료 후 실행되는 초기화 메서드"],
+      ["dispatch_uid", "수신자 중복 연결을 막는 고유 식별자"],
+    ],
+  },
+
+  /* ---------- 11-5 현지화 ---------- */
+  {
+    id: "localization", file: "ch11/05-localization.html",
+    title: "국제화 · 현지화 (i18n · l10n · 시간대)",
+    summary: "국제화(i18n)는 번역 가능한 문자열을 gettext·{% translate %}로 표시하고, makemessages·compilemessages로 .po/.mo 번역 파일을 관리한다. LocaleMiddleware가 URL 접두사·쿠키·Accept-Language로 언어를 고르고, 현지화(l10n)는 날짜·숫자 형식을 언어별로 바꾼다. 시간대는 USE_TZ=True로 UTC 저장, timezone.activate로 사용자 현지 시간에 표시한다",
+    analogy: {
+      icon: "🌏", title: "다국어 안내판",
+      text: [
+        "공항 안내판은 <b>문장 자리(번역 키)</b>는 같고, 보는 사람의 언어에 맞춰 <b>한국어·일본어·영어</b>로 바뀌어요.",
+        "시계도 <b>본부는 세계 표준시(UTC)</b>로 기록하고, 각 게이트 화면에선 <b>현지 시각</b>으로 보여 줘요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "code", kind: "box", label: "_(\"주문 완료\") · {% translate %}", x: 20, y: 25, w: 300, h: 44, color: "blue" },
+        { id: "mk", kind: "box", label: "makemessages → .po 번역", x: 340, y: 25, w: 230, h: 44, color: "purple" },
+        { id: "cp", kind: "box", label: "compile → .mo", x: 590, y: 25, w: 180, h: 44, color: "purple" },
+        { id: "mw", kind: "box", label: "LocaleMiddleware: URL /ja/ · 쿠키 · Accept-Language", x: 20, y: 105, w: 750, h: 40, color: "green", hidden: true },
+        { id: "l10n", kind: "box", label: "l10n: 2026年11月13日 · 1,234.5", x: 20, y: 170, w: 370, h: 44, color: "orange", hidden: true },
+        { id: "tz", kind: "box", label: "USE_TZ: UTC 저장 → 현지 시간 표시", x: 410, y: 170, w: 360, h: 44, color: "orange", hidden: true },
+        { id: "act", kind: "box", label: "timezone.activate(user.tz) · {% localtime %} · 이메일 · Celery도 언어 지정", x: 20, y: 240, w: 750, h: 40, color: "red", hidden: true },
+      ],
+      links: [{ from: "code", to: "mk" }, { from: "mk", to: "cp" }],
+    },
+    steps: [
+      { title: "번역 표시", text: "코드는 <b>gettext(_)</b>, 템플릿은 <b>{% translate %}·{% blocktranslate %}</b>로 번역할 문자열을 표시해요.",
+        do: [{ hl: "code" }] },
+      { title: "번역 파일", text: "<b>makemessages</b>가 .po 파일에 문자열을 모으고, 번역 후 <b>compilemessages</b>로 .mo를 만들어요.",
+        do: [{ move: { path: "code mk cp", label: "추출", color: "purple" } }] },
+      { title: "언어 선택", text: "<b>LocaleMiddleware</b>가 URL 접두사(/ja/), 쿠키, 브라우저 Accept-Language 순으로 언어를 정해요.",
+        do: [{ show: "mw" }, { hl: "mw" }] },
+      { title: "형식 · 시간대", text: "<b>l10n</b>은 날짜·숫자 형식을, <b>USE_TZ</b>는 UTC 저장 + 현지 시간 표시를 담당해요.",
+        do: [{ show: "l10n tz" }, { hl: "l10n tz" }] },
+      { title: "현지 시간 적용", text: "사용자 시간대는 <b>timezone.activate</b>로 켜요. 메일·배치는 요청이 없으니 언어·시간대를 직접 지정해요.",
+        do: [{ show: "act" }, { hl: "act" }] },
+    ],
+    explain: [
+      "<b>i18n — 번역 가능하게 만들기</b>: 국제화(internationalization, i18n)는 코드를 여러 언어로 바꿀 수 있게 준비하는 일이에요. 설정 — USE_I18N = True, LANGUAGE_CODE = 'ko'(기본 언어), <b>LANGUAGES</b> = [('ko', '한국어'), ('ja', '日本語'), ('en', 'English')], LOCALE_PATHS = [BASE_DIR / 'locale']. 표시 — 파이썬: from django.utils.translation import gettext as _, <b>gettext_lazy</b>(모델 verbose_name·폼 라벨·choices처럼 모듈 로딩 시점에 평가되는 곳 — 요청 언어가 정해진 뒤 번역되게), ngettext(단수·복수), pgettext(같은 단어 다른 문맥), 변수는 %(name)s 형식으로(어순이 언어마다 다르니 문자열 조합 금지). 템플릿: {% load i18n %} <b>{% translate \"주문 내역\" %}</b>, {% blocktranslate with n=order.count %}주문 {{ n }}건{% endblocktranslate %}. JS 문자열은 JavaScriptCatalog 뷰로.",
+      "<b>번역 파일과 언어 선택</b>: python manage.py <b>makemessages -l ja</b>(코드·템플릿에서 표시된 문자열을 locale/ja/LC_MESSAGES/django.po로 추출 — GNU gettext 도구 필요) → .po의 msgstr에 번역 입력(번역가·Poedit·Weblate·Crowdin) → <b>compilemessages</b>(.mo 바이너리 생성 — 배포 시 실행·이미지에 포함). 원문이 바뀌면 fuzzy 표시를 확인해요. <b>LocaleMiddleware</b>(SessionMiddleware 뒤, CommonMiddleware 앞)가 언어를 고르는 순서: (1) <b>URL 언어 접두사</b>(urls.py에 i18n_patterns(…) — /ja/orders/, SEO에 유리), (2) 언어 쿠키(django_language — set_language 뷰로 언어 전환 폼), (3) 브라우저 <b>Accept-Language</b> 헤더, (4) LANGUAGE_CODE. 코드에서 translation.override('ja')로 일시 전환하고, 현재 언어는 get_language()·request.LANGUAGE_CODE. 사용자가 선택한 언어는 User 모델에 저장해 로그인 시 적용하면 기기를 바꿔도 유지돼요.",
+      "<b>l10n과 시간대</b>: 현지화(l10n)는 <b>날짜·숫자 형식</b>을 언어 관례에 맞추는 일이에요 — 날짜 '2026년 11월 13일' / '2026年11月13日' / 'Nov. 13, 2026', 숫자 구분 기호(1,234.5 vs 1.234,5). Django 5.0+는 현지화 형식이 기본으로 켜져 있어 {{ value|date:\"DATE_FORMAT\" }}, 폼 입력 형식도 언어별로 바뀌어요(통화 기호·환율은 별도 처리 — django-money). <b>시간대</b>: <b>USE_TZ = True</b>(새 프로젝트 기본)면 DB에 <b>UTC</b>로 저장하고 aware datetime을 다뤄요 — 코드에선 datetime.now()가 아니라 <b>timezone.now()</b>. TIME_ZONE(기본 표시 시간대, 예: 'Asia/Tokyo')으로 템플릿 출력이 변환되고, 사용자별 시간대는 미들웨어에서 <b>timezone.activate(zoneinfo.ZoneInfo(user.timezone))</b>로 켜요. '오늘 주문' 같은 날짜 경계는 어느 시간대 기준인지 명확히 정해요(8-4의 범위 조건 — localtime으로 경계 계산). 요청이 없는 곳(이메일 발송, Celery 작업, 관리 명령)은 미들웨어가 없으니 translation.override(user.language)와 timezone.override로 언어·시간대를 직접 지정해요.",
+    ],
+    points: [
+      "i18n: <b>gettext · gettext_lazy</b>(모델 · 폼 라벨) · ngettext · <b>{% translate %} · {% blocktranslate %}</b>",
+      "<b>makemessages → .po 번역 → compilemessages(.mo)</b>, 문자열 조합 대신 %(name)s",
+      "<b>LocaleMiddleware</b>: <b>i18n_patterns URL</b> → 쿠키 → Accept-Language → LANGUAGE_CODE",
+      "l10n: 날짜 · 숫자 형식 언어별 (5.0+ 기본), 통화는 별도",
+      "<b>USE_TZ · UTC 저장 · timezone.now()</b>, 사용자 시간대 activate, 메일 · Celery는 <b>override</b>로 직접 지정",
+    ],
+    practice: [
+      { tag: "Django", text: "한국어·일본어 서비스라면 LANGUAGES에 ko·ja를 두고 urls.py를 i18n_patterns로 감싸 /ko/, /ja/ 주소를 만들면 검색 엔진이 언어별 페이지를 따로 인덱싱해요. 모델 verbose_name과 choices 라벨은 반드시 gettext_lazy로 감싸야 언어가 바뀌어요." },
+      { tag: "실무", text: "서버 TIME_ZONE이 UTC인데 '일본 기준 오늘 매출'을 created_at__date=date.today()로 구하면 오전 9시 이전 주문이 전날로 집계돼요. Asia/Tokyo 기준 0시~24시를 aware datetime으로 만들어 범위 조건으로 조회하세요." },
+    ],
+    tables: [{
+      title: "i18n · l10n · 시간대",
+      head: ["영역", "다루는 것", "주요 도구"],
+      rows: [
+        ["i18n", "문장 번역", "gettext · {% translate %} · .po/.mo"],
+        ["언어 선택", "요청별 언어", "LocaleMiddleware · i18n_patterns"],
+        ["l10n", "날짜 · 숫자 형식", "형식 파일 · date 필터"],
+        ["시간대", "저장 · 표시 시간", "USE_TZ · timezone.activate"],
+      ],
+    }],
+    terms: [
+      ["i18n", "여러 언어를 지원할 수 있게 준비하는 국제화"],
+      ["l10n", "특정 언어·지역 관례에 맞추는 현지화"],
+      ["gettext_lazy", "사용 시점에 번역되는 지연 번역 함수"],
+      [".po / .mo", "사람이 편집하는 번역 파일 / 컴파일된 번역 파일"],
+      ["aware datetime", "시간대 정보를 포함한 날짜·시간 객체"],
+    ],
+  },
+];

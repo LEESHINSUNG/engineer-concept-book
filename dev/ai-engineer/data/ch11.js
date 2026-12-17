@@ -1,0 +1,505 @@
+/* 챕터 11. 벡터 데이터베이스 */
+window.BOOK.chapters.find((c) => c.id === "ch11").concepts = [
+  /* ---------- 11-1 벡터 DB의 목적과 기능 ---------- */
+  {
+    id: "vector-db", file: "ch11/01-vector-db.html",
+    title: "벡터 데이터베이스의 목적과 기능",
+    summary: "벡터를 저장하고, 빠르게 유사도 검색하고, 메타데이터로 거르고, 운영까지 책임지는 데이터베이스",
+    analogy: {
+      icon: "🏬", title: "거대한 의미별 창고",
+      text: [
+        "일반 DB가 <b>품번 순서로 정리된 창고</b>라면, 벡터 DB는 <b>'비슷한 것끼리 가까이' 정리된 창고</b>예요. '이것과 비슷한 것 10개 줘'라는 주문에 특화돼 있어요.",
+        "물건마다 <b>꼬리표(메타데이터)</b>도 붙어 있어 '2026년 이후, 영업팀 문서 중에서'처럼 조건을 걸어 찾을 수도 있어요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "app", icon: "🖥️", label: "앱", x: 60, y: 180, size: 48 },
+        { id: "vdb", kind: "zone", label: "벡터 DB", x: 160, y: 20, w: 400, h: 320, color: "orange" },
+        { id: "st", kind: "box", label: "저장: 벡터 + 원문 + 메타데이터", x: 185, y: 55, w: 350, h: 40, color: "blue" },
+        { id: "ix", kind: "box", label: "인덱스: HNSW · IVF · 양자화", x: 185, y: 110, w: 350, h: 40, color: "green" },
+        { id: "q", kind: "box", label: "검색: top-k 유사도 + 필터 + 하이브리드", x: 185, y: 165, w: 350, h: 40, color: "red" },
+        { id: "crud", kind: "box", label: "추가 · 수정 · 삭제 (실시간 반영)", x: 185, y: 220, w: 350, h: 40, color: "purple" },
+        { id: "ops", kind: "box", label: "확장 · 복제 · 백업 · 멀티테넌시 · 권한", x: 185, y: 275, w: 350, h: 40, color: "blue" },
+        { id: "lib", kind: "box", label: "FAISS와 달리 운영까지", x: 590, y: 150, w: 180, h: 60, color: "orange", hidden: true },
+      ],
+      links: [{ from: "app", to: "q" }],
+    },
+    steps: [
+      { title: "저장", text: "벡터와 함께 <b>원문(또는 참조 ID)과 메타데이터</b>(출처·날짜·카테고리·권한)를 저장해요. 검색 결과로 원문을 바로 돌려받을 수 있어요.",
+        do: [{ hl: "st" }] },
+      { title: "인덱스", text: "HNSW 같은 <b>ANN 인덱스</b>를 자동으로 관리해 수백만 개에서도 밀리초 단위로 찾아요(챕터 10).",
+        do: [{ hl: "ix" }] },
+      { title: "검색", text: "질문 벡터로 <b>top-k 유사도 검색</b>을 하면서 메타데이터 <b>필터</b>를 함께 걸고, 키워드 검색을 섞는 <b>하이브리드</b>를 지원하는 DB가 많아요.",
+        do: [{ hl: "q" }, { move: { path: "app q", label: "질문 벡터 + 필터", color: "red" } }] },
+      { title: "실시간 갱신", text: "문서가 추가·수정·삭제되면 인덱스에 <b>바로 반영</b>해요. 정적인 파일 인덱스와 다른 점이에요.",
+        do: [{ hl: "crud" }] },
+      { title: "운영 기능", text: "수평 확장, 복제, 백업, <b>멀티테넌시</b>(고객별 분리), 접근 권한 같은 DB다운 운영 기능을 갖춰요. 이게 FAISS 같은 라이브러리와의 차이예요.",
+        do: [{ hl: "ops" }, { show: "lib" }] },
+    ],
+    explain: [
+      "<b>벡터 데이터베이스</b>는 고차원 벡터(주로 임베딩)를 저장·색인하고 유사도 기반으로 검색하는 데 특화된 데이터베이스예요. 전통적인 DB가 정확한 값 일치(WHERE id = 1)에 강하다면, 벡터 DB는 '<b>이 벡터와 가장 가까운 것들</b>'을 찾는 근사 최근접 검색에 최적화돼 있어요. 텍스트·이미지·오디오 같은 비정형 데이터를 의미 기반으로 다룰 수 있게 해 줘요.",
+      "<b>핵심 기능</b>: (1) 벡터 + 메타데이터 + 원문 저장, (2) ANN 인덱스(HNSW 등) 자동 관리, (3) top-k 유사도 검색과 <b>메타데이터 필터</b>, (4) 키워드 검색과의 <b>하이브리드 검색</b>(지원 DB 한정), (5) 실시간 삽입·갱신·삭제, (6) 컬렉션·네임스페이스·<b>멀티테넌시</b>, (7) 수평 확장·복제·백업, (8) 일부는 임베딩 생성·재정렬까지 내장.",
+      "<b>선택지의 스펙트럼</b>: (1) 전용 벡터 DB — Pinecone(관리형), Qdrant·Weaviate·Milvus·Chroma(오픈소스+클라우드), (2) 임베디드·라이브러리형 — FAISS, LanceDB, Chroma 로컬 모드, (3) 기존 DB의 벡터 기능 — PostgreSQL pgvector(Supabase 포함), MongoDB Atlas, Elasticsearch·OpenSearch, Redis 등. 데이터가 수백만 개 이하이고 이미 쓰는 DB가 있다면 <b>기존 DB의 벡터 기능</b>으로 시작하는 게 운영상 가장 단순한 경우가 많아요.",
+    ],
+    points: [
+      "벡터 DB = <b>유사도 검색 특화</b> 데이터베이스",
+      "<b>벡터 + 원문 + 메타데이터</b> 저장",
+      "<b>top-k + 필터 + 하이브리드</b> 검색",
+      "<b>실시간 갱신 · 확장 · 멀티테넌시</b> = DB다운 운영",
+      "선택지: <b>전용 DB · 임베디드 · 기존 DB 확장</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "이미 PostgreSQL을 쓰는 Django 프로젝트라면 pgvector로 시작하세요. 문서 테이블에 벡터 컬럼만 추가하면 기존 권한·트랜잭션·백업 체계를 그대로 쓸 수 있어요. 수천만 건 이상이나 특수 기능이 필요해질 때 전용 벡터 DB를 검토해도 늦지 않아요." },
+      { tag: "AWS", text: "AWS에서는 RDS/Aurora PostgreSQL의 pgvector, OpenSearch의 벡터 검색, 그리고 S3 기반 벡터 저장 기능 등 여러 선택지가 있어요. 이미 쓰고 있는 서비스와 데이터 규모를 기준으로 고르세요." },
+    ],
+    tables: [{
+      title: "일반 DB vs 벡터 DB",
+      head: ["", "일반 DB (RDB)", "벡터 DB"],
+      rows: [
+        ["대표 질의", "정확한 값 일치·범위", "가장 비슷한 k개"],
+        ["인덱스", "B-Tree 등", "HNSW·IVF 등 ANN"],
+        ["데이터", "정형 데이터", "임베딩 + 메타데이터"],
+        ["결과", "정확한 집합", "유사도 순위 (근사)"],
+      ],
+    }],
+    terms: [
+      ["벡터 데이터베이스", "벡터 저장·유사도 검색에 특화된 DB"],
+      ["메타데이터 필터", "속성 조건으로 검색 대상을 제한하는 기능"],
+      ["멀티테넌시", "여러 고객 데이터를 한 시스템에서 분리 관리하는 것"],
+      ["컬렉션", "벡터 DB에서 벡터들을 묶는 단위 (테이블에 해당)"],
+    ],
+  },
+
+  /* ---------- 11-2 RAG에서의 벡터 DB ---------- */
+  {
+    id: "vdb-rag", file: "ch11/02-vdb-rag.html",
+    title: "RAG에서 벡터 DB의 역할",
+    summary: "RAG의 '검색' 단계를 맡는 장기 기억 저장소. 색인 파이프라인과 질의 파이프라인이 벡터 DB에서 만난다",
+    analogy: {
+      icon: "📚", title: "오픈북 시험의 참고서 서가",
+      text: [
+        "RAG는 LLM에게 <b>오픈북 시험</b>을 보게 하는 거예요. 벡터 DB는 시험장 옆 <b>참고서 서가</b>예요.",
+        "시험 전에 책을 주제별로 꽂아 두고(색인), 문제가 나오면 관련 페이지를 빠르게 찾아 펼쳐 줘요(검색). 서가가 엉망이면 아무리 똑똑한 학생도 틀려요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "doc", kind: "box", label: "문서", x: 30, y: 50, w: 110, h: 44, color: "green" },
+        { id: "ch", kind: "box", label: "청킹", x: 180, y: 50, w: 110, h: 44, color: "green" },
+        { id: "em", kind: "box", label: "임베딩", x: 330, y: 50, w: 110, h: 44, color: "purple" },
+        { id: "vdb", kind: "box", label: "벡터 DB", x: 480, y: 130, w: 150, h: 70, color: "orange" },
+        { id: "q", kind: "box", label: "질문", x: 30, y: 240, w: 110, h: 44, color: "blue" },
+        { id: "qe", kind: "box", label: "임베딩", x: 180, y: 240, w: 110, h: 44, color: "purple" },
+        { id: "llm", icon: "🧠", label: "LLM 답변", x: 710, y: 260, size: 50, hidden: true },
+        { id: "ctx", kind: "box", label: "관련 청크 + 출처", x: 480, y: 240, w: 150, h: 44, color: "red", hidden: true },
+      ],
+      links: [{ from: "doc", to: "ch" }, { from: "ch", to: "em" }, { from: "em", to: "vdb" }, { from: "q", to: "qe" }, { from: "qe", to: "vdb" }, { id: "lc", from: "vdb", to: "ctx", hidden: true }, { id: "ll", from: "ctx", to: "llm", hidden: true }],
+    },
+    steps: [
+      { title: "색인 파이프라인", text: "문서를 <b>청크로 나누고 → 임베딩해서 → 벡터 DB에 저장</b>해요. 출처·페이지·날짜·권한 같은 메타데이터도 함께 넣어요.",
+        do: [{ move: { path: "doc ch em vdb", label: "청크 벡터", color: "green" } }] },
+      { title: "질의 파이프라인", text: "사용자 질문을 같은 모델로 임베딩해 벡터 DB에 <b>검색</b>해요.",
+        do: [{ move: { path: "q qe vdb", label: "질문 벡터", color: "blue" } }] },
+      { title: "관련 청크 반환", text: "가까운 청크 top-k와 <b>메타데이터(출처)</b>를 돌려받아요. 권한 필터는 이 단계에서 걸어요.",
+        do: [{ show: "ctx lc" }, { move: { path: "vdb ctx", label: "top-k", color: "red" } }] },
+      { title: "LLM에 전달", text: "검색된 청크를 프롬프트에 넣어 LLM이 <b>근거 있는 답</b>을 만들어요. 출처를 함께 보여 줄 수 있어요(챕터 12).",
+        do: [{ show: "llm ll" }, { move: { path: "ctx llm", label: "근거", color: "red" } }] },
+      { title: "동기화가 숙제", text: "원본 문서가 바뀌거나 삭제되면 벡터 DB도 <b>맞춰 갱신</b>해야 해요. 오래된 청크가 남아 있으면 틀린 답의 원인이 돼요.",
+        do: [{ note: { id: "n1", x: 555, y: 40, text: "원본과 동기화 필수", color: "red" } }] },
+    ],
+    explain: [
+      "RAG에서 벡터 DB는 <b>외부 지식의 저장소이자 검색 엔진</b>이에요. 두 파이프라인이 벡터 DB에서 만나요. (1) <b>색인(ingestion) 파이프라인</b>: 문서 수집 → 텍스트 추출 → 청킹 → 임베딩 → 메타데이터와 함께 저장. (2) <b>질의(query) 파이프라인</b>: 질문 임베딩 → 유사도 검색 + 필터 → 상위 청크 반환 → LLM 프롬프트에 삽입.",
+      "<b>RAG용 벡터 DB에서 중요한 기능</b>: 메타데이터 필터(권한·날짜·문서 종류), 하이브리드 검색(키워드+벡터), 문서 단위 갱신·삭제(같은 문서의 청크를 한 번에 교체), 네임스페이스·멀티테넌시(고객별 분리), 그리고 청크에서 원문 위치로 돌아가는 <b>출처 정보</b>예요.",
+      "<b>운영 이슈</b>: 원본과의 <b>동기화</b>(변경 감지·재색인), 임베딩 모델 교체 시 전체 재색인, 중복 청크 제거, 삭제 요청(개인정보) 처리, 비용(벡터 수 × 차원 × 복제본). 그래서 문서 ID·버전·해시를 메타데이터로 저장해 변경된 문서만 다시 처리하는 '증분 색인' 구조가 흔해요.",
+    ],
+    points: [
+      "벡터 DB = RAG의 <b>지식 저장소 + 검색 엔진</b>",
+      "<b>색인 파이프라인</b>: 청킹 → 임베딩 → 저장",
+      "<b>질의 파이프라인</b>: 질문 임베딩 → 검색 → LLM",
+      "<b>필터 · 하이브리드 · 출처 정보</b>가 중요",
+      "원본과의 <b>동기화·증분 색인</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "Document 모델 저장 시 content 해시를 계산해 이전 해시와 다를 때만 해당 문서의 청크를 모두 삭제하고 다시 임베딩하는 Celery 작업을 돌리세요. 삭제 시에도 post_delete 시그널로 청크를 함께 지우면 '삭제된 문서로 답하는' 사고를 막을 수 있어요." },
+      { tag: "실무", text: "RAG 답이 이상할 때는 LLM보다 먼저 벡터 DB 검색 결과를 확인하세요. 질문마다 검색된 청크와 점수를 로그로 남겨 두면 '검색이 틀렸는지, 생성이 틀렸는지'를 바로 구분할 수 있어요." },
+    ],
+    tables: [{
+      title: "RAG 파이프라인과 벡터 DB",
+      head: ["파이프라인", "단계", "벡터 DB 작업"],
+      rows: [
+        ["색인", "청킹·임베딩", "upsert (벡터+메타데이터)"],
+        ["색인", "문서 변경·삭제", "문서 ID 단위 교체·삭제"],
+        ["질의", "검색", "top-k + 필터 + 하이브리드"],
+        ["질의", "출처 표시", "메타데이터 반환"],
+      ],
+    }],
+    terms: [
+      ["색인 파이프라인", "문서를 검색 가능하게 저장하는 처리 흐름"],
+      ["upsert", "있으면 갱신, 없으면 삽입하는 연산"],
+      ["증분 색인", "변경된 부분만 다시 색인하는 방식"],
+      ["청크", "검색 단위로 나눈 문서 조각"],
+    ],
+  },
+
+  /* ---------- 11-3 Chroma ---------- */
+  {
+    id: "chroma", file: "ch11/03-chroma.html",
+    title: "Chroma",
+    summary: "pip 설치 한 번으로 시작하는 오픈소스 벡터 DB. 프로토타입에서 가장 쉽게 쓰고, 서버·클라우드로 확장한다",
+    analogy: {
+      icon: "🎒", title: "휴대용 서랍장",
+      text: [
+        "Chroma는 <b>책상 위에 바로 놓는 서랍장</b>이에요. 설치나 공사 없이 꺼내서 바로 물건(벡터)을 넣고 찾을 수 있어요.",
+        "짐이 늘면 <b>창고(서버 모드·클라우드)</b>로 옮길 수 있지만, 처음 시작하기엔 이보다 쉬운 게 드물어요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "py", kind: "box", label: "pip install chromadb", x: 30, y: 40, w: 280, h: 44, color: "blue" },
+        { id: "cl", kind: "box", label: "client → collection 만들기", x: 30, y: 110, w: 280, h: 44, color: "green" },
+        { id: "add", kind: "box", label: "add(ids, documents, metadatas)", x: 30, y: 180, w: 280, h: 44, color: "orange" },
+        { id: "qr", kind: "box", label: "query(query_texts, n_results, where)", x: 30, y: 250, w: 280, h: 44, color: "red" },
+        { id: "mode", kind: "zone", label: "실행 모드", x: 330, y: 40, w: 440, h: 260, color: "purple" },
+        { id: "m1", kind: "box", label: "인메모리 / 로컬 파일 (임베디드)", x: 350, y: 80, w: 400, h: 44, color: "purple" },
+        { id: "m2", kind: "box", label: "클라이언트-서버 (Docker)", x: 350, y: 150, w: 400, h: 44, color: "purple" },
+        { id: "m3", kind: "box", label: "관리형 클라우드", x: 350, y: 220, w: 400, h: 44, color: "purple" },
+      ],
+      links: [{ from: "py", to: "cl" }, { from: "cl", to: "add" }, { from: "add", to: "qr" }],
+    },
+    steps: [
+      { title: "바로 시작", text: "<b>pip install</b> 후 Python 몇 줄로 시작해요. 별도 서버 없이 노트북·Jupyter에서 바로 돌아가 프로토타입에 최적이에요.",
+        do: [{ hl: "py" }] },
+      { title: "컬렉션", text: "<b>컬렉션</b>을 만들고, 임베딩 함수를 지정하면 문서 텍스트만 넣어도 자동으로 임베딩해요(직접 벡터를 넣어도 돼요).",
+        do: [{ hl: "cl" }] },
+      { title: "추가와 검색", text: "<b>add</b>로 ID·문서·메타데이터를 넣고, <b>query</b>로 검색해요. where 조건으로 메타데이터 필터, 문서 내용 조건도 걸 수 있어요.",
+        do: [{ hl: "add qr" }, { move: { path: "add qr", label: "질문", color: "red" } }] },
+      { title: "실행 모드", text: "인메모리·로컬 파일(<b>임베디드</b>) → Docker <b>서버 모드</b> → 관리형 <b>클라우드</b>로 같은 API를 유지하며 키울 수 있어요.",
+        do: [{ hl: "m1 m2 m3" }] },
+      { title: "생태계", text: "LangChain·LlamaIndex 등 대부분의 RAG 프레임워크가 기본 예제로 Chroma를 써요. 대규모·고가용성 운영 요구가 크면 다른 선택지와 비교해요.",
+        do: [{ note: { id: "n1", x: 550, y: 320, text: "프로토타입의 기본값", color: "green" } }] },
+    ],
+    explain: [
+      "<b>Chroma</b>는 Apache 2.0 라이선스의 오픈소스 벡터 데이터베이스로, '<b>가장 쉽게 시작하는</b>' 경험을 강조해요. Python·JavaScript 클라이언트로 컬렉션을 만들고 add/query만으로 의미 검색을 구현할 수 있어요. 임베딩 함수(기본 제공 로컬 모델, OpenAI 등)를 컬렉션에 지정하면 텍스트를 넣을 때 자동으로 벡터를 만들어 줘요.",
+      "<b>실행 모드</b>: (1) 인메모리(테스트용), (2) 로컬 디스크에 저장하는 영구(persistent) 클라이언트 — 애플리케이션 프로세스 안에서 동작하는 임베디드 방식, (3) Docker 등으로 띄우는 클라이언트-서버 모드, (4) 관리형 클라우드 서비스. 같은 API로 단계적으로 옮겨 갈 수 있어요.",
+      "<b>기능</b>: 메타데이터 필터(where), 문서 내용 필터, 거리 함수 선택(cosine·L2·내적), 컬렉션 단위 관리, 그리고 최근 버전의 전문 검색·하이브리드 지원 확대 등이 있어요. 프로토타입·소규모 서비스·로컬 앱에 특히 잘 맞고, 대규모 분산·엄격한 운영 요구가 있다면 운영 기능을 따져 다른 DB와 비교해요.",
+    ],
+    points: [
+      "Chroma = <b>가장 쉽게 시작하는</b> 오픈소스 벡터 DB",
+      "<b>collection · add · query</b> 몇 줄",
+      "임베딩 함수 지정 시 <b>자동 임베딩</b>",
+      "<b>임베디드 → 서버 → 클라우드</b> 같은 API",
+      "RAG 프레임워크 예제의 <b>기본값</b>",
+    ],
+    practice: [
+      { tag: "실무", text: "RAG 아이디어를 빠르게 검증할 때는 Jupyter에서 Chroma 로컬 모드로 사내 문서 수십 개를 넣고 질문 20개로 검색 품질을 먼저 확인하세요. 품질이 확인된 뒤에 운영 DB(pgvector 등)를 결정해도 늦지 않아요." },
+      { tag: "Django", text: "개인용 데스크톱 도구나 사내 소규모 도구라면 Chroma의 영구 클라이언트를 앱 데이터 폴더에 두는 것만으로 충분해요. 별도 DB 서버 운영이 필요 없어요." },
+    ],
+    tables: [{
+      title: "Chroma 실행 모드",
+      head: ["모드", "특징", "적합"],
+      rows: [
+        ["인메모리", "종료 시 사라짐", "테스트·노트북"],
+        ["영구(로컬 파일)", "앱 내장, 디스크 저장", "프로토타입·데스크톱 앱"],
+        ["서버", "Docker로 실행, 여러 클라이언트", "팀 공용·소규모 서비스"],
+        ["클라우드", "관리형", "운영 부담 최소화"],
+      ],
+    }],
+    terms: [
+      ["Chroma", "쉬운 사용성을 강조한 오픈소스 벡터 DB"],
+      ["임베디드 DB", "앱 프로세스 안에서 라이브러리처럼 동작하는 DB"],
+      ["임베딩 함수", "텍스트를 벡터로 바꾸는 함수 (컬렉션에 지정)"],
+      ["where 필터", "메타데이터 조건으로 검색 대상을 거르는 옵션"],
+    ],
+  },
+
+  /* ---------- 11-4 Pinecone ---------- */
+  {
+    id: "pinecone", file: "ch11/04-pinecone.html",
+    title: "Pinecone",
+    summary: "서버를 관리하지 않는 완전 관리형 벡터 DB. 인덱스를 만들고 API로 넣고 찾기만 하면 된다",
+    analogy: {
+      icon: "🏨", title: "호텔 보관 서비스",
+      text: [
+        "짐을 맡기면 <b>호텔이 알아서 보관·정리·경비</b>를 해 주는 서비스예요. 창고를 짓거나 관리할 필요가 없어요.",
+        "대신 <b>보관료(요금)</b>를 내고, 호텔 규칙(제공 기능) 안에서만 쓸 수 있어요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "app", icon: "🖥️", label: "우리 앱 (SDK)", x: 70, y: 180, size: 50 },
+        { id: "pc", kind: "zone", label: "Pinecone (완전 관리형 · 서버리스)", x: 180, y: 25, w: 420, h: 310, color: "green" },
+        { id: "idx", kind: "box", label: "인덱스 (차원 · 거리 함수)", x: 205, y: 60, w: 370, h: 44, color: "green" },
+        { id: "ns", kind: "box", label: "네임스페이스: 고객 A / 고객 B", x: 205, y: 125, w: 370, h: 44, color: "blue" },
+        { id: "op", kind: "box", label: "upsert · query(top_k, filter) · delete", x: 205, y: 190, w: 370, h: 44, color: "orange" },
+        { id: "inf", kind: "box", label: "내장 임베딩 · 리랭킹 · 하이브리드", x: 205, y: 255, w: 370, h: 44, color: "purple", hidden: true },
+        { id: "no", kind: "box", label: "운영 관리 불필요", x: 630, y: 120, w: 150, h: 70, color: "red", hidden: true },
+      ],
+      links: [{ from: "app", to: "op" }],
+    },
+    steps: [
+      { title: "인덱스 만들기", text: "콘솔이나 SDK로 <b>인덱스</b>를 만들 때 차원과 거리 함수를 정해요. 서버 사양을 고를 필요 없는 <b>서버리스</b> 방식이 기본이에요.",
+        do: [{ hl: "idx" }] },
+      { title: "네임스페이스", text: "한 인덱스 안을 <b>네임스페이스</b>로 나눠 고객·문서 세트별로 분리해요. 멀티테넌트 서비스에 편해요.",
+        do: [{ hl: "ns" }] },
+      { title: "넣고 찾기", text: "<b>upsert</b>로 ID·벡터·메타데이터를 넣고, <b>query</b>로 top_k와 메타데이터 필터를 걸어 검색해요. 삭제·갱신도 API 하나예요.",
+        do: [{ hl: "op" }, { move: { path: "app op", label: "query", color: "orange" } }] },
+      { title: "통합 기능", text: "텍스트를 넣으면 <b>자동 임베딩</b>하는 통합 추론, 리랭킹, 희소+밀집 <b>하이브리드</b> 검색 같은 기능을 제공해요.",
+        do: [{ show: "inf" }, { hl: "inf" }] },
+      { title: "운영은 맡긴다", text: "확장·복제·백업·가용성을 Pinecone이 맡아요. 대신 <b>사용량 기반 요금</b>과 데이터가 외부 클라우드에 저장된다는 점을 검토해야 해요.",
+        do: [{ show: "no" }, { hl: "no" }] },
+    ],
+    explain: [
+      "<b>Pinecone</b>은 대표적인 <b>완전 관리형(fully managed)</b> 벡터 데이터베이스예요. 사용자는 인프라를 다루지 않고 API·SDK로 인덱스를 만들고 데이터를 넣고 검색해요. 서버리스 아키텍처로 스토리지와 연산을 분리해 사용량에 따라 확장되고, 요금도 저장량·읽기·쓰기 사용량 기반이에요(요금 체계는 바뀔 수 있으니 확인).",
+      "<b>주요 개념·기능</b>: 인덱스(차원·거리 함수), <b>네임스페이스</b>(인덱스 내 데이터 분리, 멀티테넌시), 메타데이터 필터링, 희소(sparse)+밀집(dense) 벡터를 함께 쓰는 하이브리드 검색, 통합 임베딩·리랭킹(호스팅 모델로 텍스트를 바로 넣고 검색), 백업·컬렉션, 여러 클라우드·리전 선택.",
+      "<b>장단점</b>: 운영 부담이 거의 없고 대규모에서도 안정적이라 빠르게 운영 서비스를 만들기 좋아요. 반면 오픈소스가 아니어서 자체 호스팅이 불가능하고(일부 BYOC 옵션 제외), 데이터가 외부 서비스에 저장되며, 사용량이 커질수록 비용이 늘어요. 데이터 규정이 엄격한 고객사 프로젝트라면 리전·계약 조건을 먼저 확인해요.",
+    ],
+    points: [
+      "Pinecone = <b>완전 관리형·서버리스</b> 벡터 DB",
+      "<b>인덱스 · 네임스페이스 · upsert/query</b>",
+      "메타데이터 필터·<b>하이브리드</b>·통합 임베딩·리랭킹",
+      "확장·복제·가용성은 <b>Pinecone이 담당</b>",
+      "오픈소스 아님, <b>사용량 요금·데이터 위치</b> 검토",
+    ],
+    practice: [
+      { tag: "실무", text: "B2B SaaS에서 고객사별 문서를 분리해야 한다면 고객 ID를 네임스페이스로 쓰는 구조가 간단해요. 검색 시 실수로 다른 네임스페이스를 조회하지 않도록 서버 코드에서 현재 사용자의 고객 ID로만 네임스페이스를 고정하세요." },
+      { tag: "AWS", text: "Pinecone은 AWS 리전에서도 운영되고 AWS 마켓플레이스로 구매할 수도 있어요. 앱 서버와 같은 리전을 선택하면 지연이 줄어요." },
+    ],
+    tables: [{
+      title: "관리형 vs 셀프 호스팅 벡터 DB",
+      head: ["", "관리형 (Pinecone 등)", "셀프 호스팅 (Qdrant 등)"],
+      rows: [
+        ["시작 속도", "매우 빠름", "설치·설정 필요"],
+        ["운영 부담", "거의 없음", "직접 담당"],
+        ["비용 구조", "사용량 기반", "인프라 고정비"],
+        ["데이터 위치", "제공자 클라우드", "내 인프라"],
+      ],
+    }],
+    terms: [
+      ["완전 관리형", "인프라 운영을 제공자가 모두 맡는 서비스 형태"],
+      ["서버리스", "용량을 미리 정하지 않고 사용량만큼 확장·과금되는 방식"],
+      ["네임스페이스", "Pinecone 인덱스 안의 데이터 분리 단위"],
+      ["희소 벡터", "대부분 0인 벡터 (키워드 가중치 표현에 사용)"],
+    ],
+  },
+
+  /* ---------- 11-5 Qdrant와 Weaviate ---------- */
+  {
+    id: "qdrant-weaviate", file: "ch11/05-qdrant-weaviate.html",
+    title: "Qdrant와 Weaviate",
+    summary: "직접 호스팅도 클라우드도 가능한 대표 오픈소스 벡터 DB. Qdrant는 필터·성능, Weaviate는 모듈·하이브리드 검색에 강점",
+    analogy: {
+      icon: "🚙", title: "직접 몰 수도, 기사를 부를 수도 있는 차",
+      text: [
+        "둘 다 <b>내 차고에 둘 수도(셀프 호스팅), 대리 기사를 부를 수도(관리형 클라우드)</b> 있는 차예요.",
+        "<b>Qdrant</b>는 엔진 성능과 정밀한 조향(필터)에, <b>Weaviate</b>는 다양한 옵션 장착(모듈)과 복합 주행(하이브리드 검색)에 강점을 내세워요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "qd", kind: "zone", label: "Qdrant (Rust)", x: 30, y: 25, w: 350, h: 310, color: "red" },
+        { id: "q1", kind: "box", label: "포인트 = 벡터 + 페이로드", x: 50, y: 65, w: 310, h: 40, color: "red" },
+        { id: "q2", kind: "box", label: "강력한 페이로드 필터", x: 50, y: 125, w: 310, h: 40, color: "red" },
+        { id: "q3", kind: "box", label: "양자화 · 멀티 벡터 · 희소 벡터", x: 50, y: 185, w: 310, h: 40, color: "red" },
+        { id: "q4", kind: "box", label: "셀프 호스팅 · Qdrant Cloud", x: 50, y: 245, w: 310, h: 40, color: "red" },
+        { id: "wv", kind: "zone", label: "Weaviate (Go)", x: 420, y: 25, w: 350, h: 310, color: "green" },
+        { id: "w1", kind: "box", label: "스키마 기반 컬렉션 · 객체", x: 440, y: 65, w: 310, h: 40, color: "green" },
+        { id: "w2", kind: "box", label: "BM25 + 벡터 하이브리드", x: 440, y: 125, w: 310, h: 40, color: "green" },
+        { id: "w3", kind: "box", label: "벡터화 · 생성 모듈 연동", x: 440, y: 185, w: 310, h: 40, color: "green" },
+        { id: "w4", kind: "box", label: "멀티테넌시 · Weaviate Cloud", x: 440, y: 245, w: 310, h: 40, color: "green" },
+      ],
+      links: [],
+    },
+    steps: [
+      { title: "Qdrant 기본", text: "Rust로 작성된 오픈소스 벡터 DB예요. 데이터 단위는 <b>포인트</b>(ID + 벡터 + <b>페이로드</b>(JSON 메타데이터))예요.",
+        do: [{ hl: "q1" }] },
+      { title: "Qdrant의 강점", text: "페이로드 기반 <b>정교한 필터</b>를 검색과 함께 효율적으로 처리하고, 스칼라·이진 <b>양자화</b>, 멀티 벡터, 희소 벡터(하이브리드)를 지원해요.",
+        do: [{ hl: "q2 q3" }] },
+      { title: "Weaviate 기본", text: "Go로 작성된 오픈소스 벡터 DB예요. 스키마가 있는 <b>컬렉션과 객체</b> 단위로 데이터를 다뤄요.",
+        do: [{ hl: "w1" }] },
+      { title: "Weaviate의 강점", text: "<b>BM25 + 벡터 하이브리드 검색</b>을 기본으로 제공하고, 임베딩 생성(벡터화)·생성형 응답을 위한 <b>모듈</b>로 외부 모델과 연동해요. 멀티테넌시 기능도 갖췄어요.",
+        do: [{ hl: "w2 w3" }] },
+      { title: "배포", text: "둘 다 <b>Docker·Kubernetes로 셀프 호스팅</b>하거나 각 회사의 <b>관리형 클라우드</b>를 쓸 수 있어요. 데이터를 내부에 둬야 하는 프로젝트의 유력 후보예요.",
+        do: [{ hl: "q4 w4" }] },
+    ],
+    explain: [
+      "<b>Qdrant</b>는 Rust로 작성된 고성능 오픈소스 벡터 검색 엔진·DB예요(Apache 2.0). 데이터는 ID·벡터·<b>페이로드</b>(JSON)로 이루어진 포인트로 저장되고, 페이로드 인덱스를 활용한 <b>필터링 검색</b>이 강점이에요. 스칼라·곱·이진 양자화로 메모리를 줄이고, 한 포인트에 여러 벡터(named vectors), 희소 벡터를 이용한 하이브리드 검색, 분산 배포를 지원해요. REST·gRPC API와 각 언어 클라이언트가 있고, Docker로 쉽게 띄우거나 Qdrant Cloud를 쓸 수 있어요.",
+      "<b>Weaviate</b>는 Go로 작성된 오픈소스 벡터 DB예요(BSD-3). 스키마가 있는 컬렉션에 객체를 저장하고, <b>BM25 키워드 검색과 벡터 검색을 결합한 하이브리드 검색</b>을 기본 기능으로 제공해요. 모듈 시스템으로 OpenAI·Cohere·Hugging Face 등의 임베딩 모델을 연결해 저장 시 자동 벡터화하거나, 검색 결과로 LLM 생성을 수행하는 기능(생성형 검색)을 지원해요. GraphQL·REST·gRPC API, 테넌트별 분리(멀티테넌시)가 특징이에요.",
+      "<b>선택 포인트</b>: 복잡한 메타데이터 필터와 리소스 효율이 중요하면 Qdrant, 하이브리드 검색과 모델 연동을 DB 안에서 처리하고 싶으면 Weaviate가 자주 거론돼요. 다만 두 제품 모두 빠르게 기능을 늘리고 있어 차이가 좁아지고 있으니, 실제 데이터로 필터 조합·지연·메모리를 벤치마크해서 결정하는 게 좋아요. Milvus(대규모 분산)도 같은 범주의 대표 선택지예요.",
+    ],
+    points: [
+      "<b>Qdrant</b>: Rust · 포인트+페이로드 · <b>강력한 필터</b> · 양자화",
+      "<b>Weaviate</b>: Go · 스키마 컬렉션 · <b>하이브리드</b> · 모듈",
+      "둘 다 <b>셀프 호스팅 + 관리형 클라우드</b>",
+      "데이터를 <b>내부에 둬야 할 때</b> 유력 후보",
+      "실제 데이터로 <b>필터·지연·메모리</b> 벤치마크",
+    ],
+    practice: [
+      { tag: "AWS", text: "Qdrant나 Weaviate를 AWS에서 셀프 호스팅한다면 EBS 볼륨에 데이터를 두고 EC2 또는 EKS에서 실행하세요. 스냅샷·백업 설정과 메모리(인덱스가 RAM을 많이 씀) 여유를 꼭 챙기세요." },
+      { tag: "Django", text: "docker-compose.yml에 qdrant 서비스를 추가하고 Django에서 qdrant-client로 연결하면 로컬 개발 환경에서도 운영과 같은 벡터 DB로 테스트할 수 있어요. 문서 저장 시 payload에 org_id·doc_id를 넣고 검색 시 필터로 고정하세요." },
+    ],
+    tables: [{
+      title: "Qdrant vs Weaviate",
+      head: ["", "Qdrant", "Weaviate"],
+      rows: [
+        ["언어", "Rust", "Go"],
+        ["데이터 단위", "포인트 (벡터+페이로드)", "객체 (스키마 컬렉션)"],
+        ["강조점", "필터·성능·양자화", "하이브리드·모듈 연동"],
+        ["API", "REST · gRPC", "GraphQL · REST · gRPC"],
+        ["배포", "셀프 · Qdrant Cloud", "셀프 · Weaviate Cloud"],
+      ],
+    }],
+    terms: [
+      ["페이로드", "Qdrant 포인트에 붙는 JSON 메타데이터"],
+      ["named vectors", "한 객체에 여러 종류의 벡터를 저장하는 기능"],
+      ["벡터화 모듈", "저장 시 자동으로 임베딩을 생성하는 Weaviate 모듈"],
+      ["Milvus", "대규모 분산에 강한 오픈소스 벡터 DB"],
+    ],
+  },
+
+  /* ---------- 11-6 FAISS와 LanceDB ---------- */
+  {
+    id: "faiss-lancedb", file: "ch11/06-faiss-lancedb.html",
+    title: "FAISS와 LanceDB",
+    summary: "FAISS는 초고속 벡터 검색 '라이브러리', LanceDB는 파일 기반 '임베디드' 벡터 DB. 서버 없이 쓰는 두 가지 방식",
+    analogy: {
+      icon: "⚙️", title: "고성능 엔진 vs 조립된 소형차",
+      text: [
+        "<b>FAISS</b>는 <b>레이싱용 엔진</b>이에요. 엄청 빠르지만 차체·좌석·문(저장·필터·갱신)은 직접 만들어 붙여야 해요.",
+        "<b>LanceDB</b>는 <b>엔진이 들어 있는 소형차</b>예요. 차고(서버) 없이 파일만 있으면 바로 몰 수 있고, 짐칸(메타데이터·원본 데이터)도 있어요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "fa", kind: "zone", label: "FAISS (Meta) · 라이브러리", x: 30, y: 25, w: 350, h: 310, color: "blue" },
+        { id: "f1", kind: "box", label: "다양한 인덱스: Flat · IVF · HNSW · PQ", x: 50, y: 65, w: 310, h: 40, color: "blue" },
+        { id: "f2", kind: "box", label: "CPU · GPU 가속, 수십억 규모", x: 50, y: 125, w: 310, h: 40, color: "blue" },
+        { id: "f3", kind: "box", label: "메타데이터·필터·영속성은 직접", x: 50, y: 185, w: 310, h: 40, color: "red" },
+        { id: "f4", kind: "box", label: "연구·배치·다른 DB의 엔진", x: 50, y: 245, w: 310, h: 40, color: "blue" },
+        { id: "la", kind: "zone", label: "LanceDB · 임베디드 DB", x: 420, y: 25, w: 350, h: 310, color: "orange" },
+        { id: "l1", kind: "box", label: "Lance 컬럼 포맷 파일", x: 440, y: 65, w: 310, h: 40, color: "orange" },
+        { id: "l2", kind: "box", label: "서버 없음: 로컬 · S3에서 바로", x: 440, y: 125, w: 310, h: 40, color: "orange" },
+        { id: "l3", kind: "box", label: "벡터 + 메타데이터 + 원본(이미지 등)", x: 440, y: 185, w: 310, h: 40, color: "green" },
+        { id: "l4", kind: "box", label: "SQL 필터 · 전문 검색 · 버전 관리", x: 440, y: 245, w: 310, h: 40, color: "orange" },
+      ],
+      links: [],
+    },
+    steps: [
+      { title: "FAISS란", text: "Meta가 만든 <b>벡터 유사도 검색 라이브러리</b>예요. DB가 아니라 C++/Python 라이브러리로, 다양한 인덱스(Flat·IVF·HNSW·PQ)를 제공해요.",
+        do: [{ hl: "f1" }] },
+      { title: "FAISS의 강점과 한계", text: "<b>GPU 가속</b>으로 수십억 개 벡터도 다룰 만큼 빨라요. 하지만 메타데이터 저장·필터·실시간 삭제·영속성·분산은 <b>직접 구현</b>해야 해요.",
+        do: [{ hl: "f2 f3" }] },
+      { title: "LanceDB란", text: "<b>Lance</b>라는 컬럼 기반 파일 포맷 위에 만든 <b>임베디드</b> 벡터 DB예요. SQLite처럼 서버 없이 앱 안에서, 로컬 디스크나 <b>S3</b> 파일을 바로 써요.",
+        do: [{ hl: "l1 l2" }] },
+      { title: "LanceDB의 강점", text: "벡터와 메타데이터뿐 아니라 <b>이미지·영상 같은 원본 데이터</b>도 함께 저장하고, SQL 필터·전문 검색·버전 관리를 지원해 멀티모달·데이터 파이프라인에 잘 맞아요.",
+        do: [{ hl: "l3 l4" }] },
+      { title: "언제 쓰나", text: "FAISS는 <b>연구·대규모 배치·커스텀 엔진</b>, LanceDB는 <b>서버 없는 앱·데이터 레이크 위 검색</b>에 좋아요. 서비스용 다중 사용자 DB가 필요하면 전용 벡터 DB와 비교해요.",
+        do: [{ hl: "f4" }] },
+    ],
+    explain: [
+      "<b>FAISS(Facebook AI Similarity Search)</b>는 Meta AI가 개발한 고밀도 벡터의 효율적 유사도 검색·군집화 라이브러리예요(MIT 라이선스). Flat, IVF, HNSW, PQ 및 그 조합 등 매우 다양한 인덱스를 제공하고, <b>GPU 구현</b>으로 대규모 검색을 빠르게 처리해요. 그러나 DB가 아니므로 메타데이터 저장, 필터링, 문서 단위 갱신·삭제, 동시성, 분산·복제는 애플리케이션이 직접 처리해야 해요. 연구·오프라인 배치·추천 시스템 후보 생성에 많이 쓰이고, 여러 벡터 DB 내부 엔진으로도 활용돼요.",
+      "<b>LanceDB</b>는 오픈소스 <b>임베디드(서버리스) 벡터 데이터베이스</b>예요. 머신러닝·멀티모달 데이터를 위한 컬럼 포맷인 <b>Lance</b> 위에 만들어져, 로컬 파일이나 S3 같은 객체 스토리지에 저장된 데이터를 별도 서버 없이 직접 검색해요. 벡터 인덱스, SQL 형태 필터, 전문 검색·하이브리드, 데이터 버전 관리, 그리고 이미지·텍스트 같은 원본 데이터를 한 테이블에 함께 저장할 수 있는 점이 특징이에요. 관리형 클라우드 옵션도 있어요.",
+      "<b>정리</b>: 둘 다 '서버를 따로 띄우지 않는' 방식이지만 성격이 달라요. FAISS는 <b>검색 알고리즘 엔진</b>, LanceDB는 <b>데이터 저장까지 포함한 DB</b>예요. 프로토타입·데스크톱 앱·데이터 분석 파이프라인에는 LanceDB, 커스텀 대규모 검색 시스템이나 연구에는 FAISS가 맞고, 다중 사용자 웹 서비스에서는 서버형 벡터 DB나 pgvector와 비교해 결정해요.",
+    ],
+    points: [
+      "<b>FAISS</b>: Meta의 검색 <b>라이브러리</b>, 다양한 인덱스·GPU",
+      "FAISS는 메타데이터·필터·영속성을 <b>직접</b>",
+      "<b>LanceDB</b>: Lance 포맷 기반 <b>임베디드</b> DB",
+      "LanceDB는 <b>로컬·S3에서 서버 없이</b>, 원본 데이터도 함께",
+      "라이브러리 vs DB의 <b>역할 차이</b> 이해",
+    ],
+    practice: [
+      { tag: "실무", text: "회의 녹음·자료를 로컬에서 검색하는 개인 데스크톱 도구라면 LanceDB를 앱 데이터 폴더에 두는 구성이 깔끔해요. 서버 설치 없이 벡터·메타데이터·원문 경로를 한 테이블로 관리할 수 있어요." },
+      { tag: "AWS", text: "S3에 쌓인 대량 이미지·문서 임베딩을 배치로 분석할 때 LanceDB로 S3 위에 테이블을 두면 검색 서버를 상시 띄우지 않고도 필요할 때만 조회할 수 있어요." },
+    ],
+    tables: [{
+      title: "FAISS vs LanceDB",
+      head: ["", "FAISS", "LanceDB"],
+      rows: [
+        ["성격", "검색 라이브러리", "임베디드 벡터 DB"],
+        ["저장", "인덱스 파일 (직접 관리)", "Lance 파일 (로컬·S3)"],
+        ["메타데이터·필터", "직접 구현", "내장 (SQL 필터)"],
+        ["강점", "속도·GPU·인덱스 다양성", "서버 없음·멀티모달·버전 관리"],
+      ],
+    }],
+    terms: [
+      ["FAISS", "Meta의 벡터 유사도 검색 라이브러리"],
+      ["LanceDB", "Lance 포맷 기반 임베디드 벡터 DB"],
+      ["Lance 포맷", "ML·멀티모달 데이터용 컬럼 기반 파일 형식"],
+      ["객체 스토리지", "S3처럼 파일을 객체 단위로 저장하는 스토리지"],
+    ],
+  },
+
+  /* ---------- 11-7 MongoDB Atlas와 Supabase ---------- */
+  {
+    id: "db-vector-features", file: "ch11/07-db-vector-features.html",
+    title: "MongoDB Atlas와 Supabase: 기존 DB의 벡터 기능",
+    summary: "이미 쓰는 데이터베이스에 벡터 검색을 더해, 새 시스템 없이 업무 데이터 옆에서 바로 의미 검색을 한다",
+    analogy: {
+      icon: "🏠", title: "이사 대신 리모델링",
+      text: [
+        "새 기능(벡터 검색)이 필요하다고 <b>새집(새 DB)으로 이사</b>할 필요가 없을 때가 많아요. <b>지금 집에 방 하나를 들이는 리모델링</b>으로 충분하죠.",
+        "MongoDB Atlas와 Supabase(PostgreSQL)는 원래 쓰던 DB 안에 벡터 검색을 넣어 <b>데이터 동기화·권한 관리</b> 걱정을 줄여 줘요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "mo", kind: "zone", label: "MongoDB Atlas", x: 30, y: 25, w: 350, h: 250, color: "green" },
+        { id: "m1", kind: "box", label: "문서 안에 embedding 필드", x: 50, y: 65, w: 310, h: 40, color: "green" },
+        { id: "m2", kind: "box", label: "Vector Search 인덱스", x: 50, y: 125, w: 310, h: 40, color: "green" },
+        { id: "m3", kind: "box", label: "집계 파이프라인의 vectorSearch 단계", x: 50, y: 185, w: 310, h: 50, color: "green" },
+        { id: "su", kind: "zone", label: "Supabase (PostgreSQL)", x: 420, y: 25, w: 350, h: 250, color: "blue" },
+        { id: "s1", kind: "box", label: "pgvector 확장: vector 컬럼", x: 440, y: 65, w: 310, h: 40, color: "blue" },
+        { id: "s2", kind: "box", label: "SQL로 거리 정렬 · HNSW 인덱스", x: 440, y: 125, w: 310, h: 40, color: "blue" },
+        { id: "s3", kind: "box", label: "RLS로 행 단위 권한 + 업무 테이블 조인", x: 440, y: 185, w: 310, h: 50, color: "blue" },
+        { id: "pro", kind: "box", label: "장점: 데이터 한곳 · 동기화 불필요 · 기존 권한·백업 그대로", x: 30, y: 295, w: 740, h: 44, color: "orange", hidden: true },
+      ],
+      links: [],
+    },
+    steps: [
+      { title: "MongoDB Atlas Vector Search", text: "MongoDB 문서 안에 <b>임베딩 배열 필드</b>를 두고 Vector Search 인덱스를 만들어요. 업무 데이터와 벡터가 같은 문서에 있어요.",
+        do: [{ hl: "m1 m2" }] },
+      { title: "집계 파이프라인", text: "<b>vectorSearch</b> 단계를 집계 파이프라인에 넣어 유사도 검색과 필터·조인·가공을 한 쿼리로 처리해요. 전문 검색과 결합한 하이브리드도 가능해요.",
+        do: [{ hl: "m3" }] },
+      { title: "Supabase와 pgvector", text: "Supabase는 관리형 PostgreSQL 플랫폼이에요. <b>pgvector</b> 확장으로 vector 컬럼을 만들고 SQL로 거리 정렬·HNSW 인덱스를 써요.",
+        do: [{ hl: "s1 s2" }] },
+      { title: "권한과 조인", text: "PostgreSQL의 <b>RLS(행 수준 보안)</b>로 사용자별 접근을 DB 레벨에서 제한하고, 벡터 검색 결과를 주문·고객 테이블과 바로 <b>조인</b>할 수 있어요.",
+        do: [{ hl: "s3" }] },
+      { title: "언제 좋은가", text: "데이터가 이미 그 DB에 있고 규모가 감당 가능하다면 <b>새 시스템 없이</b> 시작할 수 있어요. 아주 대규모·특수 기능이 필요할 때 전용 벡터 DB를 검토해요.",
+        do: [{ show: "pro" }, { hl: "pro" }] },
+    ],
+    explain: [
+      "<b>MongoDB Atlas Vector Search</b>는 MongoDB의 관리형 서비스 Atlas에서 제공하는 벡터 검색 기능이에요. 컬렉션 문서에 임베딩 배열 필드를 저장하고 벡터 검색 인덱스(필터용 필드 지정 가능)를 정의한 뒤, 집계 파이프라인의 <b>vectorSearch 단계</b>로 근사 검색을 수행해요. 업무 데이터와 벡터가 한 문서에 있어 별도 동기화가 필요 없고, Atlas Search(전문 검색)와 결합한 하이브리드 검색, 자동 임베딩 관련 기능 등도 제공돼요.",
+      "<b>Supabase</b>는 PostgreSQL 기반의 오픈소스 백엔드 플랫폼(관리형 호스팅 제공)이에요. AI 기능은 <b>pgvector 확장</b>을 중심으로, vector 컬럼에 임베딩을 저장하고 SQL의 거리 연산자로 정렬하며 HNSW·IVFFlat 인덱스를 써요. PostgreSQL의 <b>RLS(Row Level Security)</b>로 사용자별 접근을 DB에서 강제할 수 있고, Edge Functions에서 임베딩을 생성하는 등의 통합 예제가 풍부해요. pgvector 자체는 어떤 PostgreSQL(RDS·Aurora·자체 설치)에서도 쓸 수 있어요.",
+      "<b>기존 DB 벡터 기능의 장단점</b>: 장점은 (1) 데이터가 한곳에 있어 <b>동기화 문제가 적고</b>, (2) 트랜잭션·백업·권한·모니터링 체계를 그대로 쓰며, (3) 벡터 검색과 업무 데이터 조인·필터를 한 쿼리로 처리한다는 것. 단점은 초대규모·초저지연에서 전용 DB보다 튜닝 여지가 적을 수 있고, 검색 부하가 업무 DB 성능에 영향을 줄 수 있다는 점이에요. 수백만 건 수준까지는 충분한 경우가 많아요.",
+    ],
+    points: [
+      "<b>MongoDB Atlas</b>: 문서 안 임베딩 + <b>vectorSearch</b> 집계 단계",
+      "<b>Supabase</b>: PostgreSQL + <b>pgvector</b> + RLS",
+      "업무 데이터와 <b>같은 DB</b> → 동기화·권한 단순",
+      "벡터 검색 + <b>조인·필터</b>를 한 쿼리로",
+      "대규모·특수 요구 시 <b>전용 벡터 DB</b> 검토",
+    ],
+    practice: [
+      { tag: "Django", text: "Django + PostgreSQL이라면 pgvector-python의 VectorField와 HnswIndex를 모델에 추가하고, Document.objects.filter(org=user.org).order_by(CosineDistance('embedding', q))[:5]처럼 기존 ORM 필터와 벡터 정렬을 한 쿼리로 쓸 수 있어요. 권한 필터가 자연스럽게 함께 걸려요." },
+      { tag: "React", text: "Supabase를 백엔드로 쓰는 React 앱이라면 의미 검색을 PostgreSQL 함수로 만들고 supabase.rpc로 호출하는 패턴이 흔해요. RLS를 켜 두면 클라이언트에서 호출해도 사용자 본인의 데이터만 검색돼요." },
+    ],
+    tables: [{
+      title: "벡터 저장소 선택 가이드",
+      head: ["상황", "추천 방향"],
+      rows: [
+        ["이미 PostgreSQL 사용, 수백만 건 이하", "pgvector (RDS·Supabase 등)"],
+        ["이미 MongoDB Atlas 사용", "Atlas Vector Search"],
+        ["빠른 프로토타입", "Chroma 로컬"],
+        ["운영 부담 최소 + 대규모", "Pinecone 등 관리형"],
+        ["데이터 내부 보관 + 고급 필터", "Qdrant·Weaviate 셀프 호스팅"],
+      ],
+    }],
+    terms: [
+      ["MongoDB Atlas", "MongoDB의 관리형 클라우드 서비스"],
+      ["vectorSearch 단계", "Atlas 집계 파이프라인의 벡터 검색 단계"],
+      ["pgvector", "PostgreSQL에 벡터 타입·검색을 추가하는 확장"],
+      ["RLS", "행 단위로 접근 권한을 제어하는 PostgreSQL 기능"],
+    ],
+  },
+];

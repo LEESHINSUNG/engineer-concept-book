@@ -1,0 +1,505 @@
+/* 챕터 13. 네트워킹 */
+window.BOOK.chapters.find((c) => c.id === "ch13").concepts = [
+  /* ---------- 13-1 리눅스 네트워킹 개요 ---------- */
+  {
+    id: "networking", file: "ch13/01-networking.html",
+    title: "리눅스 네트워킹 기초",
+    summary: "리눅스 서버의 네트워크는 인터페이스(eth0·ens5)·IP 주소·라우팅 표·DNS 설정으로 이뤄진다. ip 명령(addr·link·route)으로 확인하고, netplan·NetworkManager·systemd-networkd로 영구 설정한다",
+    analogy: {
+      icon: "🏤", title: "집의 우편 설정",
+      text: [
+        "우편을 주고받으려면 <b>현관(인터페이스)</b>, <b>집 주소(IP)</b>, '동네 밖은 우체국으로'라는 <b>배송 규칙(라우팅)</b>, 이름으로 주소를 찾는 <b>주소록(DNS)</b>이 필요해요.",
+        "리눅스 네트워크 점검도 이 네 가지를 차례로 보는 거예요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "if", kind: "box", label: "인터페이스 ens5 · lo", x: 20, y: 30, w: 360, h: 44, color: "blue" },
+        { id: "ip", kind: "box", label: "IP 주소 10.0.1.15/24", x: 20, y: 90, w: 360, h: 44, color: "green" },
+        { id: "rt", kind: "box", label: "라우팅: default via 10.0.1.1", x: 20, y: 150, w: 360, h: 44, color: "orange" },
+        { id: "dns", kind: "box", label: "DNS: /etc/resolv.conf · resolved", x: 20, y: 210, w: 360, h: 44, color: "purple" },
+        { id: "cmd", kind: "box", label: "ip -br a · ip link · ip route · resolvectl", x: 410, y: 30, w: 360, h: 104, color: "red", hidden: true },
+        { id: "cfg", kind: "box", label: "영구: netplan · nmcli · networkd", x: 410, y: 150, w: 360, h: 104, color: "blue", hidden: true },
+        { id: "old", kind: "box", label: "ifconfig · route · netstat (net-tools, 예전 도구)", x: 20, y: 280, w: 750, h: 36, color: "orange", hidden: true },
+      ],
+      links: [{ from: "if", to: "ip" }, { from: "ip", to: "rt" }, { from: "rt", to: "dns" }],
+    },
+    steps: [
+      { title: "인터페이스", text: "<b>네트워크 인터페이스</b>: 물리·가상 NIC(eth0, <b>ens5</b>, enp0s3), 루프백 <b>lo</b>, 도커 <b>docker0</b>·veth 같은 가상 장치.",
+        do: [{ hl: "if" }] },
+      { title: "주소", text: "인터페이스에 <b>IP 주소/프리픽스</b>가 붙어요(10.0.1.15/24). 하나에 여러 개, IPv4·IPv6를 함께 가질 수 있어요.",
+        do: [{ move: { path: "if ip", label: "주소", color: "green" } }] },
+      { title: "라우팅과 DNS", text: "<b>라우팅 표</b>가 패킷을 어디로 보낼지, <b>DNS 설정</b>이 이름을 어떻게 IP로 바꿀지 정해요(13-6, 13-7).",
+        do: [{ move: { path: "ip rt dns", label: "다음", color: "orange" } }] },
+      { title: "ip 명령", text: "<b>ip -br a</b>(주소 요약), <b>ip link</b>(인터페이스 상태), <b>ip route</b>(라우팅), <b>resolvectl status</b>(DNS). 예전 ifconfig 대신 써요.",
+        do: [{ show: "cmd old" }, { hl: "cmd" }] },
+      { title: "영구 설정", text: "ip 명령의 변경은 재부팅하면 사라져요. 영구 설정은 <b>netplan</b>(Ubuntu), <b>NetworkManager</b>(RHEL), systemd-networkd, 클라우드는 <b>cloud-init</b>이 해요.",
+        do: [{ show: "cfg" }, { hl: "cfg" }] },
+    ],
+    explain: [
+      "<b>구성 요소</b>: 리눅스 호스트의 네트워크는 (1) <b>인터페이스</b> — 물리 NIC(예측 가능한 이름 규칙: ens5, enp0s3, eno1; 예전 eth0), 루프백 <b>lo</b>(127.0.0.1), 가상 장치(docker0 브리지, veth 쌍, tun/tap VPN, bond·team 묶음, VLAN), (2) <b>주소</b> — 인터페이스마다 IPv4·IPv6 주소와 프리픽스(13-3), MAC 주소, (3) <b>라우팅 표</b> — 목적지별로 어느 게이트웨이·인터페이스로 보낼지(13-6), (4) <b>이름 해석</b> — /etc/hosts, DNS 서버 설정(13-7)으로 이뤄져요. 커널의 네트워크 스택이 이를 처리하고, 방화벽(Netfilter, 14장)이 패킷을 걸러요. 네트워크 매개변수는 sysctl net.*(예: net.ipv4.ip_forward)로 조정해요.",
+      "<b>ip 명령(iproute2)</b>: 현대 리눅스의 표준 도구예요. <b>ip addr</b>(ip a) — 인터페이스별 주소, <b>ip -br a</b>(한 줄 요약 — 상태·주소), ip -4 a; <b>ip link</b> — 인터페이스 상태(UP/DOWN, MTU, MAC), ip link set ens5 up/down; <b>ip route</b>(ip r) — 라우팅 표, <b>ip route get 8.8.8.8</b>(그 목적지로 실제 어느 경로를 쓰는지); <b>ip neigh</b> — ARP·이웃 표(13-4); ip -s link — 송수신 통계·오류. 임시 변경: sudo ip addr add 10.0.1.20/24 dev ens5, sudo ip route add 10.8.0.0/16 via 10.0.1.254. 예전 <b>net-tools</b>(ifconfig, route, netstat, arp)는 더 이상 기본 설치되지 않는 배포판이 많아요 — 대응 관계: ifconfig → ip a, route -n → ip r, netstat → ss, arp → ip neigh.",
+      "<b>영구 설정</b>: ip 명령으로 한 변경은 메모리에만 있어 재부팅하면 사라지므로, 배포판의 네트워크 관리 도구로 설정해요. <b>Ubuntu</b> — <b>netplan</b>(/etc/netplan/*.yaml에 선언 → sudo netplan try(일정 시간 내 확인 없으면 자동 되돌리기 — 원격 서버에서 안전) → netplan apply, 백엔드는 systemd-networkd 또는 NetworkManager). <b>RHEL·Fedora</b> — <b>NetworkManager</b>(nmcli con show, nmcli con mod … ipv4.addresses …, nmtui 텍스트 UI, 설정은 /etc/NetworkManager/system-connections/). Debian 전통 방식 — /etc/network/interfaces(ifupdown). <b>클라우드</b>에서는 보통 DHCP로 주소를 받고 <b>cloud-init</b>이 첫 부팅 때 설정을 생성하므로, 주소·보조 IP·DNS는 VPC·ENI 쪽에서 관리하고 OS 설정은 거의 건드리지 않아요. 원격 서버의 네트워크 설정 변경은 접속이 끊길 수 있으니 콘솔 접근 수단(직렬 콘솔, SSM)을 확보한 뒤 해요.",
+    ],
+    points: [
+      "<b>인터페이스 · 주소 · 라우팅 · DNS</b> 네 가지",
+      "이름: <b>ens5 · enp0s3 · lo · docker0 · veth</b>",
+      "<b>ip -br a · ip link · ip route (get) · ip neigh</b>",
+      "net-tools(ifconfig · route · netstat) → <b>ip · ss</b>",
+      "영구 설정: <b>netplan(try) · nmcli · networkd</b>, 클라우드는 cloud-init·DHCP",
+    ],
+    practice: [
+      { tag: "AWS", text: "EC2의 보조 프라이빗 IP나 ENI를 추가하면 Amazon Linux는 ec2-net-utils가 OS 설정을 자동으로 맞춰 주지만, Ubuntu는 netplan에 직접 추가해야 할 수 있어요. ip -br a로 실제 인터페이스에 주소가 붙었는지 꼭 확인하세요." },
+      { tag: "Django", text: "Docker로 Django를 띄웠는데 호스트의 PostgreSQL에 연결이 안 된다면 ip -br a로 docker0 브리지 주소(172.17.0.1 등)를 확인하고, PostgreSQL이 그 주소에서도 대기(listen_addresses)하는지, pg_hba.conf가 허용하는지 보세요." },
+    ],
+    tables: [{
+      title: "예전 명령 → 현재 명령",
+      head: ["하는 일", "예전 (net-tools)", "현재 (iproute2)"],
+      rows: [
+        ["주소 보기", "ifconfig", "ip a · ip -br a"],
+        ["라우팅 표", "route -n", "ip route"],
+        ["ARP 표", "arp -n", "ip neigh"],
+        ["소켓 · 포트", "netstat -tlnp", "ss -tlnp"],
+        ["인터페이스 켜기", "ifconfig eth0 up", "ip link set eth0 up"],
+      ],
+    }],
+    terms: [
+      ["네트워크 인터페이스", "호스트가 네트워크에 연결되는 물리·가상 장치"],
+      ["루프백", "자기 자신을 가리키는 가상 인터페이스 lo (127.0.0.1)"],
+      ["iproute2", "ip · ss 등을 포함한 현대 리눅스 네트워크 도구 모음"],
+      ["netplan", "Ubuntu의 YAML 기반 네트워크 설정 도구"],
+      ["NetworkManager", "RHEL·데스크톱의 네트워크 관리 데몬 (nmcli)"],
+    ],
+  },
+
+  /* ---------- 13-2 TCP/IP ---------- */
+  {
+    id: "tcp-ip", file: "ch13/02-tcp-ip.html",
+    title: "TCP/IP 스택",
+    summary: "TCP/IP는 링크(이더넷) · 인터넷(IP) · 전송(TCP·UDP) · 응용(HTTP·DNS·SSH) 4계층으로 데이터를 나눠 보낸다. IP는 주소로 배달하고, TCP는 연결·순서·재전송으로 신뢰성을, UDP는 가벼움을 제공한다",
+    analogy: {
+      icon: "📮", title: "봉투 속 봉투",
+      text: [
+        "편지(HTTP 요청)를 <b>부서 봉투(TCP 포트)</b>에 넣고, 그걸 <b>건물 주소 봉투(IP)</b>에 넣고, 마지막으로 <b>동네 배달원 가방(이더넷)</b>에 넣어요.",
+        "받는 쪽은 바깥 봉투부터 하나씩 벗겨서 맞는 부서에 전달해요. 이게 <b>캡슐화</b>예요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "app", kind: "box", label: "응용: HTTP · DNS · SSH · TLS", x: 20, y: 30, w: 380, h: 44, color: "purple" },
+        { id: "tr", kind: "box", label: "전송: TCP (신뢰) · UDP (가벼움) — 포트", x: 20, y: 90, w: 380, h: 44, color: "orange" },
+        { id: "net", kind: "box", label: "인터넷: IP (주소 · 라우팅) · ICMP", x: 20, y: 150, w: 380, h: 44, color: "green" },
+        { id: "link", kind: "box", label: "링크: 이더넷 · ARP (MAC)", x: 20, y: 210, w: 380, h: 44, color: "blue" },
+        { id: "hs", kind: "box", label: "TCP 3-way: SYN → SYN-ACK → ACK", x: 430, y: 60, w: 340, h: 44, color: "orange", hidden: true },
+        { id: "st", kind: "box", label: "LISTEN · ESTABLISHED · TIME_WAIT (ss -tan)", x: 430, y: 120, w: 340, h: 44, color: "red", hidden: true },
+        { id: "port", kind: "box", label: "포트: 22 · 53 · 80 · 443 · 5432", x: 430, y: 180, w: 340, h: 60, color: "purple", hidden: true },
+      ],
+      links: [{ from: "app", to: "tr" }, { from: "tr", to: "net" }, { from: "net", to: "link" }],
+    },
+    steps: [
+      { title: "4계층", text: "<b>링크 · 인터넷 · 전송 · 응용</b>. 각 계층은 자기 일만 하고 아래 계층에 맡겨요(OSI 7계층을 실용적으로 줄인 모델).",
+        do: [{ hl: "app tr net link" }] },
+      { title: "캡슐화", text: "보낼 때 위에서 아래로 <b>헤더를 하나씩 붙이고</b>, 받는 쪽은 아래에서 위로 벗겨요.",
+        do: [{ move: { path: "app tr net link", label: "헤더 추가", color: "blue" } }] },
+      { title: "IP와 포트", text: "<b>IP 주소</b>는 어느 호스트, <b>포트</b>는 그 호스트의 어느 프로그램인지예요. 둘을 합친 것이 소켓 주소예요.",
+        do: [{ show: "port" }, { hl: "net port" }] },
+      { title: "TCP", text: "TCP는 <b>3-way 핸드셰이크</b>로 연결하고, 순서 보장·재전송·흐름 제어로 신뢰성을 줘요. UDP는 연결 없이 가볍게 보내요(DNS·스트리밍).",
+        do: [{ show: "hs" }, { hl: "tr hs" }] },
+      { title: "연결 상태", text: "<b>ss -tan</b>으로 LISTEN(대기), ESTABLISHED(연결됨), TIME_WAIT(종료 후 대기) 같은 TCP 상태를 볼 수 있어요.",
+        do: [{ show: "st" }, { hl: "st" }] },
+    ],
+    explain: [
+      "<b>계층 구조</b>: TCP/IP 모델은 (1) <b>링크 계층</b> — 같은 네트워크 안에서 MAC 주소로 프레임 전달(이더넷, Wi-Fi, ARP — 13-4), (2) <b>인터넷 계층</b> — IP 주소로 네트워크를 넘어 패킷을 목적지까지 배달(IPv4·IPv6, 라우팅 — 13-6, ICMP — 16장), (3) <b>전송 계층</b> — 호스트 안의 어느 프로세스(<b>포트</b>)로 갈지, 신뢰성 여부(TCP·UDP), (4) <b>응용 계층</b> — HTTP, DNS, SSH, SMTP, TLS 위의 HTTPS. 보낼 때는 위에서 아래로 각 계층이 자기 <b>헤더</b>를 붙이는 <b>캡슐화</b>, 받을 때는 벗기는 역캡슐화를 해요. OSI 7계층(물리·데이터링크·네트워크·전송·세션·표현·응용)은 개념 설명에 자주 쓰이고, 'L4 로드 밸런서(TCP)·L7 로드 밸런서(HTTP)' 같은 용어가 여기서 나와요.",
+      "<b>IP와 포트</b>: IP 패킷 헤더에는 출발지·목적지 IP, TTL(라우터를 지날 때마다 1씩 줄어 0이면 폐기 — 무한 루프 방지, traceroute의 원리), 상위 프로토콜 번호가 있어요. IP는 '최선을 다할 뿐' 도착·순서를 보장하지 않아요. 전송 계층의 <b>포트</b>(0~65535)는 호스트 안의 서비스를 구분해요 — <b>잘 알려진 포트</b>(0~1023, root 권한으로 바인딩: 22 SSH, 25 SMTP, 53 DNS, 80 HTTP, 443 HTTPS), 등록 포트(5432 PostgreSQL, 3306 MySQL, 6379 Redis, 8000·8080 개발 서버), 임시 포트(클라이언트 쪽, 보통 32768~60999 — net.ipv4.ip_local_port_range). 연결 하나는 (출발 IP, 출발 포트, 목적 IP, 목적 포트, 프로토콜) 5튜플로 구분돼요. /etc/services에 이름-포트 대응이 있어요.",
+      "<b>TCP와 UDP</b>: <b>TCP</b> — 연결 지향: <b>3-way 핸드셰이크</b>(SYN → SYN-ACK → ACK)로 연결을 만들고, 순서 번호·확인 응답(ACK)·재전송으로 데이터를 빠짐없이 순서대로 전달하며, 흐름 제어(윈도우)·혼잡 제어로 속도를 조절해요. 종료는 FIN 교환, 먼저 끊은 쪽은 <b>TIME_WAIT</b> 상태로 잠시 남아요. 상태 확인: <b>ss -tan</b>(LISTEN, SYN-SENT, ESTABLISHED, TIME_WAIT, CLOSE_WAIT — CLOSE_WAIT가 계속 쌓이면 앱이 소켓을 닫지 않는 버그), ss -s(요약). <b>UDP</b> — 연결·재전송·순서 보장 없이 데이터그램을 보내 가볍고 빠름: DNS 조회, NTP, DHCP, 스트리밍·게임, 그리고 HTTP/3의 QUIC(UDP 위에서 자체적으로 신뢰성 구현). 실무 문제의 상당수는 '연결 자체가 안 됨'(라우팅·방화벽 — SYN에 응답 없음 = 타임아웃, RST = 포트 닫힘 'Connection refused')인지 '연결은 되는데 응용이 이상함'인지 계층을 나눠 보는 것으로 빨리 좁혀져요.",
+    ],
+    points: [
+      "4계층: <b>링크(MAC) · 인터넷(IP) · 전송(TCP/UDP) · 응용</b>",
+      "<b>캡슐화</b>: 계층마다 헤더 추가, OSI 7계층 · L4/L7",
+      "<b>IP</b> = 호스트, <b>포트</b> = 프로그램 (22 · 53 · 80 · 443 · 5432)",
+      "<b>TCP</b> 3-way · 순서 · 재전송 / <b>UDP</b> 가벼움(DNS · QUIC)",
+      "<b>ss -tan</b> 상태, timeout(경로·방화벽) vs refused(포트 닫힘)",
+    ],
+    practice: [
+      { tag: "Django", text: "gunicorn 앞의 nginx에서 'connect() failed (111: Connection refused)'는 gunicorn이 그 주소·포트에서 대기하지 않는다는 뜻(프로세스 죽음·바인딩 주소 다름)이고, 'upstream timed out'은 연결은 됐지만 응답이 늦다는 뜻이에요. 오류 종류로 계층을 먼저 구분하세요." },
+      { tag: "AWS", text: "ALB는 HTTP(L7), NLB는 TCP·UDP(L4)에서 동작해요. 보안 그룹은 TCP·UDP 포트 단위 허용이고, '연결 시간 초과'는 대개 보안 그룹·NACL·라우팅 문제, 'Connection refused'는 인스턴스에 도달했지만 그 포트에 서비스가 없다는 신호예요." },
+    ],
+    tables: [{
+      title: "TCP vs UDP",
+      head: ["", "TCP", "UDP"],
+      rows: [
+        ["연결", "있음 (3-way 핸드셰이크)", "없음"],
+        ["신뢰성 · 순서", "보장 (재전송)", "보장 안 함"],
+        ["속도 · 부담", "상대적으로 무거움", "가벼움"],
+        ["예", "HTTP/1·2 · SSH · DB", "DNS · NTP · DHCP · QUIC"],
+      ],
+    }],
+    terms: [
+      ["TCP/IP", "인터넷의 4계층 통신 프로토콜 모음"],
+      ["캡슐화", "각 계층이 데이터에 자기 헤더를 붙여 아래로 넘기는 과정"],
+      ["포트", "호스트 안의 서비스(프로세스)를 구분하는 번호"],
+      ["3-way 핸드셰이크", "SYN · SYN-ACK · ACK로 TCP 연결을 맺는 절차"],
+      ["TIME_WAIT", "TCP 연결을 먼저 끊은 쪽이 잠시 머무는 상태"],
+    ],
+  },
+
+  /* ---------- 13-3 서브넷 ---------- */
+  {
+    id: "subnetting", file: "ch13/03-subnetting.html",
+    title: "서브넷과 CIDR",
+    summary: "IPv4 주소는 32비트이고 /24 같은 프리픽스가 네트워크 부분의 길이를 뜻한다. 같은 서브넷 안은 직접, 밖은 게이트웨이를 거쳐 통신한다. 사설 대역(10·172.16·192.168)과 주소 계산을 이해한다",
+    analogy: {
+      icon: "🏘️", title: "동 번호와 호수",
+      text: [
+        "주소 '<b>101동 1503호</b>'에서 동(네트워크)이 같으면 엘리베이터로 바로 가고, 동이 다르면 <b>단지 정문(게이트웨이)</b>을 거쳐 가요.",
+        "<b>/24</b>는 '앞 24비트까지가 동 번호'라는 표시예요. 동을 크게 잡으면 호수가 많아지고, 작게 잡으면 동이 많아져요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "addr", kind: "box", label: "10.0.1.15/24", x: 20, y: 30, w: 200, h: 50, color: "blue" },
+        { id: "netp", kind: "box", label: "네트워크 10.0.1.0 (앞 24비트)", x: 260, y: 30, w: 250, h: 50, color: "green" },
+        { id: "host", kind: "box", label: "호스트 .15 (뒤 8비트)", x: 540, y: 30, w: 230, h: 50, color: "orange" },
+        { id: "calc", kind: "box", label: "/24 = 256개 (사용 254) · /16 = 65,536 · /28 = 16", x: 20, y: 120, w: 750, h: 44, color: "purple", hidden: true },
+        { id: "same", kind: "box", label: "같은 서브넷 → 직접 (ARP)", x: 20, y: 190, w: 370, h: 44, color: "green", hidden: true },
+        { id: "diff", kind: "box", label: "다른 서브넷 → 게이트웨이로", x: 410, y: 190, w: 360, h: 44, color: "red", hidden: true },
+        { id: "priv", kind: "box", label: "사설: 10.0.0.0/8 · 172.16.0.0/12 · 192.168.0.0/16", x: 20, y: 260, w: 750, h: 44, color: "blue", hidden: true },
+      ],
+      links: [{ from: "addr", to: "netp" }, { from: "netp", to: "host" }],
+    },
+    steps: [
+      { title: "주소의 두 부분", text: "IPv4 주소 32비트는 <b>네트워크 부분</b>과 <b>호스트 부분</b>으로 나뉘어요. <b>/24</b>(서브넷 마스크 255.255.255.0)는 앞 24비트가 네트워크예요.",
+        do: [{ move: { path: "addr netp host", label: "분리", color: "blue" } }] },
+      { title: "크기 계산", text: "호스트 비트가 n개면 주소 <b>2ⁿ개</b>. /24는 256개(네트워크·브로드캐스트 빼고 254). 프리픽스가 1 커지면 절반이 돼요.",
+        do: [{ show: "calc" }, { hl: "calc" }] },
+      { title: "같은 서브넷", text: "목적지가 <b>같은 서브넷</b>이면 ARP로 MAC을 찾아 <b>직접</b> 보내요(13-4).",
+        do: [{ show: "same" }, { hl: "same" }] },
+      { title: "다른 서브넷", text: "다른 서브넷이면 <b>기본 게이트웨이(라우터)</b>에 넘겨요. 그래서 마스크가 틀리면 '옆 서버와 통신이 안 되는' 문제가 생겨요.",
+        do: [{ show: "diff" }, { hl: "diff" }] },
+      { title: "사설 대역", text: "<b>10/8, 172.16/12, 192.168/16</b>은 인터넷에 라우팅되지 않는 사설 주소예요. 밖으로 나갈 땐 NAT로 공인 IP로 바꿔요.",
+        do: [{ show: "priv" }, { hl: "priv" }] },
+    ],
+    explain: [
+      "<b>IPv4 주소와 프리픽스</b>: IPv4 주소는 32비트를 8비트씩 끊어 10진수로 쓴 것(10.0.1.15)이에요. <b>CIDR 표기</b> /n은 앞 n비트가 <b>네트워크 부분</b>, 나머지가 <b>호스트 부분</b>이라는 뜻이고, 같은 의미를 서브넷 마스크(/24 = 255.255.255.0, /16 = 255.255.0.0, /26 = 255.255.255.192)로도 써요. 주소와 마스크를 비트 AND하면 <b>네트워크 주소</b>(10.0.1.0), 호스트 비트를 모두 1로 하면 <b>브로드캐스트 주소</b>(10.0.1.255)가 나오고, 이 둘은 호스트에 쓸 수 없어요. 크기는 2^(32-n) — /24 = 256(호스트 254), /25 = 128, /26 = 64, /28 = 16, /30 = 4, /32 = 단일 호스트, /16 = 65,536, /8 = 약 1,677만. 계산이 헷갈리면 ipcalc·sipcalc 도구나 python3 -c \"import ipaddress; …\"로 확인해요.",
+      "<b>같은 서브넷 vs 다른 서브넷</b>: 호스트가 패킷을 보낼 때 '목적지가 내 서브넷 안인가?'를 자기 주소·마스크로 판단해요. 같으면 ARP로 목적지의 MAC을 알아내 <b>직접</b> 전달(13-4), 다르면 라우팅 표의 <b>게이트웨이</b>(보통 기본 게이트웨이, 서브넷의 .1)에 넘겨요(13-6). 그래서 마스크를 잘못 설정하면(예: /16이어야 할 곳에 /24) 실제로 같은 네트워크의 호스트를 '남'으로 판단하거나 그 반대가 되어 통신이 안 돼요. <b>서브넷 나누기(subnetting)</b>: 큰 대역(10.0.0.0/16)을 용도별 작은 대역(10.0.1.0/24 웹, 10.0.2.0/24 DB…)으로 나눠 브로드캐스트 범위를 줄이고, 보안 정책(방화벽·보안 그룹·NACL)을 서브넷 단위로 적용해요. 반대로 여러 대역을 하나로 요약하는 것을 슈퍼넷·경로 요약이라 해요.",
+      "<b>사설 주소와 IPv6</b>: RFC 1918 <b>사설 대역</b> — <b>10.0.0.0/8, 172.16.0.0/12(172.16~172.31), 192.168.0.0/16</b> — 은 인터넷에 라우팅되지 않아 조직 내부에서 자유롭게 쓰고, 인터넷으로 나갈 때는 NAT(라우터·NAT 게이트웨이)가 공인 IP로 바꿔 줘요. 그 밖의 특수 대역: 127.0.0.0/8(루프백), 169.254.0.0/16(링크 로컬 — AWS 인스턴스 메타데이터 169.254.169.254), 100.64.0.0/10(CGNAT), 0.0.0.0/0(모든 주소 — '기본 경로'). VPC·온프레미스·VPN·도커(172.17.0.0/16 기본)·쿠버네티스 대역이 <b>겹치지 않게 설계</b>하는 것이 중요해요 — 나중에 VPC 피어링이나 VPN 연결 시 겹치면 라우팅이 불가능해요. <b>IPv6</b>는 128비트(2001:db8::/32 표기), 보통 서브넷은 /64이고, NAT 없이 모든 장치가 전역 주소를 가질 수 있어 방화벽 정책이 더 중요해요.",
+    ],
+    points: [
+      "<b>/n</b> = 앞 n비트가 네트워크, 마스크 255.255.255.0 = /24",
+      "크기 <b>2^(32-n)</b>: /24=256(254) · /26=64 · /28=16 · /16=65,536",
+      "같은 서브넷은 <b>직접(ARP)</b>, 다르면 <b>게이트웨이</b> — 마스크 오류 주의",
+      "사설 <b>10/8 · 172.16/12 · 192.168/16</b>, 밖으로는 NAT",
+      "대역 <b>겹치지 않게 설계</b>(VPC · VPN · 도커), IPv6 /64",
+    ],
+    practice: [
+      { tag: "AWS", text: "VPC를 10.0.0.0/16으로 만들고 AZ별 퍼블릭·프라이빗 서브넷을 /24씩 나누는 게 흔한 설계예요. 사내망이 이미 10.0.0.0/16을 쓰고 있다면 VPN 연결 시 겹치니, 처음부터 10.20.0.0/16처럼 다른 대역을 고르세요. AWS는 서브넷마다 앞 4개와 마지막 1개 주소를 예약해 /24에서 251개만 쓸 수 있어요." },
+      { tag: "Django", text: "Django의 ALLOWED_HOSTS나 DRF 스로틀링에서 '내부망 요청'을 판단할 때 문자열 비교 대신 Python ipaddress 모듈(ip_address(x) in ip_network('10.0.0.0/8'))을 쓰면 CIDR 범위를 정확히 판별할 수 있어요." },
+    ],
+    tables: [{
+      title: "자주 쓰는 프리픽스",
+      head: ["프리픽스", "마스크", "주소 수", "호스트 수"],
+      rows: [
+        ["/16", "255.255.0.0", "65,536", "65,534"],
+        ["/24", "255.255.255.0", "256", "254"],
+        ["/26", "255.255.255.192", "64", "62"],
+        ["/28", "255.255.255.240", "16", "14"],
+        ["/32", "255.255.255.255", "1", "단일 호스트"],
+      ],
+    }],
+    terms: [
+      ["CIDR", "주소/프리픽스 길이로 네트워크를 표기하는 방식"],
+      ["서브넷 마스크", "네트워크 부분을 1로 표시한 32비트 값"],
+      ["브로드캐스트 주소", "서브넷의 모든 호스트를 뜻하는 마지막 주소"],
+      ["사설 IP", "인터넷에 라우팅되지 않는 내부용 주소 대역"],
+      ["NAT", "사설 주소를 공인 주소로 바꿔 주는 주소 변환"],
+    ],
+  },
+
+  /* ---------- 13-4 이더넷과 ARP ---------- */
+  {
+    id: "ethernet-arp", file: "ch13/04-ethernet-arp.html",
+    title: "이더넷과 ARP · RARP",
+    summary: "같은 네트워크 안의 전달은 이더넷 프레임과 MAC 주소로 이뤄진다. ARP는 'IP x는 누구 MAC이야?'를 브로드캐스트로 물어 IP를 MAC으로 바꾸고, ip neigh로 그 결과(이웃 표)를 본다. RARP는 반대 방향의 옛 방식이다",
+    analogy: {
+      icon: "📣", title: "사무실에서 이름 부르기",
+      text: [
+        "같은 층 사무실에서 서류를 전하려면 '<b>김철수 씨 자리가 어디죠?</b>'라고 <b>크게 외쳐요(브로드캐스트)</b>. 김철수 씨가 '<b>여기요, 3번 책상</b>'이라고 답하면 메모해 둬요.",
+        "IP가 이름, MAC이 책상 번호, 외치는 것이 <b>ARP</b>, 메모가 <b>ARP 캐시</b>예요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "a", kind: "box", label: "A 10.0.1.15 · MAC aa:..", x: 20, y: 40, w: 230, h: 50, color: "blue" },
+        { id: "sw", kind: "box", label: "스위치 (같은 네트워크)", x: 300, y: 40, w: 200, h: 50, color: "purple" },
+        { id: "b", kind: "box", label: "B 10.0.1.20 · MAC bb:..", x: 550, y: 40, w: 220, h: 50, color: "green" },
+        { id: "req", kind: "box", label: "ARP 요청(브로드캐스트): 10.0.1.20 누구?", x: 20, y: 130, w: 370, h: 44, color: "orange", hidden: true },
+        { id: "rep", kind: "box", label: "ARP 응답: 나야, bb:..", x: 410, y: 130, w: 360, h: 44, color: "green", hidden: true },
+        { id: "cache", kind: "box", label: "ip neigh: 10.0.1.20 lladdr bb:.. REACHABLE", x: 20, y: 200, w: 750, h: 44, color: "blue", hidden: true },
+        { id: "gw", kind: "box", label: "다른 서브넷이면 게이트웨이의 MAC을 ARP · RARP는 옛 역방향(→ DHCP)", x: 20, y: 265, w: 750, h: 44, color: "red", hidden: true },
+      ],
+      links: [{ from: "a", to: "sw" }, { from: "sw", to: "b" }],
+    },
+    steps: [
+      { title: "이더넷과 MAC", text: "같은 네트워크 안에서는 <b>이더넷 프레임</b>이 <b>MAC 주소</b>(48비트, NIC 고유)로 전달돼요. 스위치는 MAC을 보고 포트로 보내요.",
+        do: [{ hl: "a sw b" }] },
+      { title: "ARP 요청", text: "A는 B의 IP만 알아요. '<b>10.0.1.20의 MAC은?</b>'을 모두에게 <b>브로드캐스트</b>해요.",
+        do: [{ show: "req" }, { move: { path: "a sw b", label: "누구?", color: "orange" } }] },
+      { title: "ARP 응답", text: "B만 자기 MAC으로 <b>직접 응답</b>해요. 이제 A는 B에게 프레임을 보낼 수 있어요.",
+        do: [{ show: "rep" }, { move: { path: "b sw a", label: "나야", color: "green" } }] },
+      { title: "캐시", text: "결과는 <b>ARP(이웃) 캐시</b>에 잠시 저장돼요. <b>ip neigh</b>로 보고, 문제가 있으면 ip neigh flush로 비워요.",
+        do: [{ show: "cache" }, { hl: "cache" }] },
+      { title: "게이트웨이와 RARP", text: "다른 서브넷으로 갈 땐 <b>게이트웨이의 MAC</b>을 ARP해요. <b>RARP</b>(MAC → IP)는 예전 방식이고 지금은 DHCP가 대신해요.",
+        do: [{ show: "gw" }, { hl: "gw" }] },
+    ],
+    explain: [
+      "<b>이더넷과 MAC</b>: 링크 계층에서 같은 네트워크(브로드캐스트 도메인 — 하나의 스위치망·VLAN·클라우드 서브넷) 안의 전달은 <b>이더넷 프레임</b>이 담당해요. 프레임 헤더에는 목적지·출발지 <b>MAC 주소</b>(48비트, aa:bb:cc:dd:ee:ff 형식, 앞 24비트는 제조사 식별)와 상위 프로토콜 종류(IPv4, IPv6, ARP)가 있고, 보통 최대 1500바이트의 데이터(<b>MTU</b>)를 실어요(점보 프레임 9001 — AWS VPC 내부 지원). <b>스위치</b>는 포트별로 학습한 MAC 표를 보고 프레임을 해당 포트로만 보내고, 목적지가 ff:ff:ff:ff:ff:ff(브로드캐스트)면 모든 포트로 보내요. 라우터를 넘어가면 MAC 헤더는 매 구간 새로 쓰이고 IP 헤더는 그대로 유지돼요. ip link show로 인터페이스의 MAC(link/ether)과 MTU를 확인해요.",
+      "<b>ARP(Address Resolution Protocol)</b>: IP 패킷을 보내려면 다음 구간 장비의 MAC을 알아야 해요. 목적지가 같은 서브넷이면 그 호스트, 다르면 <b>게이트웨이</b>의 MAC이 필요하죠. ARP는 (1) '이 IP를 가진 장비는 MAC을 알려 달라'는 <b>요청을 브로드캐스트</b>하고, (2) 해당 장비가 자기 MAC으로 <b>유니캐스트 응답</b>하며, (3) 결과를 <b>ARP 캐시</b>(리눅스는 neighbor table)에 잠시 저장해요. <b>ip neigh</b>(ip n)로 보면 IP, 인터페이스, lladdr(MAC), 상태(REACHABLE, STALE, DELAY, FAILED, INCOMPLETE)가 나와요 — FAILED·INCOMPLETE면 그 IP의 장비가 응답하지 않는 것(꺼짐·다른 서브넷·잘못된 마스크). 관련 도구: arping 10.0.1.1(ARP로 생존 확인 — ICMP가 막혀도 동작), sudo ip neigh flush dev ens5. IP를 다른 서버로 옮기면(가상 IP 장애 조치) Gratuitous ARP로 주변의 캐시를 갱신해요. IPv6는 ARP 대신 NDP(ICMPv6 Neighbor Discovery)를 써요.",
+      "<b>RARP와 보안·클라우드</b>: <b>RARP</b>(Reverse ARP)는 반대로 'MAC은 아는데 내 IP가 뭐지?'를 묻던 프로토콜로, 디스크 없는 워크스테이션 부팅에 쓰였지만 IP만 줄 수 있어 BOOTP를 거쳐 <b>DHCP</b>(13-5)로 대체됐어요 — 지금은 역사적 개념이에요. ARP는 인증이 없어서 같은 네트워크의 공격자가 거짓 응답으로 게이트웨이인 척하는 <b>ARP 스푸핑</b>(중간자 공격)이 가능해요 — 스위치의 Dynamic ARP Inspection, 정적 ARP, 그리고 무엇보다 <b>TLS 암호화</b>로 대응해요. AWS VPC 같은 클라우드 네트워크는 하이퍼바이저가 ARP에 직접 응답하고 브로드캐스트·멀티캐스트를 지원하지 않아서, 온프레미스식 가상 IP(keepalived의 VRRP) 장애 조치가 그대로는 동작하지 않아요 — 대신 탄력적 IP·보조 IP 재할당 API나 로드 밸런서를 써요.",
+    ],
+    points: [
+      "같은 네트워크 = <b>이더넷 프레임 + MAC</b>, 스위치가 전달, MTU 1500",
+      "<b>ARP</b>: IP → MAC, 요청은 <b>브로드캐스트</b> · 응답은 직접",
+      "다른 서브넷이면 <b>게이트웨이의 MAC</b>을 ARP",
+      "<b>ip neigh</b>(REACHABLE · STALE · FAILED), arping, flush",
+      "<b>RARP</b>는 옛 방식 → DHCP, ARP 스푸핑, 클라우드는 브로드캐스트 없음",
+    ],
+    practice: [
+      { tag: "AWS", text: "온프레미스에서 keepalived(VRRP)로 가상 IP를 옮기던 고가용성 구성은 VPC에서 브로드캐스트·Gratuitous ARP가 동작하지 않아 그대로 쓰기 어려워요. 장애 조치 스크립트에서 AWS API로 보조 프라이빗 IP나 탄력적 IP를 재할당하거나, NLB·ALB를 앞에 두는 방식으로 바꾸세요." },
+      { tag: "실무", text: "같은 서브넷의 서버와 ping이 안 되는데 ip neigh에 그 IP가 FAILED로 보인다면, 상대가 ARP에 응답하지 않는 것이에요(꺼짐, 다른 VLAN, 마스크 설정 오류). 방화벽 문제라면 ARP는 되고 ping만 막히는 경우가 많아 구분에 도움이 돼요." },
+    ],
+    tables: [{
+      title: "ARP 이웃 상태",
+      head: ["상태", "의미"],
+      rows: [
+        ["REACHABLE", "최근 확인된 정상 항목"],
+        ["STALE", "오래됐지만 쓸 수 있음 (다음 사용 시 확인)"],
+        ["DELAY · PROBE", "확인 중"],
+        ["FAILED · INCOMPLETE", "응답 없음 (장비 없음·다른 네트워크)"],
+        ["PERMANENT", "수동으로 고정한 항목"],
+      ],
+    }],
+    terms: [
+      ["MAC 주소", "네트워크 인터페이스의 48비트 하드웨어 주소"],
+      ["이더넷 프레임", "링크 계층에서 MAC 주소로 전달되는 데이터 단위"],
+      ["ARP", "IP 주소에 해당하는 MAC 주소를 알아내는 프로토콜"],
+      ["ARP 캐시", "ARP 결과를 잠시 저장하는 이웃 표 (ip neigh)"],
+      ["RARP", "MAC으로 IP를 얻던 옛 프로토콜 (DHCP로 대체)"],
+    ],
+  },
+
+  /* ---------- 13-5 DHCP ---------- */
+  {
+    id: "dhcp", file: "ch13/05-dhcp.html",
+    title: "DHCP",
+    summary: "DHCP는 부팅한 호스트에 IP 주소·서브넷 마스크·게이트웨이·DNS 서버를 자동으로 빌려준다. Discover·Offer·Request·Ack 4단계로 임대(lease)를 받고, 만료 전에 갱신한다. 서버는 보통 고정 주소나 예약을 쓴다",
+    analogy: {
+      icon: "🏨", title: "호텔 체크인",
+      text: [
+        "호텔에 도착하면 프런트가 <b>방 번호(IP)</b>, <b>엘리베이터 위치(게이트웨이)</b>, <b>안내 데스크 번호(DNS)</b>를 알려 주고 <b>숙박 기간(임대 시간)</b>을 정해 줘요.",
+        "더 머물려면 기간이 끝나기 전에 <b>연장</b>해요. 단골(서버)은 늘 같은 방을 <b>예약</b>해 두고요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "c", kind: "box", label: "새 호스트 (주소 없음)", x: 20, y: 130, w: 200, h: 56, color: "blue" },
+        { id: "s", kind: "box", label: "DHCP 서버", x: 560, y: 130, w: 210, h: 56, color: "green" },
+        { id: "d", kind: "box", label: "① Discover (브로드캐스트)", x: 270, y: 20, w: 240, h: 40, color: "orange", hidden: true },
+        { id: "o", kind: "box", label: "② Offer: 10.0.1.15 줄게", x: 270, y: 70, w: 240, h: 40, color: "green", hidden: true },
+        { id: "r", kind: "box", label: "③ Request: 그걸로 할게", x: 270, y: 200, w: 240, h: 40, color: "orange", hidden: true },
+        { id: "a", kind: "box", label: "④ Ack: 확정, 임대 1시간", x: 270, y: 250, w: 240, h: 40, color: "green", hidden: true },
+        { id: "opt", kind: "box", label: "IP · 마스크 · 게이트웨이 · DNS · 임대 시간", x: 20, y: 300, w: 750, h: 26, color: "purple", hidden: true },
+      ],
+      links: [{ from: "c", to: "s", dashed: true }],
+    },
+    steps: [
+      { title: "Discover", text: "주소가 없는 호스트가 '<b>DHCP 서버 있나요?</b>'를 브로드캐스트해요(UDP 67·68).",
+        do: [{ show: "d" }, { move: { path: "c s", label: "Discover", color: "orange" } }] },
+      { title: "Offer", text: "서버가 빌려줄 수 있는 <b>주소와 설정</b>을 제안해요.",
+        do: [{ show: "o" }, { move: { path: "s c", label: "Offer", color: "green" } }] },
+      { title: "Request · Ack", text: "호스트가 그 주소를 <b>요청</b>하고, 서버가 <b>확정(Ack)</b>하면 사용을 시작해요. 줄여서 <b>DORA</b>.",
+        do: [{ show: "r a" }, { move: [{ path: "c s", label: "Request", color: "orange" }, { path: "s c", label: "Ack", color: "green", delay: 700 }] }] },
+      { title: "받는 정보", text: "IP뿐 아니라 <b>서브넷 마스크, 기본 게이트웨이, DNS 서버, 도메인, 임대 시간</b>을 함께 받아요.",
+        do: [{ show: "opt" }, { hl: "opt" }] },
+      { title: "임대와 갱신", text: "임대는 기한이 있어 <b>절반쯤 지나면 갱신</b>해요. 서버처럼 주소가 바뀌면 안 되는 장비는 <b>고정 IP나 예약</b>을 써요.",
+        do: [{ hl: "c s" }] },
+    ],
+    explain: [
+      "<b>DHCP의 역할</b>: DHCP(Dynamic Host Configuration Protocol)는 네트워크에 연결된 호스트에 <b>IP 주소와 네트워크 설정</b>을 자동으로 나눠 주는 프로토콜이에요. 사람이 서버마다 주소를 손으로 정하면 중복·오타가 생기지만, DHCP 서버가 주소 풀(범위)을 관리하며 겹치지 않게 <b>임대(lease)</b>해 줘요. 함께 주는 정보(옵션): 서브넷 마스크, <b>기본 게이트웨이</b>(router), <b>DNS 서버</b>와 검색 도메인, NTP 서버, 임대 시간, 호스트 이름, PXE 네트워크 부팅 정보 등. 클라이언트는 UDP 68, 서버는 UDP 67을 쓰고, 처음엔 주소가 없으니 브로드캐스트로 시작해요. 다른 서브넷의 DHCP 서버를 쓰려면 라우터가 <b>DHCP 릴레이</b>(ip helper)로 전달해요.",
+      "<b>DORA 과정과 임대</b>: (1) <b>Discover</b> — 클라이언트가 브로드캐스트로 서버를 찾음, (2) <b>Offer</b> — 서버가 주소와 옵션을 제안, (3) <b>Request</b> — 클라이언트가 그 제안을 받아들이겠다고 요청(여러 서버가 제안했으면 하나를 고름), (4) <b>Ack</b> — 서버가 확정. 임대에는 기한이 있어 클라이언트는 보통 임대 시간의 50%(T1)에 서버에 직접 갱신을 요청하고, 실패하면 87.5%(T2)에 아무 서버에게나 요청하며, 만료되면 주소를 반납하고 처음부터 다시 해요. 같은 클라이언트(MAC·클라이언트 ID)는 보통 이전 주소를 다시 받아요. 서버가 응답하지 않으면 169.254.x.x 링크 로컬 주소가 붙기도 해요 — 'DHCP 실패'의 신호.",
+      "<b>리눅스에서 확인과 서버 주소 정책</b>: 리눅스 클라이언트는 배포판 도구에 내장된 DHCP 클라이언트(systemd-networkd, NetworkManager의 내부 클라이언트, dhclient·dhcpcd)를 써요. 확인: ip a의 'dynamic'과 valid_lft(남은 임대 시간), networkctl status ens5, nmcli dev show, journalctl -u systemd-networkd(또는 NetworkManager)로 DHCP 로그, 임대 파일 /var/lib/dhcp/·/run/systemd/netif/leases/. 수동 갱신: sudo dhclient -r && sudo dhclient ens5, nmcli con up, networkctl renew ens5. 서버 운영에서는 IP가 바뀌면 안 되는 장비(DB, DNS, 게이트웨이)에 <b>정적 IP</b>(netplan의 addresses·routes·nameservers)나 DHCP <b>예약</b>(MAC에 고정 주소)을 써요. 클라우드(AWS VPC)는 DHCP로 주소를 주지만, 프라이빗 IP는 ENI에 고정돼 인스턴스가 재시작해도 그대로이고, DNS 서버 등 옵션은 VPC의 <b>DHCP 옵션 세트</b>로 바꿔요. 사내 DHCP 서버로는 ISC Kea, dnsmasq 등이 쓰여요.",
+    ],
+    points: [
+      "DHCP = <b>IP · 마스크 · 게이트웨이 · DNS</b> 자동 할당 (UDP 67/68)",
+      "<b>DORA</b>: Discover → Offer → Request → Ack",
+      "<b>임대</b>: 50%에 갱신, 실패 시 169.254.x.x",
+      "확인: <b>ip a(dynamic · valid_lft) · networkctl · nmcli · 로그</b>",
+      "서버는 <b>정적 IP · DHCP 예약</b>, AWS는 DHCP 옵션 세트",
+    ],
+    practice: [
+      { tag: "AWS", text: "VPC의 인스턴스는 DHCP로 주소를 받지만 프라이빗 IP는 ENI에 고정돼 재부팅해도 같아요. 사내 DNS를 쓰려면 OS의 resolv.conf를 고치기보다 VPC DHCP 옵션 세트나 Route 53 Resolver 규칙으로 설정해야 인스턴스를 새로 만들어도 유지돼요." },
+      { tag: "실무", text: "사무실·IDC에서 서버 IP가 어느 날 바뀌어 서비스가 끊겼다면 DHCP 임대 만료·재할당 때문일 수 있어요. 서버는 정적 IP로 설정하거나 DHCP 서버에서 MAC 예약을 걸어 두세요." },
+    ],
+    tables: [{
+      title: "DHCP가 주는 주요 정보",
+      head: ["옵션", "예"],
+      rows: [
+        ["IP 주소 · 마스크", "10.0.1.15/24"],
+        ["기본 게이트웨이", "10.0.1.1"],
+        ["DNS 서버 · 도메인", "10.0.0.2 · ec2.internal"],
+        ["임대 시간", "3600초"],
+        ["NTP 서버 등", "169.254.169.123"],
+      ],
+    }],
+    terms: [
+      ["DHCP", "네트워크 설정을 자동으로 할당하는 프로토콜"],
+      ["DORA", "Discover · Offer · Request · Ack 할당 절차"],
+      ["임대(lease)", "DHCP로 받은 주소를 쓸 수 있는 기한"],
+      ["DHCP 예약", "특정 MAC에 항상 같은 주소를 주는 설정"],
+      ["DHCP 릴레이", "다른 서브넷의 DHCP 서버로 요청을 전달하는 기능"],
+    ],
+  },
+
+  /* ---------- 13-6 IP 라우팅 ---------- */
+  {
+    id: "routing", file: "ch13/06-routing.html",
+    title: "IP 라우팅",
+    summary: "라우팅 표는 목적지 대역별로 '어느 게이트웨이·인터페이스로 보낼지'를 정한다. 가장 구체적인 경로(최장 일치)가 이기고, 맞는 게 없으면 기본 경로(0.0.0.0/0)로 간다. ip route로 보고 추가하며, ip route get으로 실제 경로를 확인한다",
+    analogy: {
+      icon: "🗺️", title: "도로 표지판",
+      text: [
+        "교차로마다 표지판이 있어요: '<b>서울시 강남구 → 왼쪽</b>', '<b>서울시 → 직진</b>', '<b>그 외 모든 곳 → 고속도로(기본 경로)</b>'.",
+        "목적지에 맞는 표지판이 여러 개면 <b>더 구체적인 것</b>(강남구)을 따라요. 이게 라우팅의 최장 일치예요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "pkt", kind: "box", label: "목적지 10.8.3.4", x: 20, y: 130, w: 170, h: 56, color: "blue" },
+        { id: "r1", kind: "box", label: "10.0.1.0/24 dev ens5 (직접 연결)", x: 250, y: 30, w: 330, h: 40, color: "green" },
+        { id: "r2", kind: "box", label: "10.8.0.0/16 via 10.0.1.254 (VPN)", x: 250, y: 85, w: 330, h: 40, color: "orange" },
+        { id: "r3", kind: "box", label: "default via 10.0.1.1 (그 외 전부)", x: 250, y: 140, w: 330, h: 40, color: "purple" },
+        { id: "win", kind: "box", label: "최장 일치 → /16 선택", x: 610, y: 85, w: 160, h: 40, color: "red", hidden: true },
+        { id: "get", kind: "box", label: "ip route get 10.8.3.4 → via 10.0.1.254 dev ens5", x: 20, y: 220, w: 750, h: 40, color: "blue", hidden: true },
+        { id: "fw", kind: "box", label: "라우터 역할: net.ipv4.ip_forward=1 · 정책 라우팅 ip rule", x: 20, y: 275, w: 750, h: 40, color: "orange", hidden: true },
+      ],
+      links: [{ from: "pkt", to: "r1", dashed: true }, { from: "pkt", to: "r2" }, { from: "pkt", to: "r3", dashed: true }, { id: "lw", from: "r2", to: "win", hidden: true }],
+    },
+    steps: [
+      { title: "라우팅 표", text: "<b>ip route</b>는 '목적지 대역 → 게이트웨이(via)·인터페이스(dev)' 목록이에요. 직접 연결된 서브넷은 자동으로 들어가요.",
+        do: [{ hl: "r1 r2 r3" }] },
+      { title: "기본 경로", text: "<b>default</b>(0.0.0.0/0)는 '맞는 경로가 없으면 여기로'예요. 보통 서브넷의 라우터(.1)를 가리켜요.",
+        do: [{ hl: "r3" }] },
+      { title: "최장 일치", text: "목적지에 맞는 경로가 여럿이면 <b>프리픽스가 가장 긴(구체적인) 경로</b>를 골라요. 10.8.3.4는 /16 경로로 가요.",
+        do: [{ show: "win lw" }, { move: { path: "pkt r2 win", label: "선택", color: "red" } }] },
+      { title: "실제 경로 확인", text: "<b>ip route get 목적지</b>로 커널이 실제로 고르는 게이트웨이·인터페이스·출발 IP를 확인해요. 문제 해결의 핵심 명령이에요.",
+        do: [{ show: "get" }, { hl: "get" }] },
+      { title: "추가와 전달", text: "<b>ip route add 대역 via 게이트웨이</b>(임시), 영구는 netplan·nmcli. 리눅스를 라우터로 쓰려면 <b>ip_forward=1</b>.",
+        do: [{ show: "fw" }, { hl: "fw" }] },
+    ],
+    explain: [
+      "<b>라우팅 표</b>: 호스트·라우터는 패킷을 보낼 때마다 목적지 IP를 <b>라우팅 표</b>에서 찾아 다음 홉(next hop)을 정해요. <b>ip route</b>(ip r) 출력의 각 줄: <b>목적지 대역</b>(10.8.0.0/16 또는 default = 0.0.0.0/0), <b>via 게이트웨이</b>(다음 라우터 — 같은 서브넷 안에 있어야 함), <b>dev 인터페이스</b>, proto(경로 출처 — kernel 직접 연결, dhcp, static, bgp), scope link(게이트웨이 없이 직접 도달), src(출발 IP), metric(같은 대역 경로 간 우선순위 — 작을수록 우선). 인터페이스에 주소를 붙이면 그 서브넷 경로(10.0.1.0/24 dev ens5 proto kernel scope link)가 자동으로 생겨요. 기본 게이트웨이는 보통 DHCP로 받아요.",
+      "<b>경로 선택 규칙</b>: (1) <b>최장 일치(longest prefix match)</b> — 목적지에 맞는 경로 중 프리픽스가 가장 긴 것을 선택(/32 > /24 > /16 > /0), (2) 같은 프리픽스면 metric이 작은 것, (3) 아무것도 맞지 않으면 <b>default</b>, default도 없으면 'Network is unreachable'. <b>ip route get 8.8.8.8</b>은 실제로 선택되는 경로·인터페이스·출발 IP를 보여 줘서 '왜 이 트래픽이 VPN으로 안 가지?', '어느 NIC로 나가지?'를 바로 확인해요. 응답 패킷의 경로도 중요해요 — 요청은 A 경로로 왔는데 응답이 B 경로로 나가면(비대칭 라우팅) 방화벽·NAT에서 막힐 수 있어요. 여러 인터페이스·여러 게이트웨이 상황에서 출발지에 따라 다른 표를 쓰려면 <b>정책 라우팅</b>(ip rule, 여러 라우팅 테이블)을 써요 — AWS에서 ENI를 여러 개 붙였을 때 흔히 필요해요.",
+      "<b>경로 추가와 라우터 역할</b>: 임시 — sudo ip route add 10.8.0.0/16 via 10.0.1.254, sudo ip route del …, sudo ip route replace default via 10.0.1.1. 영구 — netplan의 routes: (to, via), nmcli con mod … +ipv4.routes '10.8.0.0/16 10.0.1.254', networkd의 [Route]. 리눅스를 <b>라우터·NAT 게이트웨이·VPN 서버</b>로 쓰려면 다른 인터페이스로 온 패킷을 넘겨 주는 <b>IP 포워딩</b>을 켜야 해요 — sysctl -w net.ipv4.ip_forward=1(영구는 /etc/sysctl.d/), 그리고 보통 NAT(iptables/nftables의 MASQUERADE, 14장)를 함께 써요. 도커·쿠버네티스는 이 기능을 자동으로 켜요. 라우팅 문제 해결 순서: ip a(내 주소·마스크) → ip route(기본 경로 있나) → ip route get 목적지 → ping 게이트웨이 → traceroute 목적지(어디서 끊기나, 16장). 대규모 네트워크의 라우터들은 BGP·OSPF 같은 동적 라우팅 프로토콜로 경로를 서로 교환해요.",
+    ],
+    points: [
+      "라우팅 표: <b>대역 → via 게이트웨이 · dev 인터페이스</b> (ip route)",
+      "<b>최장 일치</b> → metric → <b>default(0.0.0.0/0)</b>",
+      "<b>ip route get 목적지</b>로 실제 경로·출발 IP 확인",
+      "<b>ip route add/del/replace</b>(임시), 영구는 netplan · nmcli",
+      "라우터·NAT: <b>ip_forward=1</b>, 다중 NIC은 <b>정책 라우팅</b>",
+    ],
+    practice: [
+      { tag: "AWS", text: "EC2에 ENI를 두 개 붙였는데 두 번째 IP로 들어온 요청에 응답이 없다면, 응답이 기본 경로(첫 번째 ENI)로 나가는 비대칭 라우팅 때문일 수 있어요. ip rule과 별도 라우팅 테이블로 '출발 IP가 두 번째 ENI 주소면 그 ENI의 게이트웨이로' 규칙을 추가해야 해요(Amazon Linux는 ec2-net-utils가 자동 처리)." },
+      { tag: "실무", text: "VPN에 연결했는데 사내 서버만 안 된다면 ip route get 사내서버IP로 VPN 인터페이스(tun0·wg0)를 타는지 확인하세요. 사내 대역 경로가 없으면 기본 경로로 인터넷에 나가 버려요." },
+    ],
+    tables: [{
+      title: "ip route 출력 읽기",
+      head: ["항목", "의미"],
+      rows: [
+        ["default via 10.0.1.1 dev ens5", "기본 경로 (그 외 모든 목적지)"],
+        ["10.0.1.0/24 dev ens5 scope link", "직접 연결된 서브넷"],
+        ["10.8.0.0/16 via 10.0.1.254", "특정 대역은 다른 라우터로"],
+        ["proto dhcp · static · kernel", "경로의 출처"],
+        ["metric 100", "같은 대역 경로 간 우선순위 (작을수록 우선)"],
+      ],
+    }],
+    terms: [
+      ["라우팅 표", "목적지 대역별 다음 홉을 정한 표"],
+      ["기본 경로", "다른 경로에 맞지 않을 때 쓰는 0.0.0.0/0 경로"],
+      ["최장 일치", "프리픽스가 가장 긴 경로를 우선하는 규칙"],
+      ["IP 포워딩", "받은 패킷을 다른 인터페이스로 넘기는 라우터 기능"],
+      ["정책 라우팅", "출발지 등 조건에 따라 다른 라우팅 표를 쓰는 기능"],
+    ],
+  },
+
+  /* ---------- 13-7 DNS 조회 ---------- */
+  {
+    id: "dns", file: "ch13/07-dns.html",
+    title: "DNS 이름 해석",
+    summary: "리눅스는 /etc/nsswitch.conf 순서에 따라 /etc/hosts를 먼저, 그다음 /etc/resolv.conf의 DNS 서버(대개 systemd-resolved의 127.0.0.53)에 묻는다. dig·getent·resolvectl로 확인하고, 캐시·TTL·검색 도메인을 이해한다",
+    analogy: {
+      icon: "📒", title: "개인 수첩 → 114 안내",
+      text: [
+        "전화번호를 찾을 때 먼저 <b>내 수첩(/etc/hosts)</b>을 보고, 없으면 <b>114 안내(DNS 서버)</b>에 물어요.",
+        "114도 모르면 더 큰 안내 체계(루트 → .com → 도메인 서버)에 차례로 물어봐 줘요. 한 번 알아낸 번호는 <b>잠시 메모(캐시)</b>해 둬요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "app", kind: "box", label: "앱: db.internal 접속", x: 20, y: 130, w: 180, h: 56, color: "blue" },
+        { id: "nss", kind: "box", label: "/etc/nsswitch.conf: files dns", x: 250, y: 130, w: 240, h: 56, color: "purple" },
+        { id: "hosts", kind: "box", label: "/etc/hosts", x: 540, y: 30, w: 230, h: 44, color: "green" },
+        { id: "res", kind: "box", label: "resolv.conf → 127.0.0.53", x: 540, y: 130, w: 230, h: 56, color: "orange" },
+        { id: "up", kind: "box", label: "DNS 서버 (VPC · 사내) → 재귀 조회", x: 540, y: 230, w: 230, h: 56, color: "red", hidden: true },
+        { id: "tools", kind: "box", label: "dig · getent hosts · resolvectl query", x: 20, y: 230, w: 470, h: 44, color: "blue", hidden: true },
+        { id: "ttl", kind: "box", label: "캐시 · TTL · search 도메인", x: 20, y: 290, w: 470, h: 32, color: "green", hidden: true },
+      ],
+      links: [{ from: "app", to: "nss" }, { from: "nss", to: "hosts" }, { from: "nss", to: "res" }, { id: "lu", from: "res", to: "up", hidden: true }],
+    },
+    steps: [
+      { title: "해석 순서", text: "프로그램이 이름을 물으면 C 라이브러리가 <b>/etc/nsswitch.conf</b>의 hosts: 줄 순서(보통 <b>files</b> → <b>dns</b>)대로 찾아요.",
+        do: [{ move: { path: "app nss", label: "이름?", color: "blue" } }] },
+      { title: "/etc/hosts", text: "<b>files</b> = <b>/etc/hosts</b>. 여기 적힌 이름은 DNS보다 먼저 쓰여요. 임시 테스트에 편하지만 잊으면 장애 원인이 돼요.",
+        do: [{ move: { path: "nss hosts", label: "files", color: "green" } }] },
+      { title: "DNS 서버", text: "<b>/etc/resolv.conf</b>의 nameserver에 물어요. Ubuntu 등은 <b>127.0.0.53</b>(systemd-resolved)이 받아서 실제 서버로 전달하고 캐시해요.",
+        do: [{ show: "up lu" }, { move: { path: "nss res up", label: "dns", color: "orange" } }] },
+      { title: "확인 도구", text: "<b>dig 이름</b>(DNS 서버 직접 질의·TTL), <b>getent hosts 이름</b>(앱과 같은 경로, hosts 포함), <b>resolvectl status/query</b>.",
+        do: [{ show: "tools" }, { hl: "tools" }] },
+      { title: "캐시와 검색 도메인", text: "응답은 <b>TTL</b> 동안 캐시돼요. <b>search</b> 도메인이 있으면 짧은 이름(db)에 붙여 db.internal로도 찾아요.",
+        do: [{ show: "ttl" }, { hl: "ttl" }] },
+    ],
+    explain: [
+      "<b>리눅스의 이름 해석 경로</b>: 앱이 getaddrinfo()로 이름을 찾으면 glibc가 <b>/etc/nsswitch.conf</b>의 hosts: 줄(예: files mdns4_minimal [NOTFOUND=return] dns, 또는 files resolve dns) 순서대로 시도해요. <b>files</b>는 <b>/etc/hosts</b>(IP 이름 [별칭] 형식) — DNS보다 먼저 적용되어 테스트·임시 우회에 쓰지만, 남겨 두면 나중에 IP가 바뀌었을 때 원인 찾기 어려운 장애가 돼요. <b>dns</b>는 <b>/etc/resolv.conf</b>의 nameserver(최대 3개), search(검색 도메인), options(timeout, attempts, ndots)를 써요. 그래서 '앱에서는 안 되는데 dig로는 된다'는 상황이 생기는데, dig는 nsswitch·hosts를 거치지 않고 DNS 서버에 직접 묻기 때문이에요 — 앱과 같은 경로로 확인하려면 <b>getent hosts 이름</b>을 써요.",
+      "<b>systemd-resolved</b>: Ubuntu·Fedora 등은 systemd-resolved가 로컬 스텁 리졸버로 동작해 /etc/resolv.conf에 <b>nameserver 127.0.0.53</b>이 적혀 있고(그 파일은 /run/systemd/resolve/stub-resolv.conf로의 심볼릭 링크), 실제 업스트림 DNS 서버는 resolved가 인터페이스별로(DHCP·netplan·VPN에서 받은 값) 관리하며 결과를 캐시해요. 확인: <b>resolvectl status</b>(인터페이스별 DNS 서버·검색 도메인), <b>resolvectl query 이름</b>, resolvectl flush-caches(캐시 비우기), resolvectl statistics. 이런 구조라 resolv.conf를 직접 고치면 덮어써지니 netplan의 nameservers나 /etc/systemd/resolved.conf, NetworkManager 설정으로 바꿔요. RHEL 계열은 NetworkManager가 resolv.conf를 직접 생성하는 경우가 많아요.",
+      "<b>DNS 조회 과정과 도구</b>: 로컬 리졸버가 모르는 이름은 설정된 <b>재귀 DNS 서버</b>(VPC 리졸버 10.0.0.2·169.254.169.253, 사내 DNS, 8.8.8.8)에 묻고, 재귀 서버는 루트(.) → TLD(.com) → 도메인의 <b>권한 있는 네임 서버</b> 순으로 찾아 답을 받아 <b>TTL</b>(초) 동안 캐시해요. 레코드 종류: A(IPv4), AAAA(IPv6), CNAME(별칭), MX(메일), TXT(검증·SPF), NS, PTR(역방향 — IP → 이름), SRV. 도구: <b>dig example.com</b>(ANSWER의 값·TTL, 응답 서버, 시간), dig +short, dig @8.8.8.8 이름(특정 서버에 질의 — 내부·외부 응답 비교), dig +trace(루트부터 추적), dig -x IP(역방향), host·nslookup(간단 조회). 문제 해결: (1) 이름 대신 IP로 접속해 보기(DNS 문제인지 네트워크 문제인지 분리), (2) getent hosts와 dig 결과 비교(/etc/hosts 개입 여부), (3) dig @서버로 어느 DNS 서버가 틀린 답을 주는지, (4) DNS 변경 직후라면 TTL 캐시 대기. 짧은 이름이 search 도메인과 ndots 설정 때문에 예상치 못한 이름으로 조회되는 것(쿠버네티스에서 흔함)도 기억해 둬요.",
+    ],
+    points: [
+      "<b>nsswitch.conf</b>: files(<b>/etc/hosts</b>) → dns(<b>/etc/resolv.conf</b>)",
+      "<b>127.0.0.53</b> = systemd-resolved 스텁, <b>resolvectl status · query · flush-caches</b>",
+      "<b>dig</b>(DNS 직접) vs <b>getent hosts</b>(앱과 같은 경로)",
+      "재귀 조회: 루트 → TLD → 권한 서버, <b>TTL 캐시</b>, A · AAAA · CNAME · PTR",
+      "resolv.conf 직접 수정 금지(덮어씀), <b>search · ndots</b> 주의",
+    ],
+    practice: [
+      { tag: "Django", text: "DATABASES의 HOST를 IP가 아닌 RDS 엔드포인트 이름으로 쓰면 장애 조치 시 DNS가 새 주인을 가리켜 자동으로 따라가요. 이때 /etc/hosts에 옛 IP를 박아 두었다면 장애 조치 후에도 옛 서버로 가니, 테스트용 hosts 항목은 꼭 지우세요." },
+      { tag: "AWS", text: "프라이빗 호스팅 영역(예: internal.example)을 만들었는데 EC2에서 이름이 안 풀리면 VPC의 enableDnsSupport·enableDnsHostnames 설정과 호스팅 영역의 VPC 연결을 확인하고, resolvectl status로 인스턴스가 VPC 리졸버를 쓰는지 보세요. dig @169.254.169.253 이름으로 VPC 리졸버에 직접 물어볼 수 있어요." },
+    ],
+    tables: [{
+      title: "이름 해석 확인 도구",
+      head: ["도구", "경로", "용도"],
+      rows: [
+        ["getent hosts 이름", "nsswitch (hosts 포함)", "앱이 실제로 받는 결과"],
+        ["dig 이름", "DNS 서버 직접", "레코드 · TTL · 응답 서버"],
+        ["dig @서버 이름", "지정한 DNS 서버", "서버별 응답 비교"],
+        ["dig -x IP", "역방향 (PTR)", "IP → 이름"],
+        ["resolvectl status · query", "systemd-resolved", "인터페이스별 DNS · 캐시"],
+      ],
+    }],
+    terms: [
+      ["/etc/hosts", "DNS보다 먼저 참조되는 로컬 이름-IP 표"],
+      ["/etc/resolv.conf", "사용할 DNS 서버와 검색 도메인 설정"],
+      ["systemd-resolved", "로컬 DNS 스텁·캐시 서비스 (127.0.0.53)"],
+      ["TTL", "DNS 응답을 캐시할 수 있는 시간(초)"],
+      ["재귀 리졸버", "루트부터 차례로 물어 최종 답을 찾아 주는 DNS 서버"],
+    ],
+  },
+];

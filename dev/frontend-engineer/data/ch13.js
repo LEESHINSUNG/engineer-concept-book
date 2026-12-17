@@ -1,0 +1,578 @@
+/* 챕터 13. 성능과 배포 */
+window.BOOK.chapters.find((c) => c.id === "ch13").concepts = [
+  /* ---------- 13-1 웹 성능과 Core Web Vitals ---------- */
+  {
+    id: "web-vitals", file: "ch13/01-web-vitals.html",
+    title: "웹 성능과 Core Web Vitals",
+    summary: "빨리 보이고(LCP), 바로 반응하고(INP), 흔들리지 않게(CLS). 실제 사용자 데이터로 측정하고 개선한다",
+    analogy: {
+      icon: "🍜", title: "라멘 가게 손님 경험",
+      text: [
+        "손님이 느끼는 건 세 가지예요. <b>라멘이 얼마나 빨리 나오나</b>(LCP), <b>주문하면 점원이 바로 반응하나</b>(INP), <b>먹는 중에 그릇이 흔들리지 않나</b>(CLS).",
+        "주방 내부 사정(서버 사양)보다 <b>손님이 실제로 겪는 시간</b>을 재는 게 핵심이에요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "lcp", kind: "box", label: "LCP 가장 큰 콘텐츠 표시 ≤ 2.5초", x: 20, y: 40, w: 240, h: 70, color: "green" },
+        { id: "inp", kind: "box", label: "INP 입력 → 화면 반응 ≤ 200ms", x: 280, y: 40, w: 240, h: 70, color: "blue" },
+        { id: "cls", kind: "box", label: "CLS 레이아웃 흔들림 ≤ 0.1", x: 540, y: 40, w: 240, h: 70, color: "orange" },
+        { id: "lab", kind: "box", label: "실험실 데이터: Lighthouse · DevTools (재현·디버깅)", x: 20, y: 180, w: 370, h: 50, color: "gray", hidden: true },
+        { id: "field", kind: "box", label: "현장 데이터: CrUX · web-vitals 라이브러리 (실사용자)", x: 410, y: 180, w: 370, h: 50, color: "purple", hidden: true },
+        { id: "p75", kind: "box", label: "기준: 실사용자 75번째 백분위(p75)가 '좋음'", x: 160, y: 280, w: 480, h: 44, color: "red", hidden: true },
+      ],
+      links: [],
+    },
+    steps: [
+      { title: "LCP: 로딩", text: "<b>Largest Contentful Paint</b>: 화면에서 가장 큰 이미지·텍스트 블록이 그려지는 시간. <b>2.5초 이내</b>가 좋음. 큰 히어로 이미지·느린 서버·렌더 차단 리소스가 주범이에요.",
+        do: [{ hl: "lcp" }] },
+      { title: "INP: 반응성", text: "<b>Interaction to Next Paint</b>: 클릭·입력 후 다음 화면 갱신까지의 시간(가장 나쁜 쪽에 가까운 값). <b>200ms 이내</b>. 긴 JS 작업·과도한 리렌더가 주범이에요.",
+        do: [{ hl: "inp" }] },
+      { title: "CLS: 시각적 안정성", text: "<b>Cumulative Layout Shift</b>: 읽는 중에 요소가 갑자기 밀리는 정도. <b>0.1 이하</b>. 크기 없는 이미지·늦게 들어오는 광고·폰트 교체가 주범이에요.",
+        do: [{ hl: "cls" }] },
+      { title: "실험실 vs 현장", text: "<b>Lighthouse</b>는 정해진 조건에서 재현·디버깅용, <b>현장 데이터</b>(Chrome 사용자 통계 CrUX, web-vitals 라이브러리로 직접 수집)가 실제 평가 기준이에요.",
+        do: [{ show: "lab field" }, { hl: "lab field" }] },
+      { title: "p75 기준", text: "실제 방문의 <b>75%가 '좋음'</b>이면 통과로 봐요. 내 고성능 PC가 아니라 <b>저가 안드로이드 + 4G</b> 사용자를 기준으로 생각해요.",
+        do: [{ show: "p75" }, { hl: "p75" }] },
+    ],
+    explain: [
+      "<b>웹 성능</b>은 사용자 경험·전환율·SEO에 직접 영향을 줘요. Google의 <b>Core Web Vitals</b>(검색 순위 신호 중 하나): <b>LCP</b>(Largest Contentful Paint, 좋음 ≤ 2.5s, 나쁨 &gt; 4s), <b>INP</b>(Interaction to Next Paint, 2024년 FID를 대체, 좋음 ≤ 200ms, 나쁨 &gt; 500ms), <b>CLS</b>(Cumulative Layout Shift, 좋음 ≤ 0.1, 나쁨 &gt; 0.25). 평가는 실사용자 데이터의 <b>75번째 백분위</b>로 해요. 보조 지표: TTFB(서버 첫 바이트), FCP(첫 콘텐츠 표시), TBT(총 차단 시간 — 실험실에서 INP 대용), Speed Index.",
+      "<b>측정</b>: 실험실(lab) — Lighthouse, Chrome DevTools Performance 패널(실시간 Web Vitals, 긴 작업, LCP 요소 표시), WebPageTest. 현장(field, RUM) — <b>CrUX</b>(Chrome UX Report, PageSpeed Insights·Search Console에서 확인), <b>web-vitals</b> JS 라이브러리(onLCP·onINP·onCLS로 수집해 분석 서버·GA4로 전송, attribution 빌드로 원인 요소까지), Sentry·Datadog·Vercel Speed Insights 같은 RUM 도구. 실험실 점수가 좋아도 현장이 나쁠 수 있어요(기기·네트워크·실제 상호작용 차이).",
+      "<b>지표별 대표 원인</b>: LCP — 느린 TTFB(서버·캐시·CDN 부재), 렌더 차단 CSS·JS, LCP 이미지의 늦은 발견(지연 로딩을 잘못 적용, CSS 배경 이미지), 큰 이미지·형식. INP — 메인 스레드를 오래 막는 JS(50ms 이상 긴 작업), 하이드레이션, 과도한 리렌더, 무거운 이벤트 핸들러, 서드파티 스크립트. CLS — width·height 없는 이미지·iframe, 위에 끼어드는 배너·광고, 웹폰트 교체로 인한 글자 크기 변화, 레이아웃을 바꾸는 애니메이션(top·height 대신 transform 사용). 성능 예산(번들 크기·LCP 목표)을 CI에서 검사하면 회귀를 막을 수 있어요.",
+    ],
+    points: [
+      "<b>LCP ≤ 2.5s</b>(로딩) · <b>INP ≤ 200ms</b>(반응) · <b>CLS ≤ 0.1</b>(안정성)",
+      "평가는 실사용자 <b>p75</b> 기준",
+      "<b>실험실</b>(Lighthouse) = 디버깅, <b>현장</b>(CrUX·web-vitals) = 실제",
+      "LCP: 서버·이미지 / INP: 긴 JS 작업 / CLS: 크기 없는 요소",
+      "<b>저사양 모바일 + 4G</b>를 기준으로 생각",
+    ],
+    practice: [
+      { tag: "React", text: "import { onLCP, onINP, onCLS } from 'web-vitals/attribution'; 으로 각 지표와 원인 요소(어떤 이미지·어떤 클릭 핸들러)를 navigator.sendBeacon('/api/vitals', JSON.stringify(m))로 보내면 실제 사용자 성능을 화면별로 볼 수 있어요. Django 쪽은 간단한 수집 API와 테이블 하나면 충분해요." },
+      { tag: "실무", text: "고객에게 '사이트가 느려요' 문의를 받으면 먼저 PageSpeed Insights에 URL을 넣어 위쪽의 현장 데이터(CrUX)와 아래쪽 실험실 데이터를 구분해 보여 주세요. 현장 데이터가 '좋음'인데 특정 사용자만 느리면 그 사용자 환경 문제일 가능성이 높아요." },
+    ],
+    tables: [{
+      title: "Core Web Vitals 기준",
+      head: ["지표", "측정 대상", "좋음", "개선 필요", "나쁨"],
+      rows: [
+        ["LCP", "로딩 (가장 큰 콘텐츠)", "≤ 2.5s", "2.5 ~ 4s", "> 4s"],
+        ["INP", "반응성 (입력 → 화면)", "≤ 200ms", "200 ~ 500ms", "> 500ms"],
+        ["CLS", "시각적 안정성", "≤ 0.1", "0.1 ~ 0.25", "> 0.25"],
+      ],
+    }],
+    terms: [
+      ["Core Web Vitals", "Google이 정한 핵심 사용자 경험 지표 3가지"],
+      ["LCP", "가장 큰 콘텐츠가 표시되기까지의 시간"],
+      ["INP", "상호작용 후 다음 화면 갱신까지의 지연"],
+      ["CLS", "예기치 않은 레이아웃 이동의 누적 점수"],
+      ["CrUX", "Chrome 실사용자 경험 데이터"],
+      ["RUM", "실제 사용자 환경에서 성능을 측정하는 방식"],
+    ],
+  },
+
+  /* ---------- 13-2 성능 최적화 기법 ---------- */
+  {
+    id: "perf-techniques", file: "ch13/02-perf-techniques.html",
+    title: "성능 최적화 기법",
+    summary: "덜 보내고(번들·이미지), 먼저 보내고(우선순위·프리로드), 가까이서 보내고(CDN·캐시), 덜 일한다(메인 스레드)",
+    analogy: {
+      icon: "🎒", title: "등산 배낭 싸기",
+      text: [
+        "정상(화면 표시)에 빨리 가려면 <b>짐을 줄이고</b>(번들·이미지 축소), <b>당장 필요한 것만 위에 넣고</b>(우선순위), <b>나머지는 산장에 맡겨요</b>(지연 로딩).",
+        "물은 <b>중간 샘터</b>(CDN·캐시)에서 받으면 무겁게 들고 갈 필요가 없어요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "less", kind: "box", label: "덜 보내기: 코드 분할 · 트리 셰이킹 · 이미지 AVIF/WebP · 압축", x: 20, y: 30, w: 760, h: 44, color: "green" },
+        { id: "first", kind: "box", label: "먼저 보내기: preload · fetchpriority=high · preconnect · 크리티컬 CSS", x: 20, y: 95, w: 760, h: 44, color: "blue" },
+        { id: "near", kind: "box", label: "가까이: CDN · HTTP 캐시 · HTTP/2·3 · 서버 응답 캐시", x: 20, y: 160, w: 760, h: 44, color: "purple" },
+        { id: "work", kind: "box", label: "덜 일하기: 긴 작업 쪼개기 · 리렌더 줄이기 · 가상 스크롤 · 서드파티 지연", x: 20, y: 225, w: 760, h: 44, color: "orange" },
+        { id: "measure", kind: "box", label: "측정 → 가장 큰 원인 1개 → 개선 → 다시 측정", x: 160, y: 300, w: 480, h: 44, color: "red", hidden: true },
+      ],
+      links: [],
+    },
+    steps: [
+      { title: "덜 보내기", text: "라우트별 <b>코드 분할</b>, 무거운 라이브러리 교체, 이미지는 <b>AVIF·WebP + 적정 크기(srcset)</b>, 텍스트는 Brotli·gzip 압축. 보내지 않은 바이트가 가장 빠른 바이트예요.",
+        do: [{ hl: "less" }] },
+      { title: "중요한 것 먼저", text: "LCP 이미지는 <b>fetchpriority=\"high\"</b>(지연 로딩 금지), 핵심 폰트는 <b>preload</b>, 외부 도메인은 preconnect, 화면 아래 이미지는 <b>loading=\"lazy\"</b>.",
+        do: [{ hl: "first" }] },
+      { title: "가까이서", text: "정적 파일은 <b>CDN</b>과 긴 캐시로, HTML·API는 짧은 캐시·서버 캐시로. HTTP/2·3로 여러 파일을 효율적으로 받아요.",
+        do: [{ hl: "near" }] },
+      { title: "메인 스레드 아끼기", text: "<b>50ms 넘는 작업은 쪼개고</b>(scheduler.yield·setTimeout), 큰 목록은 가상 스크롤, 무거운 계산은 Web Worker, 분석·채팅 같은 <b>서드파티 스크립트는 늦게</b>.",
+        do: [{ hl: "work" }] },
+      { title: "측정 주도", text: "감으로 최적화하지 말고 <b>측정 → 가장 큰 원인 하나 → 개선 → 재측정</b>. 번들 분석기·Performance 패널이 원인을 알려 줘요.",
+        do: [{ show: "measure" }, { hl: "measure" }] },
+    ],
+    explain: [
+      "<b>로딩 최적화</b>: JS — 코드 분할(라우트·컴포넌트 lazy), 트리 셰이킹, 의존성 다이어트(bundlephobia로 크기 확인, moment → date-fns·Intl), 중복 패키지 제거, 최신 브라우저 대상 빌드. CSS — 사용하지 않는 CSS 제거(Tailwind는 기본), 크리티컬 CSS 인라인. 이미지 — AVIF·WebP, srcset·sizes로 반응형 크기, width·height 명시(CLS), <b>LCP 이미지는 eager + fetchpriority=high</b>, 그 외 loading=lazy, 이미지 CDN(CloudFront + Lambda, Cloudinary, Next.js Image). 폰트 — WOFF2, 서브셋(일본어·한국어 폰트는 특히 큼 → 서브셋·unicode-range·시스템 폰트 검토), font-display: swap·optional, preload, size-adjust로 CLS 완화.",
+      "<b>네트워크·캐시</b>: CDN 사용, 해시 파일 장기 캐시 + HTML 짧은 캐시, Brotli 압축, HTTP/2·HTTP/3, preconnect·dns-prefetch, 리소스 힌트(preload·modulepreload·prefetch), Speculation Rules API(다음 페이지 미리 렌더), 103 Early Hints, 서버 측 — SSR 캐시·DB 쿼리 최적화로 TTFB 단축, 스트리밍 SSR, API 응답 크기·N+1 해결.",
+      "<b>런타임 최적화</b>: 긴 작업(50ms+) 쪼개기(scheduler.yield, requestIdleCallback), 이벤트 핸들러에서 무거운 일 미루기(먼저 화면 피드백), React — 상태 위치 조정·memo·useTransition·useDeferredValue·React Compiler, 가상 스크롤(TanStack Virtual), 디바운스·스로틀, 레이아웃 스래싱 방지, 애니메이션은 transform·opacity, content-visibility: auto, Web Worker, 서드파티 스크립트(태그 매니저·채팅·광고) 지연 로드·Partytown. 원칙: <b>측정 먼저</b>, 성능 예산을 CI(Lighthouse CI, size-limit)로 지키기.",
+    ],
+    points: [
+      "<b>덜 보내기</b>: 코드 분할 · 이미지 AVIF/WebP · 압축",
+      "<b>먼저 보내기</b>: LCP 이미지 fetchpriority=high · preload",
+      "<b>가까이</b>: CDN · 장기 캐시 · HTTP/2·3",
+      "<b>덜 일하기</b>: 긴 작업 쪼개기 · 가상 스크롤 · 서드파티 지연",
+      "<b>측정 → 최대 원인 1개 → 개선 → 재측정</b>",
+    ],
+    practice: [
+      { tag: "React", text: "관리 화면의 주문 목록이 5,000행을 한 번에 그려 스크롤·입력이 버벅인다면 서버 페이지네이션이 1순위이고, 꼭 한 화면에 많이 보여야 하면 TanStack Virtual로 보이는 행만 렌더링하세요. 검색 입력은 useDeferredValue로 목록 갱신을 뒤로 미루면 타이핑이 끊기지 않아요(INP 개선)." },
+      { tag: "실무", text: "일본어 웹폰트(Noto Sans JP 등)를 그대로 쓰면 수 MB가 될 수 있어요. Google Fonts처럼 unicode-range로 쪼개 제공하는 방식을 쓰거나, 본문은 시스템 폰트(-apple-system, 'Hiragino Sans', 'Yu Gothic', 'Meiryo')로 두고 제목만 웹폰트로 하는 것이 LCP·CLS에 유리해요." },
+    ],
+    tables: [{
+      title: "이미지 로딩 체크리스트",
+      head: ["항목", "할 일", "효과"],
+      rows: [
+        ["형식", "AVIF · WebP (+ 대체)", "용량 감소"],
+        ["크기", "srcset · sizes로 화면에 맞게", "용량 감소"],
+        ["치수", "width · height (또는 aspect-ratio)", "CLS 방지"],
+        ["LCP 이미지", "loading=eager · fetchpriority=high", "LCP 개선"],
+        ["화면 밖 이미지", "loading=lazy", "초기 로딩 감소"],
+        ["전송", "이미지 CDN · 장기 캐시", "TTFB·반복 방문"],
+      ],
+    }],
+    terms: [
+      ["코드 분할", "번들을 나눠 필요한 때 불러오는 기법"],
+      ["fetchpriority", "리소스 다운로드 우선순위를 지정하는 속성"],
+      ["preload", "곧 필요한 리소스를 미리 받게 하는 힌트"],
+      ["지연 로딩", "화면에 필요해질 때까지 로딩을 미루는 것"],
+      ["긴 작업", "메인 스레드를 50ms 이상 점유하는 작업"],
+      ["가상 스크롤", "보이는 항목만 렌더링하는 목록 기법"],
+    ],
+  },
+
+  /* ---------- 13-3 Lighthouse ---------- */
+  {
+    id: "lighthouse", file: "ch13/03-lighthouse.html",
+    title: "Lighthouse",
+    summary: "성능·접근성·모범 사례·SEO를 자동으로 점검하고 점수와 개선 방법을 알려 주는 Google의 감사 도구",
+    analogy: {
+      icon: "🏥", title: "건강 검진표",
+      text: [
+        "Lighthouse는 웹 페이지의 <b>건강 검진</b>이에요. 혈압(성능), 시력(접근성), 생활 습관(모범 사례), 이력서(SEO)를 항목별 점수로 보여 줘요.",
+        "다만 검진 당일 컨디션(측정 환경)에 따라 수치가 흔들리니 <b>여러 번 재고 추세</b>를 봐요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "run", kind: "box", label: "실행: DevTools · PSI · CLI · CI", x: 20, y: 30, w: 360, h: 50, color: "gray" },
+        { id: "p", kind: "box", label: "성능 92", x: 420, y: 20, w: 170, h: 44, color: "green" },
+        { id: "a", kind: "box", label: "접근성 85", x: 610, y: 20, w: 170, h: 44, color: "orange" },
+        { id: "b", kind: "box", label: "모범 사례 100", x: 420, y: 75, w: 170, h: 44, color: "green" },
+        { id: "s", kind: "box", label: "SEO 90", x: 610, y: 75, w: 170, h: 44, color: "green" },
+        { id: "op", kind: "box", label: "진단·개선 기회: LCP 이미지 크기 줄이기 · 사용하지 않는 JS 제거", x: 20, y: 170, w: 760, h: 50, color: "blue", hidden: true },
+        { id: "ci", kind: "box", label: "Lighthouse CI: PR마다 측정 · 예산 초과 시 실패", x: 160, y: 270, w: 480, h: 50, color: "purple", hidden: true },
+      ],
+      links: [{ from: "run", to: "p" }],
+    },
+    steps: [
+      { title: "실행 방법", text: "Chrome <b>DevTools의 Lighthouse 탭</b>, 웹의 <b>PageSpeed Insights</b>(현장 데이터 함께), Node <b>CLI</b>, <b>Lighthouse CI</b>로 자동화할 수 있어요.",
+        do: [{ hl: "run" }] },
+      { title: "네 가지 카테고리", text: "<b>성능</b>(LCP·TBT·CLS 등 가중 점수), <b>접근성</b>(대비·이름·라벨), <b>모범 사례</b>(HTTPS·콘솔 오류·보안), <b>SEO</b>(메타·크롤링 가능성).",
+        do: [{ move: { path: "run p", label: "감사", color: "green" } }, { hl: "p a b s" }] },
+      { title: "진단과 기회", text: "점수보다 아래의 <b>진단·개선 기회</b> 목록이 중요해요. 'LCP 요소', '렌더 차단 리소스', '사용하지 않는 JS'처럼 원인과 절감량을 알려 줘요.",
+        do: [{ show: "op" }, { hl: "op" }] },
+      { title: "점수의 한계", text: "모의 저사양 모바일 + 느린 네트워크에서 <b>한 번 로드</b>만 측정해요. 결과가 흔들리고 상호작용(INP)은 못 재요. <b>시크릿 창·여러 번 측정·중앙값</b>으로 보고, 현장 데이터와 함께 판단해요.",
+        do: [{ note: { id: "n1", x: 600, y: 130, text: "여러 번 · 중앙값", color: "orange" } }] },
+      { title: "CI로 회귀 방지", text: "<b>Lighthouse CI</b>로 PR마다 측정하고 <b>성능 예산</b>(LCP·번들 크기·점수 하한)을 넘으면 실패시켜 나빠지는 걸 바로 잡아요.",
+        do: [{ clearNotes: true }, { show: "ci" }, { hl: "ci" }] },
+    ],
+    explain: [
+      "<b>Lighthouse</b>는 Google의 오픈소스 자동 감사 도구로 Chrome DevTools에 내장돼 있어요. 카테고리: <b>Performance</b>(FCP, LCP, TBT, CLS, Speed Index의 가중 합으로 0~100점 — TBT가 실험실에서 반응성을 대신), <b>Accessibility</b>(axe-core 기반 자동 검사 — 자동으로 잡을 수 있는 일부만), <b>Best Practices</b>(HTTPS, 콘솔 오류, 취약한 라이브러리, 이미지 비율 등), <b>SEO</b>(title·description, 크롤링 가능, 링크 텍스트, 모바일 친화). PWA 카테고리는 최근 버전에서 제거됐어요.",
+      "<b>모드와 실행</b>: Navigation(페이지 로드 감사 — 기본), Timespan(일정 시간 동안의 상호작용 측정 — INP 근사 확인), Snapshot(현재 상태의 접근성 등). 실행: DevTools Lighthouse 패널, <b>PageSpeed Insights</b>(위쪽에 CrUX 현장 데이터, 아래에 Lighthouse 실험실 결과), npx lighthouse URL --view, Node API, <b>Lighthouse CI</b>(lhci autorun, assertions로 예산, GitHub 상태 검사·결과 서버). 기본 모바일 모의 환경: 중급 모바일 기기 + 느린 4G 스로틀링.",
+      "<b>올바른 사용법</b>: 확장 프로그램 영향을 피하려 시크릿 창·깨끗한 프로필, 여러 번 측정해 중앙값, 로컬 개발 서버가 아니라 운영 빌드로 측정, 점수 자체보다 진단 항목과 실측 지표(LCP 등) 개선에 집중, '100점'을 목표로 과최적화하지 않기, 현장 데이터(CrUX·RUM)가 최종 기준. 접근성 100점이어도 키보드·스크린 리더 수동 점검은 별도로 필요해요.",
+    ],
+    points: [
+      "Lighthouse = <b>성능 · 접근성 · 모범 사례 · SEO</b> 자동 감사",
+      "점수보다 <b>진단·개선 기회</b> 목록이 핵심",
+      "실험실 1회 측정 → <b>흔들림</b>, INP 측정 불가",
+      "<b>시크릿 창 · 운영 빌드 · 여러 번 중앙값</b>",
+      "<b>Lighthouse CI</b> + 성능 예산으로 회귀 방지",
+    ],
+    practice: [
+      { tag: "React", text: "GitHub Actions에 treosh/lighthouse-ci-action을 추가하고 lighthouserc.json에 assertions: { 'categories:performance': ['error', { minScore: 0.85 }], 'largest-contentful-paint': ['warn', { maxNumericValue: 2500 }] }를 두면, 무거운 라이브러리를 추가한 PR이 바로 경고를 받아요. 미리보기 배포 URL을 대상으로 측정하는 게 정확해요." },
+      { tag: "실무", text: "고객 보고서에 Lighthouse 점수를 쓸 때는 측정 조건(모바일·스로틀링·측정 일시·5회 중앙값)을 함께 적고, PageSpeed Insights의 현장 데이터도 나란히 보여 주세요. 점수 하나만 보여 주면 측정할 때마다 바뀌어 신뢰를 잃기 쉬워요." },
+    ],
+    tables: [{
+      title: "Lighthouse 실행 방법",
+      head: ["방법", "특징", "용도"],
+      rows: [
+        ["DevTools 패널", "로컬에서 즉시", "개발 중 확인"],
+        ["PageSpeed Insights", "현장 데이터(CrUX) 함께", "공개 사이트 점검·보고"],
+        ["CLI (npx lighthouse)", "스크립트·옵션 자유", "반복 측정·비교"],
+        ["Lighthouse CI", "PR마다 자동·예산 검사", "회귀 방지"],
+      ],
+    }],
+    terms: [
+      ["Lighthouse", "Google의 웹 페이지 자동 감사 도구"],
+      ["PageSpeed Insights", "현장·실험실 데이터를 함께 보여 주는 웹 도구"],
+      ["TBT", "로딩 중 메인 스레드가 막힌 총 시간"],
+      ["성능 예산", "지표·크기의 허용 한도"],
+      ["Lighthouse CI", "Lighthouse를 CI에서 자동 실행하는 도구"],
+      ["실험실 데이터", "통제된 환경에서 측정한 성능 데이터"],
+    ],
+  },
+
+  /* ---------- 13-4 Cache-Control ---------- */
+  {
+    id: "cache-control", file: "ch13/04-cache-control.html",
+    title: "HTTP 캐시와 Cache-Control",
+    summary: "응답 헤더로 '얼마나 오래, 누가 저장해도 되는지'를 정한다. 해시 파일은 오래, HTML은 매번 확인",
+    analogy: {
+      icon: "🥛", title: "우유 유통기한",
+      text: [
+        "<b>max-age</b>는 유통기한이에요. 기한 안이면 냉장고(브라우저 캐시)에서 바로 꺼내 먹어요.",
+        "기한이 지나면 가게에 '<b>아직 같은 제품이에요?</b>'(ETag로 재검증)라고 물어보고, 같으면 새로 사지 않고(304) 계속 먹어요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "br", icon: "🌐", label: "브라우저 캐시", x: 80, y: 160, size: 46 },
+        { id: "cdn", kind: "box", label: "CDN (공유 캐시)", x: 300, y: 130, w: 180, h: 60, color: "purple" },
+        { id: "or", kind: "box", label: "오리진 서버", x: 600, y: 130, w: 180, h: 60, color: "gray" },
+        { id: "h1", kind: "box", label: "app-a1b2.js → max-age=31536000, immutable", x: 20, y: 20, w: 420, h: 44, color: "green" },
+        { id: "h2", kind: "box", label: "index.html → no-cache (매번 재검증)", x: 460, y: 20, w: 320, h: 44, color: "blue" },
+        { id: "h3", kind: "box", label: "API 개인 데이터 → private, no-store", x: 20, y: 280, w: 380, h: 44, color: "red", hidden: true },
+        { id: "h4", kind: "box", label: "ETag · If-None-Match → 304 Not Modified", x: 420, y: 280, w: 360, h: 44, color: "orange", hidden: true },
+      ],
+      links: [{ from: "br", to: "cdn" }, { from: "cdn", to: "or" }],
+    },
+    steps: [
+      { title: "캐시의 위치", text: "응답은 <b>브라우저 캐시</b>(개인), <b>CDN·프록시</b>(공유)에 저장될 수 있어요. 서버가 <b>Cache-Control</b> 헤더로 저장 여부와 기간을 정해요.",
+        do: [{ hl: "br cdn or" }] },
+      { title: "해시 파일: 오래", text: "내용이 바뀌면 이름이 바뀌는 <b>해시 파일</b>은 <b>max-age=1년 + immutable</b>. 다시 묻지도 않고 캐시에서 바로 써요.",
+        do: [{ hl: "h1" }, { move: { path: "cdn br", label: "캐시 HIT", color: "green" } }] },
+      { title: "HTML: 매번 확인", text: "<b>index.html</b>은 새 해시 파일 목록을 담고 있으니 <b>no-cache</b>(저장은 하되 매번 서버에 재검증). 그래야 배포 즉시 새 버전이 보여요.",
+        do: [{ hl: "h2" }, { move: { path: "br cdn or", label: "재검증", color: "blue" } }] },
+      { title: "재검증과 304", text: "<b>ETag</b>(내용 지문)·Last-Modified로 '바뀌었나?'만 물어보고, 그대로면 본문 없이 <b>304 Not Modified</b>. 트래픽이 크게 줄어요.",
+        do: [{ show: "h4" }, { move: { path: "or cdn br", label: "304", color: "orange" } }] },
+      { title: "개인 데이터", text: "로그인 사용자 응답은 <b>private</b>(CDN 저장 금지), 민감 정보는 <b>no-store</b>(아예 저장 금지). 실수로 공유 캐시에 개인 정보가 저장되면 다른 사람에게 보여요.",
+        do: [{ show: "h3" }, { hl: "h3" }] },
+    ],
+    explain: [
+      "<b>HTTP 캐시</b>는 응답을 재사용해 지연과 서버 부하를 줄여요. 캐시 종류: 브라우저(private), 공유 캐시(CDN, 리버스 프록시), 서비스 워커 캐시(별도 API). 핵심 헤더 <b>Cache-Control</b> 지시어: <b>max-age=초</b>(신선 기간), s-maxage(공유 캐시 전용 기간), <b>no-cache</b>(저장 가능하지만 사용 전 반드시 재검증 — 이름과 달리 '캐시 금지'가 아님), <b>no-store</b>(저장 금지), <b>private</b>·public, <b>immutable</b>(기간 중 재검증 안 함), must-revalidate, <b>stale-while-revalidate=초</b>(만료 후에도 일단 옛 응답을 주고 뒤에서 갱신), stale-if-error.",
+      "<b>재검증</b>(조건부 요청): 응답의 <b>ETag</b>(버전 식별자) 또는 Last-Modified를 기억했다가 If-None-Match·If-Modified-Since로 물어보고, 변경 없으면 <b>304 Not Modified</b>(본문 없음). <b>Vary</b> 헤더는 캐시 키에 요청 헤더(Accept-Encoding, Accept-Language)를 포함시켜요 — Cookie로 Vary하면 캐시가 사실상 무력화되니 주의. Expires·Pragma는 옛 방식이에요.",
+      "<b>권장 패턴</b>: ① 해시 파일(assets/app-[hash].js·css·폰트·이미지) — public, max-age=31536000, immutable ② HTML·sw.js·manifest — no-cache(ETag 재검증) 또는 짧은 max-age + stale-while-revalidate ③ 공개 API(상품 목록) — public, s-maxage=60, stale-while-revalidate ④ 로그인 사용자 API — private, no-cache 또는 no-store ⑤ 민감 정보(결제·개인정보) — no-store. CDN에선 배포 후 HTML만 무효화(invalidation)하면 돼요. 캐시 확인은 DevTools Network의 Size 열(disk cache·memory cache·304)과 응답의 Age·X-Cache 헤더로 해요.",
+    ],
+    points: [
+      "<b>Cache-Control</b>로 저장 여부·기간·위치를 지정",
+      "해시 파일 = <b>max-age=1년 + immutable</b>",
+      "HTML = <b>no-cache</b> (저장 O, 매번 재검증)",
+      "<b>ETag → 304</b>로 본문 없이 재사용",
+      "개인 데이터 <b>private</b>, 민감 정보 <b>no-store</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "Django에서 공개 API에 캐시 헤더를 줄 땐 @cache_control(public=True, max_age=60, stale_while_revalidate=300) 데코레이터를, 로그인 사용자 화면은 @never_cache나 private를 쓰세요. 정적 파일은 WhiteNoise의 CompressedManifestStaticFilesStorage를 쓰면 해시 파일명 + 장기 캐시가 자동 적용돼요." },
+      { tag: "AWS", text: "S3 업로드 시 aws s3 sync dist/assets s3://bucket/assets --cache-control 'public,max-age=31536000,immutable'와 aws s3 cp dist/index.html s3://bucket/ --cache-control 'no-cache'로 나눠 올리세요. CloudFront 캐시 정책은 오리진 헤더를 존중하게 두면 배포 때 /index.html만 무효화하면 돼요." },
+    ],
+    tables: [{
+      title: "자원별 권장 Cache-Control",
+      head: ["자원", "Cache-Control", "이유"],
+      rows: [
+        ["해시 JS·CSS·폰트", "public, max-age=31536000, immutable", "내용 바뀌면 이름이 바뀜"],
+        ["index.html", "no-cache", "새 배포를 즉시 반영"],
+        ["sw.js · manifest", "no-cache", "업데이트 감지"],
+        ["공개 API", "public, s-maxage=60, stale-while-revalidate=300", "CDN에서 짧게 공유"],
+        ["로그인 사용자 API", "private, no-cache", "공유 캐시 금지"],
+        ["민감 정보", "no-store", "어디에도 저장 금지"],
+      ],
+    }],
+    terms: [
+      ["Cache-Control", "캐시 동작을 지정하는 HTTP 헤더"],
+      ["max-age", "응답이 신선한 기간(초)"],
+      ["no-cache", "저장은 하되 사용 전에 재검증하라는 지시"],
+      ["no-store", "어떤 캐시에도 저장하지 말라는 지시"],
+      ["ETag", "응답 버전을 식별하는 값 (재검증용)"],
+      ["304 Not Modified", "변경 없음을 알려 캐시를 재사용하게 하는 응답"],
+    ],
+  },
+
+  /* ---------- 13-5 배포 ---------- */
+  {
+    id: "deployment", file: "ch13/05-deployment.html",
+    title: "프론트엔드 배포",
+    summary: "빌드 결과를 사용자에게 전달하는 과정. CI/CD로 자동화하고, PR마다 미리보기, 문제가 생기면 즉시 롤백",
+    analogy: {
+      icon: "🚚", title: "신제품 출고 라인",
+      text: [
+        "제품(코드)을 만들면 <b>검사</b>(테스트)를 통과하고 <b>포장</b>(빌드)해서 <b>매장</b>(CDN·서버)에 진열해요.",
+        "신제품은 먼저 <b>샘플 매장</b>(미리보기)에서 확인하고, 문제가 생기면 <b>이전 제품으로 즉시 교체</b>(롤백)해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "push", kind: "box", label: "git push / PR", x: 20, y: 140, w: 130, h: 50, color: "gray" },
+        { id: "ci", kind: "box", label: "CI: 린트 · 타입 · 테스트 · 빌드", x: 180, y: 140, w: 200, h: 50, color: "blue" },
+        { id: "pv", kind: "box", label: "PR 미리보기 URL", x: 420, y: 50, w: 170, h: 50, color: "purple" },
+        { id: "prod", kind: "box", label: "운영 배포 (main)", x: 420, y: 230, w: 170, h: 50, color: "green" },
+        { id: "host", kind: "box", label: "정적: CDN / SSR: 서버", x: 620, y: 130, w: 160, h: 70, color: "orange" },
+        { id: "rb", kind: "box", label: "원자적 배포 · 즉시 롤백 · 환경 변수 분리", x: 180, y: 300, w: 440, h: 44, color: "red", hidden: true },
+      ],
+      links: [{ from: "push", to: "ci" }, { from: "ci", to: "pv" }, { from: "ci", to: "prod" }, { from: "prod", to: "host" }],
+    },
+    steps: [
+      { title: "무엇을 배포하나", text: "SPA·SSG는 <b>정적 파일</b>(HTML·JS·CSS)이라 CDN·S3에 올리면 되고, SSR은 <b>서버 실행 환경</b>(Node 서버·서버리스·엣지·컨테이너)이 필요해요.",
+        do: [{ hl: "host" }] },
+      { title: "CI", text: "push·PR마다 <b>린트·타입 검사·테스트·빌드</b>를 자동으로 돌려요. 실패하면 배포하지 않아요.",
+        do: [{ move: { path: "push ci", label: "트리거", color: "blue" } }] },
+      { title: "PR 미리보기", text: "PR마다 <b>고유 URL의 미리보기 환경</b>을 만들어 기획자·디자이너·고객이 실제 화면으로 리뷰해요. 프론트엔드 협업을 크게 바꾼 기능이에요.",
+        do: [{ move: { path: "ci pv", label: "preview", color: "purple" } }] },
+      { title: "운영 배포", text: "main에 병합되면 <b>운영 배포</b>. 환경 변수(API 주소)는 환경별로 분리하고, 비밀 값은 플랫폼의 시크릿 저장소에.",
+        do: [{ move: { path: "ci prod host", label: "deploy", color: "green" } }] },
+      { title: "원자적 배포와 롤백", text: "새 버전을 다 올린 뒤 <b>한 번에 전환</b>(원자적)하고, 문제가 생기면 <b>이전 버전으로 즉시 롤백</b>. 그래서 배포는 불변(immutable) 단위로 관리해요.",
+        do: [{ show: "rb" }, { hl: "rb" }] },
+    ],
+    explain: [
+      "<b>배포 대상별 방식</b>: <b>정적</b>(CSR SPA·SSG) — 빌드 결과를 오브젝트 스토리지 + CDN(S3 + CloudFront, Cloudflare, Netlify, Vercel, GitHub Pages)에. SPA는 모든 경로를 index.html로 돌려주는 <b>fallback 설정</b>이 필요(직접 URL 접근 시 404 방지). <b>SSR·풀스택</b> — Node 서버(EC2·VM), 컨테이너(ECS·Cloud Run·Kubernetes), 서버리스(Lambda·Vercel Functions), 엣지 런타임(Cloudflare Workers·Vercel Edge), PaaS(Render·Railway·Fly.io·Heroku). 메타 프레임워크는 어댑터·프리셋으로 대상에 맞춰 빌드해요.",
+      "<b>CI/CD 흐름</b>: 트리거(push·PR·태그) → 의존성 설치(lock 기반, 캐시) → 린트·타입·테스트 → 빌드(환경별 변수 주입) → 아티팩트 업로드 → 미리보기 또는 운영 배포 → 캐시 무효화 → 스모크 테스트·알림. <b>Git 연동형 호스팅</b>(Vercel·Netlify·Cloudflare Pages)은 저장소만 연결하면 이 흐름 전체와 <b>PR 미리보기</b>를 자동으로 제공해요. 직접 구성은 GitHub Actions·GitLab CI + 클라우드 CLI.",
+      "<b>운영 원칙</b>: 원자적 배포(모든 파일이 올라간 후 전환, 해시 파일 덕분에 옛 HTML·새 JS가 섞이지 않게 옛 자원도 잠시 유지), 즉시 롤백, 환경 분리(dev·staging·prod), 비밀은 빌드 결과에 넣지 않기(클라이언트 번들 노출), 기능 플래그로 배포와 출시 분리, 점진적 배포(카나리아·트래픽 분할), 배포 후 오류 모니터링(Sentry)·성능 모니터링(RUM), 커스텀 도메인·HTTPS·리다이렉트·보안 헤더 설정.",
+    ],
+    points: [
+      "정적(SPA·SSG) = <b>CDN·S3</b>, SSR = <b>서버리스·컨테이너·엣지</b>",
+      "<b>CI</b>: 린트·타입·테스트·빌드 통과해야 배포",
+      "<b>PR 미리보기 URL</b>로 실제 화면 리뷰",
+      "<b>원자적 배포 + 즉시 롤백</b>, 환경 변수 분리",
+      "SPA는 <b>index.html fallback</b> 설정 필수",
+    ],
+    practice: [
+      { tag: "AWS", text: "S3 + CloudFront에 React SPA를 올렸는데 /orders/123을 직접 열면 403·404가 난다면 CloudFront의 사용자 정의 오류 응답에서 403·404 → /index.html, 응답 코드 200으로 설정하거나 CloudFront Functions로 확장자 없는 경로를 /index.html로 다시 쓰세요. SPA 배포에서 가장 흔한 문제예요." },
+      { tag: "실무", text: "고객 확인이 많은 SI 프로젝트라면 PR 미리보기 환경이 큰 효과를 내요. 'staging에 올려 주세요' 요청을 기다리지 않고 PR 링크를 그대로 공유해 화면 확인을 받으면, 수정·재확인 주기가 며칠에서 몇 시간으로 줄어요. 미리보기에는 Basic 인증이나 IP 제한을 걸어 두세요." },
+    ],
+    tables: [{
+      title: "배포 대상 비교",
+      head: ["방식", "예", "적합"],
+      rows: [
+        ["정적 호스팅 + CDN", "S3 + CloudFront, GitHub Pages", "SPA, SSG"],
+        ["Git 연동 플랫폼", "Vercel, Netlify, Cloudflare", "프론트 전반, 미리보기"],
+        ["PaaS", "Render, Railway, Fly.io", "SSR·풀스택·백엔드 함께"],
+        ["서버리스", "Lambda, Vercel Functions", "SSR, API"],
+        ["컨테이너", "ECS, Cloud Run, Kubernetes", "기업 표준 인프라"],
+      ],
+    }],
+    terms: [
+      ["CI/CD", "통합·테스트·배포를 자동화하는 흐름"],
+      ["미리보기 배포", "PR마다 만드는 임시 확인용 환경"],
+      ["원자적 배포", "새 버전을 한 번에 전환하는 배포"],
+      ["롤백", "이전 버전으로 되돌리는 것"],
+      ["SPA fallback", "모든 경로를 index.html로 응답하는 설정"],
+      ["카나리아 배포", "일부 사용자에게만 먼저 배포하는 방식"],
+    ],
+  },
+
+  /* ---------- 13-6 Vercel · Netlify ---------- */
+  {
+    id: "vercel-netlify", file: "ch13/06-vercel-netlify.html",
+    title: "Vercel과 Netlify",
+    summary: "Git 저장소를 연결하면 빌드·CDN·HTTPS·PR 미리보기·서버리스 함수까지 자동. 프론트엔드 배포의 표준 플랫폼",
+    analogy: {
+      icon: "🧺", title: "세탁 대행 서비스",
+      text: [
+        "옷(코드)을 <b>문 앞에 내놓기만 하면</b>(git push) 세탁·건조·다림질(빌드·최적화)·배달(CDN)까지 다 해 주는 서비스예요.",
+        "새 옷을 맡길 때마다 <b>시착용 샘플</b>(미리보기 URL)도 함께 보내 줘요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "gh", icon: "🐙", label: "GitHub 저장소", x: 80, y: 160, size: 46 },
+        { id: "v", kind: "box", label: "Vercel — Next.js 최적 · Functions · Edge", x: 250, y: 50, w: 320, h: 60, color: "gray" },
+        { id: "n", kind: "box", label: "Netlify — Jamstack 원조 · Functions · Forms", x: 250, y: 210, w: 320, h: 60, color: "green" },
+        { id: "cdn", kind: "box", label: "CDN · HTTPS · 도메인", x: 620, y: 130, w: 160, h: 70, color: "blue" },
+        { id: "pv", kind: "box", label: "PR마다 미리보기 URL · 코멘트", x: 250, y: 300, w: 320, h: 44, color: "purple", hidden: true },
+      ],
+      links: [{ from: "gh", to: "v" }, { from: "gh", to: "n" }, { from: "v", to: "cdn" }, { from: "n", to: "cdn" }],
+    },
+    steps: [
+      { title: "저장소 연결", text: "GitHub 저장소를 연결하면 프레임워크를 <b>자동 감지</b>해 빌드 명령·출력 폴더를 채워요. 설정 파일이 거의 필요 없어요.",
+        do: [{ move: [{ path: "gh v", label: "push", color: "gray" }, { path: "gh n", label: "push", color: "green", delay: 300 }] }] },
+      { title: "Vercel", text: "Next.js를 만든 회사의 플랫폼이에요. <b>Next.js 기능(ISR·서버 컴포넌트·이미지 최적화·미들웨어)</b>이 설정 없이 동작하고, Functions·Edge·Analytics를 제공해요.",
+        do: [{ hl: "v" }] },
+      { title: "Netlify", text: "'Jamstack'을 대중화한 플랫폼이에요. <b>Functions·Edge Functions, Forms(폼 수집), Identity, 리다이렉트 규칙</b>, 플러그인 생태계가 강점이에요.",
+        do: [{ hl: "n" }] },
+      { title: "PR 미리보기", text: "PR마다 <b>고유 URL</b>을 만들고 PR에 링크를 달아 줘요. 미리보기 화면에 직접 코멘트를 남기는 협업 기능도 있어요.",
+        do: [{ show: "pv" }, { hl: "pv" }] },
+      { title: "주의할 점", text: "무료 플랜의 <b>상업적 사용 제한·사용량 과금</b>(대역폭·함수 실행 시간), 리전·데이터 위치, 플랫폼 종속을 확인해요. 고객 보안 요구에 따라 AWS 등 자체 인프라를 써야 할 수도 있어요.",
+        do: [{ hl: "cdn" }] },
+    ],
+    explain: [
+      "<b>Vercel</b>은 Next.js를 만드는 회사의 프론트엔드 클라우드예요. Git 연동 자동 배포, 프리뷰 배포, 전 세계 엣지 네트워크, Vercel Functions(Node·Python 등 서버리스, 최근엔 'Fluid compute'로 동시성 개선), Edge 런타임·미들웨어, 이미지 최적화, ISR·캐시, Analytics·Speed Insights, 환경 변수·시크릿, 커스텀 도메인, 방화벽·봇 차단, 스토리지 연동(마켓플레이스), AI SDK·v0 등 AI 도구. Next.js의 새 기능을 가장 먼저·완전하게 지원하지만 다른 프레임워크(Vite, Nuxt, SvelteKit, Astro)도 지원해요.",
+      "<b>Netlify</b>는 2014년 시작해 'Jamstack' 개념을 대중화한 플랫폼이에요. Git 연동 빌드·배포, Deploy Previews, 원자적 배포·즉시 롤백, Netlify Functions(Lambda 기반)·Edge Functions(Deno 기반), Forms(HTML 폼에 속성 하나로 제출 수집), Identity, 이미지 CDN, Blobs·DB 연동, _redirects·netlify.toml로 리다이렉트·프록시·헤더, 분할 테스트, 빌드 플러그인. 프레임워크 무관 지원과 정적 사이트·마케팅 사이트에 강해요.",
+      "<b>선택과 주의</b>: Next.js 최신 기능을 쓰면 Vercel이 가장 마찰이 적고, 정적 사이트·여러 프레임워크·폼 같은 부가 기능은 Netlify도 좋은 선택이에요. 공통 주의점 — 요금(무료 플랜은 개인·비상업 조건이 있는 경우가 많고 팀·상업용은 유료, 사용량 초과 과금 알림 설정), 함수 실행 시간·메모리 제한, 데이터 위치·컴플라이언스(고객 데이터가 거치는 리전), 플랫폼 고유 기능 의존(이전 비용). 사내·고객 보안 정책상 외부 SaaS가 어려우면 AWS Amplify Hosting이나 S3 + CloudFront, 컨테이너가 대안이에요.",
+    ],
+    points: [
+      "Git 연결만으로 <b>빌드 · CDN · HTTPS · 미리보기</b>",
+      "<b>Vercel</b> = Next.js 최적, Functions·Edge",
+      "<b>Netlify</b> = Jamstack 원조, Functions·Forms·리다이렉트",
+      "<b>PR 미리보기</b>와 즉시 롤백",
+      "주의: <b>요금·사용량 · 데이터 위치 · 종속</b>",
+    ],
+    practice: [
+      { tag: "React", text: "Vite React SPA를 Vercel·Netlify에 올릴 땐 클라이언트 라우팅 fallback이 필요해요. Netlify는 public/_redirects에 '/* /index.html 200', Vercel은 vercel.json의 rewrites: [{ source: '/(.*)', destination: '/index.html' }]. 이 한 줄이 없으면 새로고침 시 404가 나요." },
+      { tag: "Django", text: "프론트(Vercel)와 Django API(AWS)를 나눠 운영할 때 Vercel의 rewrites로 /api/:path* → https://api.example.com/api/:path*를 프록시하면 브라우저 입장에서 같은 출처가 되어 쿠키·CORS 설정이 단순해져요. 단, 프록시 경유 지연과 함수 사용량 과금을 확인하세요." },
+    ],
+    tables: [{
+      title: "Vercel vs Netlify",
+      head: ["", "Vercel", "Netlify"],
+      rows: [
+        ["강점", "Next.js 최신 기능 완전 지원", "프레임워크 무관, Jamstack 부가 기능"],
+        ["서버 함수", "Vercel Functions · Edge", "Netlify Functions · Edge (Deno)"],
+        ["설정 파일", "vercel.json", "netlify.toml · _redirects"],
+        ["부가 기능", "Analytics · Speed Insights · AI SDK", "Forms · Identity · 분할 테스트"],
+        ["공통", "Git 연동 · 미리보기 · 롤백 · CDN", "Git 연동 · 미리보기 · 롤백 · CDN"],
+      ],
+    }],
+    terms: [
+      ["Vercel", "Next.js 개발사의 프론트엔드 클라우드 플랫폼"],
+      ["Netlify", "Jamstack을 대중화한 웹 배포 플랫폼"],
+      ["Deploy Preview", "PR마다 생성되는 미리보기 배포"],
+      ["Edge Functions", "CDN 엣지에서 실행되는 서버 함수"],
+      ["netlify.toml", "Netlify 빌드·리다이렉트 설정 파일"],
+      ["rewrites", "다른 경로·서버로 요청을 넘기는 설정"],
+    ],
+  },
+
+  /* ---------- 13-7 Cloudflare ---------- */
+  {
+    id: "cloudflare", file: "ch13/07-cloudflare.html",
+    title: "Cloudflare",
+    summary: "전 세계 엣지 네트워크 위의 CDN·DNS·보안(WAF·DDoS)과 Workers(엣지 서버리스)로 프론트엔드를 배포·보호한다",
+    analogy: {
+      icon: "🏪", title: "전국 편의점 체인",
+      text: [
+        "본사 창고(오리진)까지 가지 않아도 <b>동네 편의점</b>(엣지)에서 대부분의 물건을 바로 사요.",
+        "편의점엔 <b>경비원</b>(WAF·DDoS 방어)도 있고, 간단한 조리(Workers)도 그 자리에서 해 줘요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "u1", icon: "🙋", label: "도쿄 사용자", x: 70, y: 70, size: 40 },
+        { id: "u2", icon: "🙋", label: "서울 사용자", x: 70, y: 250, size: 40 },
+        { id: "edge", kind: "box", label: "Cloudflare 엣지 (가까운 데이터센터)", x: 220, y: 130, w: 260, h: 70, color: "orange" },
+        { id: "or", kind: "box", label: "오리진 (S3 · 서버)", x: 600, y: 140, w: 180, h: 50, color: "gray" },
+        { id: "sec", kind: "box", label: "DNS · CDN · WAF · DDoS · 봇 차단", x: 220, y: 30, w: 260, h: 44, color: "red" },
+        { id: "wk", kind: "box", label: "Workers · 정적 자산 · R2 · D1 · KV", x: 220, y: 270, w: 260, h: 50, color: "purple", hidden: true },
+      ],
+      links: [{ from: "u1", to: "edge" }, { from: "u2", to: "edge" }, { from: "edge", to: "or", dashed: true }],
+    },
+    steps: [
+      { title: "엣지 네트워크", text: "Cloudflare는 전 세계 수백 개 도시의 데이터센터로 요청을 받아요. 사용자는 <b>가장 가까운 엣지</b>에 연결돼요.",
+        do: [{ move: [{ path: "u1 edge", label: "요청", color: "orange" }, { path: "u2 edge", label: "요청", color: "orange", delay: 300 }] }] },
+      { title: "프록시와 보안", text: "DNS를 Cloudflare로 두고 프록시(주황 구름)를 켜면 <b>CDN 캐시·무료 HTTPS·DDoS 방어·WAF·봇 차단</b>이 앞단에 붙어요. 오리진 IP도 숨겨져요.",
+        do: [{ hl: "sec edge" }] },
+      { title: "캐시 HIT", text: "정적 자원은 엣지에서 바로 응답하고, 없을 때만 <b>오리진</b>에 가요. 대역폭(egress) 요금 걱정이 적은 것도 장점이에요.",
+        do: [{ move: { path: "edge or", label: "MISS만", color: "gray" } }] },
+      { title: "Workers", text: "<b>Workers</b>는 엣지에서 실행되는 서버리스 코드예요. 정적 사이트·SPA·SSR 앱(Next.js·Astro·Nuxt·SvelteKit 등)을 배포하고 <b>R2</b>(스토리지)·<b>D1</b>(SQLite)·<b>KV</b>와 연결해요.",
+        do: [{ show: "wk" }, { hl: "wk" }] },
+      { title: "Pages에서 Workers로", text: "정적 사이트용 <b>Cloudflare Pages</b>에서 시작해 이제는 <b>Workers + 정적 자산</b> 방식으로 통합되는 중이에요. 엣지 런타임은 Node와 완전히 같지 않으니 호환성을 확인해요.",
+        do: [{ note: { id: "n1", x: 630, y: 260, text: "Node 호환성 확인", color: "red" } }] },
+    ],
+    explain: [
+      "<b>Cloudflare</b>는 전 세계 엣지 네트워크를 기반으로 CDN, <b>DNS</b>(빠른 권한 DNS, 무료), <b>보안</b>(DDoS 방어, WAF, 봇 관리, Turnstile CAPTCHA 대체, Zero Trust 접근 제어), 성능(캐시 규칙, 이미지 최적화, Argo 라우팅), 그리고 개발자 플랫폼을 제공해요. 많은 사이트가 DNS를 Cloudflare로 옮기고 '프록시' 모드로 앞단에 두어 무료 TLS·캐시·보호를 받아요.",
+      "<b>개발자 플랫폼</b>: <b>Workers</b>(V8 isolate 기반 엣지 서버리스 — 콜드 스타트가 매우 짧음, 표준 Web API 중심 + 점점 넓어지는 Node.js 호환), <b>정적 자산</b>(Workers에 정적 파일 함께 배포 — Pages의 기능을 흡수 중), <b>Pages</b>(Git 연동 정적·풀스택 사이트, 미리보기), <b>R2</b>(S3 호환 오브젝트 스토리지, 송신 요금 없음), <b>D1</b>(서버리스 SQLite), <b>KV</b>(전역 키-값), Durable Objects(상태 있는 조정·WebSocket), Queues, Workers AI, Hyperdrive(기존 DB 연결 가속), Wrangler CLI. 메타 프레임워크 대부분이 Cloudflare 어댑터를 제공해요.",
+      "<b>쓰는 방법과 주의</b>: ① 기존 사이트(S3·서버) 앞에 DNS·프록시만 붙여 보안·캐시 강화 ② Pages·Workers로 프론트엔드 직접 배포 ③ Workers로 엣지 API·리다이렉트·A/B 테스트·인증 게이트. 주의: 엣지 런타임 제약(일부 Node API·네이티브 모듈 불가, CPU 시간 제한), 캐시 규칙 설정 실수로 개인화 페이지 캐시(쿠키 있는 응답 주의), DNS 이전 시 기존 레코드 누락, 프록시 모드에서 원래 사용자 IP는 CF-Connecting-IP 헤더로 받아야 해요.",
+    ],
+    points: [
+      "Cloudflare = <b>엣지 네트워크</b> 위 CDN·DNS·보안",
+      "프록시 모드: <b>무료 HTTPS · DDoS · WAF · 봇 차단</b>",
+      "<b>Workers</b> = 엣지 서버리스 (짧은 콜드 스타트)",
+      "<b>R2 · D1 · KV</b>, Pages → <b>Workers 정적 자산</b>으로 통합 중",
+      "주의: <b>엣지 런타임 호환성 · 캐시 규칙 · 실제 IP 헤더</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "Django 서버 앞에 Cloudflare 프록시를 두면 request.META['REMOTE_ADDR']가 Cloudflare IP가 돼요. 접속 로그·속도 제한·감사 기록에 실제 IP가 필요하면 CF-Connecting-IP 헤더를 읽되, 오리진 방화벽에서 Cloudflare IP 대역 외 접근을 막아 헤더 위조를 방지하세요." },
+      { tag: "실무", text: "작은 고객사 홈페이지가 공격·과도한 봇 트래픽을 받고 있다면, 서버를 바꾸기 전에 도메인 DNS를 Cloudflare로 옮기고 프록시 + 무료 WAF 관리형 규칙 + 봇 차단만 켜도 대부분 해결돼요. 문의 폼엔 Turnstile을 붙이면 스팸이 크게 줄어요." },
+    ],
+    tables: [{
+      title: "Cloudflare 개발자 플랫폼",
+      head: ["서비스", "역할", "AWS 비슷한 것"],
+      rows: [
+        ["Workers", "엣지 서버리스 실행", "Lambda@Edge · CloudFront Functions"],
+        ["정적 자산 · Pages", "사이트 배포", "S3 + CloudFront · Amplify"],
+        ["R2", "오브젝트 스토리지 (송신 요금 없음)", "S3"],
+        ["D1", "서버리스 SQLite DB", "Aurora Serverless (개념상)"],
+        ["KV", "전역 키-값 저장소", "DynamoDB Global Tables (개념상)"],
+        ["WAF · DDoS", "보안", "AWS WAF · Shield"],
+      ],
+    }],
+    terms: [
+      ["엣지", "사용자 가까이에 있는 데이터센터"],
+      ["프록시 모드", "트래픽이 Cloudflare를 거치게 하는 설정"],
+      ["WAF", "웹 애플리케이션 공격을 막는 방화벽"],
+      ["Workers", "Cloudflare 엣지 서버리스 플랫폼"],
+      ["R2", "송신 요금 없는 S3 호환 스토리지"],
+      ["Turnstile", "Cloudflare의 CAPTCHA 대체 봇 확인"],
+    ],
+  },
+
+  /* ---------- 13-8 GitHub Pages · Render · Railway ---------- */
+  {
+    id: "hosting-options", file: "ch13/08-hosting-options.html",
+    title: "GitHub Pages · Render · Railway",
+    summary: "정적 사이트는 GitHub Pages로 무료·간단하게, 백엔드·DB까지 함께라면 Render·Railway 같은 PaaS로",
+    analogy: {
+      icon: "🏠", title: "집 구하기",
+      text: [
+        "<b>GitHub Pages</b>는 <b>무료 게시판</b>이에요. 종이(정적 파일)만 붙일 수 있지만 공짜고 간단해요.",
+        "<b>Render·Railway</b>는 <b>가구 딸린 원룸</b>이에요. 부엌(서버)·냉장고(DB)까지 갖춰져 있어 짐(코드)만 들고 들어가면 돼요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "ghp", kind: "box", label: "GitHub Pages: 정적만 · 무료 · user.github.io", x: 20, y: 30, w: 360, h: 60, color: "gray" },
+        { id: "rd", kind: "box", label: "Render: 웹 서비스 · 정적 사이트 · Postgres · 크론", x: 420, y: 30, w: 360, h: 60, color: "purple" },
+        { id: "rw", kind: "box", label: "Railway: 서비스 + DB · 사용량 과금", x: 420, y: 120, w: 360, h: 60, color: "blue" },
+        { id: "act", kind: "box", label: "GitHub Actions로 빌드 → Pages 배포", x: 20, y: 120, w: 360, h: 60, color: "green" },
+        { id: "fit", kind: "box", label: "선택: 정적 = Pages·Netlify / 풀스택 데모·소규모 = Render·Railway / 기업 = 클라우드", x: 20, y: 260, w: 760, h: 50, color: "orange", hidden: true },
+      ],
+      links: [{ from: "act", to: "ghp" }],
+    },
+    steps: [
+      { title: "GitHub Pages", text: "저장소의 정적 파일을 <b>무료</b>로 호스팅해요(user.github.io 또는 커스텀 도메인 + HTTPS). 문서·포트폴리오·라이브러리 데모에 딱이에요. <b>서버 코드는 실행 못 해요</b>.",
+        do: [{ hl: "ghp" }] },
+      { title: "Actions로 배포", text: "Vite·Astro 등 빌드가 필요한 사이트는 <b>GitHub Actions</b>로 빌드해 Pages에 올려요. 저장소 하위 경로(/repo/)에 올라가면 <b>base 경로 설정</b>이 필요해요.",
+        do: [{ move: { path: "act ghp", label: "deploy", color: "green" } }] },
+      { title: "Render", text: "<b>웹 서비스(Docker·Node·Python)·정적 사이트·Postgres·Redis 호환 키값·크론 잡·백그라운드 워커</b>를 한 곳에서. render.yaml로 인프라를 코드로 정의해요.",
+        do: [{ hl: "rd" }] },
+      { title: "Railway", text: "프로젝트 캔버스에 <b>서비스와 DB를 클릭 몇 번</b>으로 추가하고 서로 연결해요. 사용한 만큼 과금, 빠른 프로토타입·사이드 프로젝트에 인기예요.",
+        do: [{ hl: "rw" }] },
+      { title: "언제 무엇을", text: "정적이면 Pages·Netlify·Cloudflare, <b>Django + React + DB 데모</b>를 빨리 띄우려면 Render·Railway, 기업 운영은 보안·SLA·네트워크 요구에 맞춰 AWS 등 클라우드를 선택해요.",
+        do: [{ show: "fit" }, { hl: "fit" }] },
+    ],
+    explain: [
+      "<b>GitHub Pages</b>는 GitHub 저장소의 정적 콘텐츠를 무료로 호스팅해요. 방식: 브랜치·폴더 직접 게시(예전 기본 — Jekyll 빌드) 또는 <b>GitHub Actions 워크플로</b>(actions/upload-pages-artifact + deploy-pages — 어떤 SSG·번들러든 가능). 특징: 사용자·조직 사이트(user.github.io)와 프로젝트 사이트(user.github.io/repo), 커스텀 도메인 + 무료 HTTPS, 사이트 크기·월간 대역폭·빌드 횟수에 대한 소프트 제한, 서버 측 코드·리다이렉트 규칙·헤더 설정 불가, 상업용 서비스 운영 목적에는 적합하지 않음(이용 약관). 프로젝트 사이트는 Vite base: '/repo/' 같은 하위 경로 설정과, SPA는 404.html 꼼수가 필요해요.",
+      "<b>Render</b>는 Heroku를 잇는 현대적 PaaS예요. 서비스 유형: Web Service(Docker 또는 네이티브 런타임, 자동 HTTPS, 무중단 배포), Static Site(CDN, 리다이렉트·헤더 규칙), Private Service, Background Worker, Cron Job, 관리형 PostgreSQL, 키-값 저장소. Blueprint(render.yaml)로 인프라 코드화, PR 미리보기 환경, 무료 인스턴스는 유휴 시 잠들어 첫 요청이 느려요(데모용).",
+      "<b>Railway</b>는 개발자 경험을 강조한 PaaS로, 프로젝트 캔버스에서 GitHub 저장소·Docker 이미지·템플릿(Postgres, MySQL, Redis, MongoDB)을 추가하고 환경 변수 참조로 서로 연결해요. 자동 빌드(Railpack/Nixpacks·Dockerfile), PR 환경, 볼륨, 사용량 기반 과금(구독 + 리소스 사용량). <b>선택 기준</b>: 정적 → GitHub Pages(무료·간단), Netlify·Cloudflare(헤더·리다이렉트·미리보기 필요 시). 풀스택 프로토타입·소규모 서비스 → Render·Railway·Fly.io. 기업 운영(보안 감사, VPC, SLA, 데이터 위치) → AWS·Azure·GCP. 과금 한도 알림은 어디서든 설정해 두세요.",
+    ],
+    points: [
+      "<b>GitHub Pages</b> = 정적 전용 · 무료 · Actions로 빌드 배포",
+      "프로젝트 사이트는 <b>base 경로</b>(/repo/) 설정",
+      "<b>Render</b> = 웹 서비스·정적·Postgres·크론, render.yaml",
+      "<b>Railway</b> = 캔버스에서 서비스+DB 연결, 사용량 과금",
+      "정적 / 풀스택 데모 / 기업 운영에 따라 선택",
+    ],
+    practice: [
+      { tag: "Django", text: "포트폴리오나 고객 데모로 Django + React + PostgreSQL을 빨리 띄워야 한다면 Render에 Postgres를 만들고 Django Web Service(gunicorn, DATABASE_URL 환경 변수 연결)와 React Static Site를 각각 올리는 구성이 1시간 안에 끝나요. 무료 인스턴스는 잠들기 때문에 시연 직전에 한 번 접속해 깨워 두세요." },
+      { tag: "실무", text: "개인 GitHub Pages에 Vite로 만든 학습 노트·개념 사이트를 올릴 땐 vite.config의 base를 '/저장소명/'으로 하고, .github/workflows/deploy.yml에서 npm ci → npm run build → actions/upload-pages-artifact(path: dist) → actions/deploy-pages 순서로 구성하면 push할 때마다 자동 배포돼요." },
+    ],
+    tables: [{
+      title: "호스팅 선택지 비교",
+      head: ["서비스", "정적", "서버 코드", "DB", "적합"],
+      rows: [
+        ["GitHub Pages", "○", "✗", "✗", "문서·포트폴리오·데모"],
+        ["Netlify · Vercel", "○", "함수", "연동", "프론트 중심 앱"],
+        ["Cloudflare", "○", "Workers", "D1 · KV", "엣지·보안 중심"],
+        ["Render", "○", "○ (상시 서버)", "Postgres", "풀스택 소규모"],
+        ["Railway", "○", "○", "Postgres·MySQL·Redis", "프로토타입·사이드 프로젝트"],
+        ["AWS 등 클라우드", "○", "○", "○", "기업 운영"],
+      ],
+    }],
+    terms: [
+      ["GitHub Pages", "GitHub 저장소 기반 무료 정적 호스팅"],
+      ["PaaS", "서버 관리 없이 앱을 배포하는 플랫폼 서비스"],
+      ["Render", "웹 서비스·DB·크론을 제공하는 PaaS"],
+      ["Railway", "캔버스형 개발자 친화 PaaS"],
+      ["render.yaml", "Render 인프라를 코드로 정의하는 파일"],
+      ["base 경로", "사이트가 하위 경로에 배포될 때의 기준 URL"],
+    ],
+  },
+];

@@ -1,0 +1,365 @@
+/* 챕터 6. 서버 점검 */
+window.BOOK.chapters.find((c) => c.id === "ch6").concepts = [
+  /* ---------- 6-1 서버 점검 개요 ---------- */
+  {
+    id: "server-review", file: "ch6/01-server-review.html",
+    title: "서버 점검 (Server Review)",
+    summary: "처음 접속한 서버나 이상이 생긴 서버는 정해진 순서로 훑어본다. 정체(OS·호스트) → 가동 시간·부하 → 메모리·디스크 → 실행 중인 서비스 → 로그인 기록·로그 순서가 기본이다",
+    analogy: {
+      icon: "🩺", title: "건강 검진 문진표",
+      text: [
+        "의사는 환자를 보면 <b>이름·나이 → 체온·혈압 → 증상 → 최근 이력</b> 순서로 빠르게 확인해요. 순서가 있으니 빠뜨리지 않아요.",
+        "서버도 <b>정해진 체크리스트</b>로 60초 안에 상태를 훑으면, 어디를 깊게 볼지 금방 정해져요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "s1", kind: "box", label: "① 정체: hostnamectl · cat /etc/os-release", x: 20, y: 20, w: 380, h: 44, color: "blue" },
+        { id: "s2", kind: "box", label: "② 가동·부하: uptime · top", x: 20, y: 80, w: 380, h: 44, color: "green" },
+        { id: "s3", kind: "box", label: "③ 자원: free -h · df -h", x: 20, y: 140, w: 380, h: 44, color: "orange" },
+        { id: "s4", kind: "box", label: "④ 서비스·포트: systemctl · ss -tlnp", x: 20, y: 200, w: 380, h: 44, color: "purple" },
+        { id: "s5", kind: "box", label: "⑤ 기록: last · auth.log · journalctl -p err", x: 20, y: 260, w: 380, h: 44, color: "red" },
+        { id: "q", kind: "box", label: "바쁨 · 부족 · 낯섦 · 출입 확인", x: 450, y: 110, w: 320, h: 90, color: "blue", hidden: true },
+        { id: "base", kind: "box", label: "평소 값(기준선)과 비교", x: 450, y: 240, w: 320, h: 50, color: "green", hidden: true },
+      ],
+      links: [{ from: "s1", to: "s2" }, { from: "s2", to: "s3" }, { from: "s3", to: "s4" }, { from: "s4", to: "s5" }],
+    },
+    steps: [
+      { title: "정체 확인", text: "<b>hostnamectl</b>, <b>/etc/os-release</b>, <b>uname -r</b>로 어떤 서버·배포판·커널인지 먼저 확인해요. 명령 문법이 배포판마다 다르니까요.",
+        do: [{ hl: "s1" }] },
+      { title: "얼마나 바쁜가", text: "<b>uptime</b>으로 가동 시간과 부하 평균, <b>top·htop</b>으로 CPU를 많이 쓰는 프로세스를 봐요(6-2).",
+        do: [{ move: { path: "s1 s2", label: "다음", color: "green" } }] },
+      { title: "무엇이 부족한가", text: "<b>free -h</b>로 메모리·스왑, <b>df -h · df -i</b>로 디스크 공간·inode를 봐요(6-5).",
+        do: [{ move: { path: "s2 s3", label: "다음", color: "orange" } }] },
+      { title: "무엇이 돌고 있나", text: "<b>systemctl --failed</b>, 실행 중인 서비스, <b>ss -tlnp</b>로 열린 포트를 봐요(6-4).",
+        do: [{ move: { path: "s3 s4", label: "다음", color: "purple" } }] },
+      { title: "누가 다녀갔나", text: "<b>last · w</b>로 로그인 기록, <b>auth.log·journalctl -p err</b>로 오류와 인증 이벤트를 봐요(6-3). 평소 값과 비교하는 게 핵심이에요.",
+        do: [{ show: "q base" }, { move: { path: "s4 s5", label: "다음", color: "red" } }] },
+    ],
+    explain: [
+      "<b>서버 점검의 목적</b>: 처음 인수받은 서버, 알림이 울린 서버, 이유 없이 느린 서버에 접속했을 때 바로 무언가를 고치기보다 <b>현재 상태를 빠르게 파악</b>하는 것이 먼저예요. 정해진 순서로 훑으면 '무엇이 바쁜지(CPU·부하), 무엇이 부족한지(메모리·디스크), 무엇이 죽었거나 낯선지(서비스·포트), 누가 무엇을 했는지(로그인·로그)'를 몇 분 안에 알 수 있어요. 이 장의 나머지 개념(가동 시간과 부하, 인증 로그, 실행 중인 서비스, 메모리·디스크)이 체크리스트의 각 항목이에요.",
+      "<b>기본 체크리스트</b>: (1) <b>정체</b> — hostnamectl(호스트 이름·OS·커널·가상화), cat /etc/os-release(배포판·버전), uname -r, nproc·lscpu(CPU 수), timedatectl(시간대·NTP 동기화 — 로그 시각 해석에 중요). (2) <b>부하</b> — uptime, top/htop, vmstat 1 5(CPU 대기·스왑 입출력), (3) <b>자원</b> — free -h, df -h, df -i, (4) <b>서비스</b> — systemctl list-units --type=service --state=running, systemctl --failed, ss -tlnp, ps aux --sort=-%mem | head, (5) <b>기록</b> — w·who(지금 접속자), last(최근 로그인), lastb(실패), /var/log/auth.log 또는 /var/log/secure, journalctl -p err -b(이번 부팅 이후 오류), dmesg -T | tail(커널 메시지 — OOM, 디스크 오류). 성능 문제에는 Brendan Gregg의 '리눅스 성능 분석 60초' 목록(uptime, dmesg, vmstat, mpstat, pidstat, iostat, free, sar, top)이 유명해요.",
+      "<b>기준선과 습관</b>: 숫자 자체보다 <b>평소 값(기준선)과의 차이</b>가 중요해요 — 부하 평균 4가 8코어 서버엔 평범하고 1코어 서버엔 과부하예요. 평소에 모니터링 도구(CloudWatch, Prometheus + node_exporter, Datadog 등)로 지표를 쌓아 두면 '언제부터 달라졌나'를 알 수 있어요. 점검할 땐 (1) <b>읽기 전용 명령부터</b> — 재시작은 원인 파악 후, (2) 본 것과 시각을 <b>메모</b>(script 명령으로 세션 기록 가능), (3) 운영 서버에서는 무거운 명령(전체 find, du /)을 조심, (4) 자주 하는 점검은 스크립트로 만들어 둬요. 인수인계 문서에 이 체크리스트 결과를 남겨 두면 다음 사람이 기준선으로 쓸 수 있어요.",
+    ],
+    points: [
+      "고치기 전에 <b>상태 파악</b>부터",
+      "<b>정체 → 부하 → 자원 → 서비스·포트 → 기록</b>",
+      "<b>hostnamectl · uptime · free · df · ss · last · journalctl -p err</b>",
+      "숫자는 <b>기준선과 비교</b>, 모니터링으로 이력 확보",
+      "<b>읽기 전용 명령부터</b>, 관찰 내용 메모",
+    ],
+    practice: [
+      { tag: "Django", text: "'사이트가 느려요' 신고를 받으면 바로 gunicorn을 재시작하지 말고 uptime → top(어떤 프로세스가 CPU를?) → free -h(스왑을 쓰는지) → df -h(디스크가 가득 찼는지) → journalctl -u gunicorn --since '-30 min' 순서로 보세요. 재시작하면 원인 단서가 사라져요." },
+      { tag: "AWS", text: "EC2를 인수받으면 위 체크리스트 결과와 함께 인스턴스 유형, 보안 그룹, 연결된 EBS, IAM 역할을 문서로 남기세요. 다음 장애 때 '평소 상태'와 비교하는 기준이 돼요." },
+    ],
+    tables: [{
+      title: "서버 점검 체크리스트",
+      head: ["항목", "명령"],
+      rows: [
+        ["정체", "hostnamectl · cat /etc/os-release · timedatectl"],
+        ["부하", "uptime · top · vmstat 1"],
+        ["자원", "free -h · df -h · df -i"],
+        ["서비스·포트", "systemctl --failed · ss -tlnp"],
+        ["기록", "w · last · auth.log · journalctl -p err -b · dmesg -T"],
+      ],
+    }],
+    terms: [
+      ["기준선", "평소 정상 상태의 지표 값"],
+      ["hostnamectl", "호스트 이름·OS·커널 정보를 보여 주는 systemd 명령"],
+      ["/etc/os-release", "배포판 이름과 버전을 담은 파일"],
+      ["dmesg", "커널 링 버퍼 메시지를 보여 주는 명령"],
+    ],
+  },
+
+  /* ---------- 6-2 가동 시간과 부하 ---------- */
+  {
+    id: "uptime-load", file: "ch6/02-uptime-load.html",
+    title: "가동 시간과 부하 평균",
+    summary: "uptime은 가동 시간·접속자 수·1·5·15분 부하 평균을 보여 준다. 부하 평균은 실행 중이거나 실행·디스크를 기다리는 프로세스 수의 평균으로, CPU 코어 수와 비교해 해석한다",
+    analogy: {
+      icon: "🏦", title: "은행 창구 대기 줄",
+      text: [
+        "창구가 <b>4개</b>인 은행에 손님이 평균 <b>4명</b>이면 딱 맞고, <b>8명</b>이면 4명은 줄을 서서 기다려요.",
+        "부하 평균은 '<b>창구에서 일 보는 사람 + 줄 선 사람</b>'의 평균이에요. 창구 수(CPU 코어)와 비교해야 의미가 있어요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "up", kind: "box", label: "10:30 up 42 days, 2 users, load average: 3.10, 2.05, 1.20", x: 20, y: 20, w: 750, h: 46, color: "blue" },
+        { id: "l1", kind: "box", label: "1분: 3.10", x: 20, y: 100, w: 160, h: 44, color: "red" },
+        { id: "l5", kind: "box", label: "5분: 2.05", x: 200, y: 100, w: 160, h: 44, color: "orange" },
+        { id: "l15", kind: "box", label: "15분: 1.20", x: 380, y: 100, w: 160, h: 44, color: "green" },
+        { id: "trend", kind: "box", label: "1분 > 15분 → 부하 증가 중", x: 560, y: 100, w: 210, h: 44, color: "red", hidden: true },
+        { id: "cores", kind: "box", label: "nproc = 4 → 3.1/4 ≈ 78%", x: 20, y: 180, w: 340, h: 44, color: "purple", hidden: true },
+        { id: "d", kind: "box", label: "D 상태(디스크 대기)도 포함", x: 380, y: 180, w: 390, h: 44, color: "orange", hidden: true },
+        { id: "top", kind: "box", label: "top · htop: %CPU · wa(I/O 대기) · steal", x: 20, y: 250, w: 750, h: 44, color: "green", hidden: true },
+      ],
+      links: [{ from: "up", to: "l1" }, { from: "up", to: "l5" }, { from: "up", to: "l15" }],
+    },
+    steps: [
+      { title: "uptime", text: "<b>현재 시각, 가동 시간, 로그인 사용자 수, 부하 평균 3개</b>를 한 줄로 보여 줘요. 가동 시간으로 최근 재부팅 여부도 알 수 있어요.",
+        do: [{ hl: "up" }] },
+      { title: "세 숫자", text: "<b>1분 · 5분 · 15분</b> 평균이에요. 지수 이동 평균이라 최근 값에 더 민감해요.",
+        do: [{ hl: "l1 l5 l15" }] },
+      { title: "추세", text: "<b>1분 > 15분</b>이면 부하가 <b>올라가는 중</b>, 반대면 내려가는 중이에요.",
+        do: [{ show: "trend" }, { hl: "trend" }] },
+      { title: "코어 수와 비교", text: "<b>nproc</b>로 코어 수를 보고 나눠 봐요. 코어 수보다 계속 크면 대기가 생기는 상태예요.",
+        do: [{ show: "cores" }, { hl: "cores" }] },
+      { title: "CPU만이 아님", text: "리눅스 부하 평균은 <b>디스크 I/O를 기다리는 프로세스(D 상태)</b>도 포함해요. top의 <b>wa</b>(I/O 대기)를 함께 봐요.",
+        do: [{ show: "d top" }, { hl: "d top" }] },
+    ],
+    explain: [
+      "<b>uptime</b>: '10:30:01 up 42 days, 3:12, 2 users, load average: 3.10, 2.05, 1.20' — 현재 시각, <b>마지막 부팅 이후 가동 시간</b>, 로그인 세션 수, <b>부하 평균</b>(1분·5분·15분). uptime -s는 부팅 시각, uptime -p는 읽기 쉬운 가동 시간이에요. 가동 시간이 예상보다 짧으면 의도하지 않은 재부팅(커널 패닉, 전원, 클라우드 유지 보수)을 의심하고 last reboot, journalctl --list-boots로 이력을 봐요. 반대로 너무 길면(수백 일) 커널 보안 패치가 적용되지 않았을 수 있어요. 같은 정보가 w(접속자별 활동 포함), top 첫 줄, /proc/loadavg에도 있어요.",
+      "<b>부하 평균의 의미</b>: 리눅스의 부하 평균은 <b>실행 가능한 상태(R — CPU에서 실행 중이거나 차례를 기다림)</b>와 <b>중단 불가 대기(D — 주로 디스크·NFS I/O 대기)</b> 상태 프로세스 수의 지수 이동 평균이에요. 그래서 CPU 사용률이 낮은데 부하가 높다면 <b>I/O 병목</b>(느린 디스크, 응답 없는 NFS)을 의심해요. 해석은 <b>CPU 코어 수(nproc)</b>와 비교 — 코어 4개에 부하 4면 꽉 찬 상태, 8이면 평균적으로 4개 작업이 대기 중이에요. 세 값을 비교하면 추세가 보여요: 1분 > 5분 > 15분이면 막 올라가는 중(지금 무슨 일이?), 반대면 진정되는 중이에요. 짧은 순간 튀는 것보다 15분 값이 계속 높은 것이 문제예요.",
+      "<b>원인 찾기</b>: 부하가 높으면 <b>top</b>(또는 htop)으로 들어가요 — 헤더의 %Cpu(s) 줄에서 <b>us</b>(사용자 코드), <b>sy</b>(커널), <b>wa</b>(I/O 대기), <b>st</b>(steal — 가상 머신에서 하이퍼바이저가 CPU를 다른 곳에 줌. AWS T 계열의 CPU 크레딧 소진 시 높아짐), id(유휴)를 보고, 프로세스 목록은 P(CPU순)·M(메모리순)으로 정렬해요. 더 자세히는 vmstat 1(r 열 = 실행 대기, b = 블록, si/so = 스왑), mpstat -P ALL 1(코어별), iostat -x 1(디스크별 사용률·대기 시간), pidstat 1(프로세스별) — sysstat 패키지. 한 코어만 100%이고 나머지는 놀고 있다면 단일 스레드 병목이에요.",
+    ],
+    points: [
+      "<b>uptime</b>: 가동 시간 · 접속자 · <b>부하 평균 1·5·15분</b>",
+      "부하 = <b>R(실행·대기) + D(I/O 대기)</b> 프로세스 수 평균",
+      "<b>nproc</b>와 비교, 1분 > 15분이면 <b>증가 중</b>",
+      "top의 <b>us · sy · wa · st</b>, P·M 정렬",
+      "<b>vmstat · mpstat · iostat · pidstat</b>로 깊게",
+    ],
+    practice: [
+      { tag: "Django", text: "부하는 높은데 top의 us가 낮고 wa가 높다면 Django 코드보다 디스크 I/O(로그 폭주, 같은 서버의 PostgreSQL 대량 쿼리, 백업 작업)를 의심하세요. iostat -x 1로 어느 디스크가 바쁜지 확인해요." },
+      { tag: "AWS", text: "t3 같은 버스트형 EC2에서 top의 st(steal) 값이 높고 전체가 느리다면 CPU 크레딧이 바닥난 상태일 수 있어요. CloudWatch의 CPUCreditBalance를 확인하고, 상시 부하라면 무제한 모드나 m 계열로 바꾸는 걸 검토하세요." },
+    ],
+    tables: [{
+      title: "부하 평균 해석 (코어 4개 기준)",
+      head: ["부하", "상태"],
+      rows: [
+        ["1 미만", "여유"],
+        ["4 근처", "꽉 참 (대기 없음)"],
+        ["8", "평균 4개 작업이 대기"],
+        ["CPU 낮은데 부하 높음", "I/O 대기(D 상태) 의심"],
+      ],
+    }],
+    terms: [
+      ["uptime", "가동 시간과 부하 평균을 보여 주는 명령"],
+      ["부하 평균", "실행·대기 중인 프로세스 수의 1·5·15분 이동 평균"],
+      ["D 상태", "주로 디스크 I/O를 기다리는 중단 불가 대기 상태"],
+      ["iowait (wa)", "CPU가 I/O 완료를 기다리며 노는 시간 비율"],
+      ["steal (st)", "가상 머신의 CPU를 하이퍼바이저가 가져간 시간 비율"],
+    ],
+  },
+
+  /* ---------- 6-3 인증 로그 ---------- */
+  {
+    id: "auth-logs", file: "ch6/03-auth-logs.html",
+    title: "인증 로그",
+    summary: "로그인 성공·실패, sudo 사용, SSH 접속 같은 인증 이벤트는 /var/log/auth.log(Debian 계열) 또는 /var/log/secure(RHEL 계열)와 journal에 남는다. last·lastb·w로 요약해 본다",
+    analogy: {
+      icon: "📒", title: "건물 출입 기록부",
+      text: [
+        "경비실 <b>출입 기록부</b>에는 누가 언제 들어왔는지, <b>출입증 없이 문을 두드린 사람</b>은 누구인지, 마스터키를 누가 빌렸는지 적혀 있어요.",
+        "인증 로그가 서버의 출입 기록부예요. 사고가 나면 가장 먼저 펼쳐 보는 장부예요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "ssh", kind: "box", label: "sshd: Accepted publickey for ubuntu", x: 20, y: 30, w: 400, h: 42, color: "green" },
+        { id: "fail", kind: "box", label: "sshd: Failed password for invalid user admin", x: 20, y: 85, w: 400, h: 42, color: "red" },
+        { id: "sudo", kind: "box", label: "sudo: ubuntu : COMMAND=/usr/bin/apt upgrade", x: 20, y: 140, w: 400, h: 42, color: "orange" },
+        { id: "file", kind: "box", label: "/var/log/auth.log · /var/log/secure", x: 470, y: 30, w: 300, h: 60, color: "blue" },
+        { id: "jr", kind: "box", label: "journalctl -u ssh · _COMM=sudo", x: 470, y: 120, w: 300, h: 44, color: "purple", hidden: true },
+        { id: "last", kind: "box", label: "w · last · lastb · lastlog", x: 20, y: 220, w: 400, h: 44, color: "blue", hidden: true },
+        { id: "def", kind: "box", label: "대응: 키 인증 · fail2ban · 보안 그룹", x: 470, y: 220, w: 300, h: 44, color: "green", hidden: true },
+      ],
+      links: [{ from: "ssh", to: "file" }, { from: "fail", to: "file" }, { from: "sudo", to: "file" }],
+    },
+    steps: [
+      { title: "어디에 남나", text: "Debian·Ubuntu는 <b>/var/log/auth.log</b>, RHEL·Amazon Linux는 <b>/var/log/secure</b>에 인증 이벤트가 쌓여요(root 권한으로 읽기).",
+        do: [{ hl: "file" }] },
+      { title: "로그인 성공", text: "<b>Accepted publickey/password for 사용자 from IP</b> 줄이 성공한 SSH 로그인이에요. 어디서 들어왔는지 확인해요.",
+        do: [{ move: { path: "ssh file", label: "성공", color: "green" } }] },
+      { title: "로그인 실패", text: "<b>Failed password, Invalid user</b>가 쏟아지면 무차별 대입 공격이에요. 인터넷에 열린 SSH엔 흔한 일이에요.",
+        do: [{ move: { path: "fail file", label: "실패", color: "red" } }] },
+      { title: "sudo 기록", text: "누가 <b>어떤 명령을 sudo로</b> 실행했는지 남아요. journal로는 <b>journalctl -u ssh</b>, <b>_COMM=sudo</b>로 봐요.",
+        do: [{ show: "jr" }, { move: { path: "sudo file", label: "sudo", color: "orange" } }] },
+      { title: "요약 명령과 대응", text: "<b>w</b> 지금 접속자, <b>last</b> 최근 로그인, <b>lastb</b> 실패 시도. 대응은 <b>키 인증, fail2ban, 접속 IP 제한</b>.",
+        do: [{ show: "last def" }, { hl: "last def" }] },
+    ],
+    explain: [
+      "<b>인증 로그의 위치</b>: PAM, sshd, sudo, su, login 등 인증 관련 프로그램은 syslog의 auth·authpriv 시설로 기록하고, rsyslog가 이를 파일로 남겨요 — Debian·Ubuntu는 <b>/var/log/auth.log</b>, RHEL·CentOS·Amazon Linux·Fedora는 <b>/var/log/secure</b>. systemd 시스템에서는 같은 내용이 <b>journal</b>에도 있어서 journalctl -u ssh(Ubuntu) / -u sshd(RHEL), journalctl _COMM=sudo, journalctl SYSLOG_FACILITY=10으로 볼 수 있고, rsyslog가 없는 최소 설치 배포판은 journal에만 있어요(12장). 이 파일들은 root만 읽을 수 있고, logrotate로 auth.log.1, auth.log.2.gz처럼 회전돼요.",
+      "<b>주요 기록 읽기</b>: SSH 성공 — 'Accepted publickey for ubuntu from 203.0.113.5 port 51234 ssh2: ED25519 SHA256:…'(어떤 키로 들어왔는지까지), 비밀번호 실패 — 'Failed password for root from …', 없는 사용자 — 'Invalid user admin from …', 세션 — 'session opened/closed for user', sudo — 'ubuntu : TTY=pts/0 ; PWD=/home/ubuntu ; USER=root ; COMMAND=/usr/bin/systemctl restart nginx', 계정 변경 — useradd, passwd 기록. 분석 예: 실패 IP 순위 — grep 'Failed password' /var/log/auth.log | awk '{print $(NF-3)}' | sort | uniq -c | sort -rn | head; 성공 로그인만 — grep 'Accepted' /var/log/auth.log.",
+      "<b>요약 명령과 대응</b>: <b>w</b>·who(지금 로그인한 사용자와 하는 일), <b>last</b>(/var/log/wtmp — 로그인·로그아웃·재부팅 이력, last reboot), <b>lastb</b>(/var/log/btmp — 실패한 로그인, root 필요), <b>lastlog</b>(사용자별 마지막 로그인). 인터넷에 22번 포트가 열린 서버는 몇 분 안에 무차별 대입 시도가 시작되므로 (1) <b>비밀번호 로그인 끄고 키 인증만</b>(PasswordAuthentication no), (2) root 직접 로그인 금지(PermitRootLogin no), (3) <b>fail2ban</b>으로 실패가 반복되는 IP 차단, (4) 방화벽·보안 그룹으로 <b>접속 IP 제한</b> 또는 VPN·배스천·AWS SSM으로 SSH 자체를 닫기(14장). 로그는 침해 후 지워질 수 있으니 중앙 로그 시스템(CloudWatch Logs 등)으로 보내 두는 것이 좋아요.",
+    ],
+    points: [
+      "<b>/var/log/auth.log</b>(Debian) · <b>/var/log/secure</b>(RHEL) · journal",
+      "<b>Accepted · Failed password · Invalid user · sudo COMMAND</b>",
+      "<b>w · last · lastb · lastlog</b>",
+      "grep + awk + sort | uniq -c로 <b>실패 IP 순위</b>",
+      "대응: <b>키 인증 · root 로그인 금지 · fail2ban · IP 제한·SSM</b>",
+    ],
+    practice: [
+      { tag: "AWS", text: "보안 그룹에서 22번을 0.0.0.0/0으로 열어 둔 EC2의 auth.log를 보면 'Invalid user' 시도가 끝없이 쌓여 있을 거예요. SSH를 사무실 IP로만 허용하거나 아예 닫고 SSM Session Manager로 접속하세요. 접속 기록은 CloudTrail·SSM 세션 로그로 남아요." },
+      { tag: "실무", text: "퇴사자나 외주 인원의 접속 권한을 정리할 때 lastlog로 사용자별 마지막 로그인을 확인하고, 오래 쓰지 않은 계정은 잠그세요(usermod -L, 8장). ~/.ssh/authorized_keys에 남은 키도 함께 정리해야 해요." },
+    ],
+    tables: [{
+      title: "인증 관련 명령·파일",
+      head: ["명령·파일", "내용"],
+      rows: [
+        ["/var/log/auth.log · secure", "SSH · sudo · su · PAM 이벤트"],
+        ["w · who", "지금 로그인한 사용자"],
+        ["last · last reboot", "로그인·재부팅 이력 (wtmp)"],
+        ["lastb", "실패한 로그인 (btmp, root)"],
+        ["lastlog", "사용자별 마지막 로그인"],
+      ],
+    }],
+    terms: [
+      ["auth.log", "Debian 계열의 인증 이벤트 로그 파일"],
+      ["/var/log/secure", "RHEL 계열의 인증 이벤트 로그 파일"],
+      ["무차별 대입 공격", "비밀번호를 계속 바꿔 가며 로그인을 시도하는 공격"],
+      ["fail2ban", "로그를 보고 실패가 반복된 IP를 자동 차단하는 도구"],
+      ["wtmp · btmp", "로그인 이력과 실패 이력을 담은 바이너리 기록 파일"],
+    ],
+  },
+
+  /* ---------- 6-4 실행 중인 서비스 ---------- */
+  {
+    id: "running-services", file: "ch6/04-running-services.html",
+    title: "실행 중인 서비스",
+    summary: "systemctl로 실행 중·실패한 서비스를, ss -tlnp로 어떤 프로세스가 어느 포트에서 대기하는지를, ps로 프로세스를 확인한다. 낯선 서비스와 열린 포트는 공격 표면이다",
+    analogy: {
+      icon: "🏬", title: "상가 점포 현황판",
+      text: [
+        "상가 관리인은 <b>어떤 가게가 영업 중인지</b>, <b>문 닫은(실패한) 가게</b>는 어디인지, <b>각 가게 출입문(포트)</b>이 몇 번인지 현황판으로 봐요.",
+        "모르는 가게가 문을 열고 있다면 <b>무단 입점</b>일 수 있어요. 서버의 낯선 포트도 마찬가지예요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "sc", kind: "box", label: "systemctl --type=service --state=running", x: 20, y: 30, w: 390, h: 44, color: "blue" },
+        { id: "fl", kind: "box", label: "systemctl --failed", x: 20, y: 90, w: 390, h: 44, color: "red" },
+        { id: "ss", kind: "box", label: "ss -tlnp", x: 20, y: 150, w: 390, h: 44, color: "purple" },
+        { id: "p1", kind: "box", label: "0.0.0.0:22  sshd", x: 470, y: 30, w: 300, h: 40, color: "green", hidden: true },
+        { id: "p2", kind: "box", label: "0.0.0.0:443  nginx", x: 470, y: 80, w: 300, h: 40, color: "green", hidden: true },
+        { id: "p3", kind: "box", label: "127.0.0.1:8000  gunicorn", x: 470, y: 130, w: 300, h: 40, color: "blue", hidden: true },
+        { id: "p4", kind: "box", label: "0.0.0.0:5432  postgres ⚠", x: 470, y: 180, w: 300, h: 40, color: "red", hidden: true },
+        { id: "ps", kind: "box", label: "ps aux --sort=-%mem · pstree", x: 20, y: 240, w: 390, h: 44, color: "orange", hidden: true },
+        { id: "en", kind: "box", label: "enabled = 부팅 시 자동 시작", x: 470, y: 240, w: 300, h: 44, color: "blue", hidden: true },
+      ],
+      links: [{ id: "lp", from: "ss", to: "p3", hidden: true }],
+    },
+    steps: [
+      { title: "실행 중인 서비스", text: "<b>systemctl list-units --type=service --state=running</b>으로 지금 돌고 있는 서비스 목록을 봐요.",
+        do: [{ hl: "sc" }] },
+      { title: "실패한 서비스", text: "<b>systemctl --failed</b>로 시작에 실패했거나 죽은 서비스를 바로 찾아요. 점검에서 가장 먼저 볼 줄이에요.",
+        do: [{ hl: "fl" }] },
+      { title: "열린 포트", text: "<b>ss -tlnp</b>는 TCP(-t) 대기(-l) 소켓을 숫자(-n)로, 프로세스(-p)와 함께 보여 줘요(root 필요).",
+        do: [{ show: "p1 p2 p3 lp" }, { hl: "ss" }] },
+      { title: "주소 읽기", text: "<b>0.0.0.0·[::]</b>는 모든 인터페이스(외부 접근 가능), <b>127.0.0.1</b>은 서버 내부에서만. DB가 0.0.0.0이면 위험 신호예요.",
+        do: [{ show: "p4" }, { hl: "p3 p4" }] },
+      { title: "프로세스와 자동 시작", text: "<b>ps aux --sort=-%mem</b>, <b>pstree</b>로 프로세스를 보고, <b>systemctl list-unit-files --state=enabled</b>로 부팅 시 시작될 서비스를 봐요.",
+        do: [{ show: "ps en" }, { hl: "ps en" }] },
+    ],
+    explain: [
+      "<b>systemd로 서비스 보기</b>: 대부분의 배포판은 systemd가 서비스를 관리해요(9장). <b>systemctl list-units --type=service</b>(로드된 서비스 전체, --state=running으로 실행 중만), <b>systemctl --failed</b>(실패 — 점검의 첫 줄), <b>systemctl status 이름</b>(상태·PID·메모리·최근 로그), <b>systemctl list-unit-files --state=enabled</b>(부팅 시 자동 시작으로 설정된 것). 'active (running)'은 지금 동작 중, 'enabled'는 부팅 시 켜지도록 설정됐다는 뜻이라 둘은 별개예요 — running인데 disabled면 재부팅 후 사라지고, enabled인데 failed면 부팅 때마다 실패해요. systemd-cgls나 systemctl status로 서비스에 속한 프로세스 트리도 볼 수 있어요.",
+      "<b>포트와 소켓 보기</b>: <b>ss</b>(netstat의 후속, iproute2)로 네트워크 소켓을 봐요. <b>ss -tlnp</b> — TCP 대기 소켓 + 프로세스 이름·PID(-p는 root 권한 필요), ss -ulnp(UDP), ss -tn(연결된 TCP), ss -s(요약). 로컬 주소 열 해석: <b>0.0.0.0:443·[::]:443</b> = 모든 IPv4·IPv6 인터페이스에서 대기 → 방화벽이 막지 않으면 외부에서 접근 가능, <b>127.0.0.1:8000</b> = 루프백, 서버 안에서만 접근 가능(nginx 뒤의 gunicorn처럼 내부용은 이래야 함), 특정 IP = 그 인터페이스만. 프로세스 이름을 모르면 lsof -i :5432나 ss -tlnp 'sport = :5432'로 찾아요. 예전 명령 netstat -tlnp도 같은 정보를 보여 줘요(16장).",
+      "<b>프로세스와 보안 관점</b>: <b>ps aux</b>(모든 프로세스, USER·%CPU·%MEM·RSS·STAT·COMMAND), ps aux --sort=-%mem | head(메모리 큰 순), <b>pstree -p</b>(부모-자식 트리), pgrep -a 이름(7장). 점검 관점에서는 (1) <b>필요 없는 서비스</b>는 끄고 disable(공격 표면 축소), (2) <b>외부에 열릴 필요 없는 포트</b>(DB, Redis, 관리 화면)는 127.0.0.1이나 사설 IP에만 바인딩하고 방화벽·보안 그룹으로 이중 차단, (3) <b>낯선 프로세스·포트</b>(이상한 이름, /tmp에서 실행, 높은 CPU의 알 수 없는 프로세스 — 코인 채굴 악성코드의 전형)는 ls -l /proc/PID/exe로 실행 파일 위치를 확인하고 조사, (4) 컨테이너가 연 포트는 docker ps로 함께 확인해요. 외부에서 실제로 열려 있는지는 다른 머신에서 nmap으로 검증해요.",
+    ],
+    points: [
+      "<b>systemctl --failed</b>가 점검의 첫 줄",
+      "<b>running</b>(지금 동작) ≠ <b>enabled</b>(부팅 시 시작)",
+      "<b>ss -tlnp</b>: 대기 포트 + 프로세스",
+      "<b>0.0.0.0</b> 외부 가능 · <b>127.0.0.1</b> 내부 전용",
+      "불필요 서비스 끄기, DB·Redis는 외부 바인딩 금지, 낯선 프로세스 조사",
+    ],
+    practice: [
+      { tag: "Django", text: "ss -tlnp에서 gunicorn이 0.0.0.0:8000으로 떠 있다면 nginx를 우회해 직접 접근할 수 있는 상태예요. --bind 127.0.0.1:8000이나 유닉스 소켓(--bind unix:/run/gunicorn.sock)으로 바꾸고, PostgreSQL·Redis도 127.0.0.1 또는 사설 IP에만 바인딩하세요." },
+      { tag: "AWS", text: "인스턴스에서 열린 포트(ss -tlnp)와 보안 그룹 인바운드 규칙을 나란히 놓고 비교하세요. 보안 그룹이 막고 있어도 서버에서 불필요한 포트는 닫는 '이중 방어'가 기본이에요." },
+    ],
+    tables: [{
+      title: "ss 주소 해석",
+      head: ["로컬 주소", "의미"],
+      rows: [
+        ["0.0.0.0:443 · [::]:443", "모든 인터페이스 (외부 접근 가능)"],
+        ["127.0.0.1:8000", "서버 내부에서만"],
+        ["10.0.1.5:5432", "그 사설 IP 인터페이스만"],
+        ["*:22", "모든 주소 (표기 차이)"],
+      ],
+    }],
+    terms: [
+      ["systemctl", "systemd 서비스를 조회·제어하는 명령"],
+      ["ss", "소켓(포트·연결) 정보를 보여 주는 명령"],
+      ["대기 소켓", "연결을 기다리는(LISTEN) 포트"],
+      ["루프백", "자기 자신을 가리키는 127.0.0.1 인터페이스"],
+      ["공격 표면", "외부에서 공격받을 수 있는 서비스·포트의 총합"],
+    ],
+  },
+
+  /* ---------- 6-5 메모리와 디스크 ---------- */
+  {
+    id: "memory-disk", file: "ch6/05-memory-disk.html",
+    title: "메모리와 디스크 여유",
+    summary: "free -h의 available이 실제로 쓸 수 있는 메모리다. buff/cache는 필요하면 반환된다. df -h로 디스크 공간, df -i로 inode, du로 큰 디렉터리를 찾는다",
+    analogy: {
+      icon: "🗄️", title: "책상과 서류 캐비닛",
+      text: [
+        "<b>메모리</b>는 책상이에요. 빈 공간이 적어 보여도 <b>잠깐 펼쳐 둔 참고 자료(캐시)</b>는 필요하면 바로 치울 수 있어요. 진짜 여유는 '빈 공간 + 치울 수 있는 것'이에요.",
+        "<b>디스크</b>는 캐비닛이에요. 서랍 공간(용량)뿐 아니라 <b>서류철 이름표 개수(inode)</b>가 떨어져도 더 넣을 수 없어요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "mem", kind: "box", label: "free -h", x: 20, y: 30, w: 150, h: 44, color: "blue" },
+        { id: "used", kind: "box", label: "used 2.1G", x: 200, y: 30, w: 140, h: 44, color: "red" },
+        { id: "cache", kind: "box", label: "buff/cache 5.0G", x: 350, y: 30, w: 170, h: 44, color: "orange" },
+        { id: "avail", kind: "box", label: "available 5.6G ← 여기!", x: 530, y: 30, w: 240, h: 44, color: "green" },
+        { id: "swap", kind: "box", label: "Swap 사용 증가 · OOM killer", x: 200, y: 95, w: 320, h: 40, color: "red", hidden: true },
+        { id: "df", kind: "box", label: "df -h: /  92% · /data 40%", x: 20, y: 170, w: 360, h: 44, color: "purple" },
+        { id: "di", kind: "box", label: "df -i: inode 100% → 작은 파일 폭증", x: 410, y: 170, w: 360, h: 44, color: "orange", hidden: true },
+        { id: "du", kind: "box", label: "du -xh -d1 / | sort -h → 큰 디렉터리", x: 20, y: 240, w: 360, h: 44, color: "blue", hidden: true },
+        { id: "del", kind: "box", label: "lsof +L1: 삭제됐지만 열린 파일", x: 410, y: 240, w: 360, h: 44, color: "red", hidden: true },
+      ],
+      links: [{ from: "mem", to: "used" }, { id: "ldu", from: "df", to: "du", dashed: true, hidden: true }],
+    },
+    steps: [
+      { title: "free -h", text: "<b>total · used · free · buff/cache · available</b>. free가 작다고 놀랄 필요 없어요. 리눅스는 남는 메모리를 <b>캐시</b>로 써요.",
+        do: [{ hl: "mem used cache" }] },
+      { title: "available", text: "<b>available</b>이 새 프로그램이 실제로 쓸 수 있는 양이에요(캐시 회수 포함). 이 값이 계속 작아지는지를 봐요.",
+        do: [{ hl: "avail" }] },
+      { title: "메모리 부족 신호", text: "<b>스왑 사용이 계속 늘고</b>(vmstat si/so) 느려지면 부족한 상태예요. 끝내 모자라면 커널의 <b>OOM killer</b>가 프로세스를 죽여요.",
+        do: [{ show: "swap" }, { hl: "swap" }] },
+      { title: "디스크 공간", text: "<b>df -h</b>로 파일 시스템별 사용률을, <b>df -i</b>로 inode 사용률을 봐요. 공간이 남아도 inode가 100%면 파일을 못 만들어요.",
+        do: [{ show: "di" }, { hl: "df di" }] },
+      { title: "범인 찾기", text: "<b>du -xh -d1 / | sort -h</b>로 큰 디렉터리를 좁혀 가요. df와 du가 안 맞으면 <b>지웠지만 열려 있는 파일</b>(lsof +L1)을 의심해요.",
+        do: [{ show: "du del ldu" }, { hl: "du del" }] },
+    ],
+    explain: [
+      "<b>메모리 읽기</b>: <b>free -h</b>의 열 — total(전체), <b>used</b>(프로세스가 쓰는 양), free(전혀 안 쓰는 양), shared(tmpfs 등), <b>buff/cache</b>(파일 읽기·쓰기를 빠르게 하려고 커널이 쓰는 페이지 캐시·버퍼), <b>available</b>(캐시 중 회수 가능한 부분을 더한, 새 작업이 쓸 수 있는 추정치). 리눅스는 '<b>놀고 있는 메모리는 낭비</b>'라는 원칙으로 남는 메모리를 파일 캐시로 채우기 때문에 free가 거의 0이어도 정상이에요 — 판단은 <b>available</b>로 해요. 프로세스별로는 top·htop의 RES(실제 사용 물리 메모리), ps aux --sort=-rss, 자세히는 /proc/meminfo, smem. 컨테이너·cgroup 안에서는 free가 호스트 값을 보여 줄 수 있어 cgroup 메모리 한도를 따로 확인해요.",
+      "<b>메모리 부족의 신호와 결과</b>: available이 바닥에 가까워지면 커널은 캐시를 줄이고, 그래도 모자라면 덜 쓰는 페이지를 <b>스왑</b>(디스크의 보조 메모리 공간, 11장)으로 내보내요. vmstat 1의 <b>si/so</b>(스왑 인·아웃)가 계속 0이 아니면 메모리가 실제로 모자라 디스크와 메모리를 오가는 상태라 매우 느려져요. 그래도 부족하면 커널의 <b>OOM killer</b>가 점수가 높은 프로세스(대개 가장 큰 것 — DB나 앱 서버)를 강제 종료해요. 흔적은 dmesg -T | grep -i 'killed process', journalctl -k에 남아요. 대응: 메모리 누수 확인, 워커 수 조정, 스왑 추가(임시), 인스턴스 크기 상향, 서비스별 메모리 한도(systemd MemoryMax).",
+      "<b>디스크 읽기</b>: <b>df -h</b> — 마운트된 파일 시스템별 크기·사용·여유·사용률(Use%)·마운트 지점, -T로 형식(ext4, xfs), -x tmpfs로 가상 FS 제외. <b>df -i</b> — inode 사용률: 작은 파일이 수백만 개 생기면(세션 파일, 메일 큐, 캐시) 공간이 남아도 'No space left on device'가 나요. 범인 찾기 — <b>du -xh --max-depth=1 / 2>/dev/null | sort -h</b>(-x는 같은 파일 시스템만)로 큰 디렉터리를 찾아 한 단계씩 내려가요(ncdu가 있으면 대화형으로 편함). 단골 범인: /var/log(회전 안 되는 로그), /var/lib/docker(이미지·컨테이너 로그 — docker system df, prune), journal(journalctl --disk-usage), 오래된 커널·패키지 캐시(apt clean), core 덤프, 백업 파일. <b>df는 꽉 찼는데 du 합계가 작다면</b> 삭제됐지만 프로세스가 아직 열고 있는 파일이에요 — lsof +L1로 찾아 해당 서비스를 재시작하면 공간이 돌아와요. ext4는 root용 예약 블록(기본 5%)이 있어 일반 사용자에겐 더 일찍 가득 차 보여요.",
+    ],
+    points: [
+      "<b>free -h</b>: 판단은 <b>available</b>, buff/cache는 회수 가능",
+      "스왑 <b>si/so</b> 지속 = 메모리 부족, 끝은 <b>OOM killer</b>(dmesg)",
+      "<b>df -h</b> 공간 · <b>df -i</b> inode",
+      "<b>du -xh -d1 | sort -h</b>, ncdu로 큰 디렉터리 찾기",
+      "df ≠ du → <b>lsof +L1</b>(삭제됐지만 열린 파일)",
+    ],
+    practice: [
+      { tag: "Django", text: "gunicorn 워커가 갑자기 사라지고 502가 난다면 dmesg -T | grep -i -E 'oom|killed process'를 확인하세요. OOM killer가 워커를 죽였다면 워커 수(--workers)를 줄이거나, 메모리 누수가 의심될 때는 --max-requests로 워커를 주기적으로 교체하세요." },
+      { tag: "AWS", text: "EC2 기본 지표에는 메모리·디스크 사용률이 없어요. CloudWatch 에이전트를 설치해 mem_used_percent, disk_used_percent를 수집하고 80% 경보를 걸어 두면, 'No space left on device'로 서비스가 멈추기 전에 알 수 있어요." },
+    ],
+    tables: [{
+      title: "메모리·디스크 점검 명령",
+      head: ["명령", "보는 것"],
+      rows: [
+        ["free -h", "메모리 · 스왑 (available 확인)"],
+        ["vmstat 1 5", "스왑 si/so · 실행 대기"],
+        ["dmesg -T | grep -i oom", "OOM killer 흔적"],
+        ["df -h · df -i", "디스크 공간 · inode"],
+        ["du -xh -d1 / | sort -h", "큰 디렉터리"],
+        ["lsof +L1", "삭제됐지만 열린 파일"],
+      ],
+    }],
+    terms: [
+      ["available", "캐시 회수를 포함해 새로 쓸 수 있는 메모리 추정치"],
+      ["페이지 캐시", "파일 입출력을 빠르게 하려고 메모리에 둔 파일 데이터"],
+      ["OOM killer", "메모리가 바닥나면 프로세스를 강제 종료하는 커널 기능"],
+      ["df", "파일 시스템별 디스크 사용량을 보여 주는 명령"],
+      ["du", "디렉터리·파일의 실제 사용 공간을 계산하는 명령"],
+    ],
+  },
+];

@@ -1,0 +1,396 @@
+/* 챕터 10. 네트워크 보안 (2) */
+window.BOOK.chapters.find((c) => c.id === "ch10").concepts.push(
+  /* ---------- 10-7 IDS / IPS ---------- */
+  {
+    id: "ids-ips", file: "ch10/07-ids-ips.html",
+    title: "IDS와 IPS (침입 탐지·방지)",
+    summary: "허용된 트래픽 속에 숨은 공격을 찾아내는 감시 카메라(IDS)와 경비원(IPS)",
+    analogy: {
+      icon: "📹", title: "CCTV와 보안 요원",
+      text: [
+        "<b>IDS</b>는 <b>CCTV</b>예요. 수상한 행동을 녹화하고 경보를 울리지만, 직접 막지는 않아요. 사람(관제 요원)이 보고 대응해야 해요.",
+        "<b>IPS</b>는 출입구에 선 <b>보안 요원</b>이에요. 수상한 사람을 발견하면 <b>그 자리에서 막아요</b>. 대신 엉뚱한 사람을 막으면(오탐) 손님이 불편해지죠.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "net", icon: "🌐", label: "인터넷", x: 80, y: 120, size: 52 },
+        { id: "fw", icon: "🧱", label: "방화벽", x: 260, y: 120, size: 52 },
+        { id: "sw", icon: "🔌", label: "스위치", x: 460, y: 120, size: 52 },
+        { id: "srv", icon: "🖥️", label: "서버", x: 690, y: 120, size: 54 },
+        { id: "ids", icon: "📹", label: "IDS", x: 460, y: 275, size: 52, sub: "미러 포트" },
+        { id: "soc", icon: "👩‍💻", label: "관제 요원", x: 690, y: 275, size: 50, hidden: true },
+        { id: "ips", icon: "👮", label: "IPS (인라인)", x: 360, y: 120, size: 52, hidden: true },
+      ],
+      links: [
+        { id: "l1", from: "net", to: "fw" }, { id: "l2", from: "fw", to: "sw" }, { id: "l3", from: "sw", to: "srv" },
+        { id: "m", from: "sw", to: "ids", dashed: true, label: "복사본" },
+        { id: "al", from: "ids", to: "soc", dashed: true, hidden: true },
+        { id: "p1", from: "fw", to: "ips", hidden: true }, { id: "p2", from: "ips", to: "sw", hidden: true },
+      ],
+    },
+    steps: [
+      { title: "방화벽을 통과한 공격", text: "방화벽은 443번을 허용했어요. 그런데 그 443 트래픽 안에 <b>알려진 취약점 공격 코드</b>가 들어 있다면? 방화벽은 그냥 통과시켜요.",
+        do: [{ move: { path: "net fw sw srv", label: "443 + 공격코드", color: "red" } }] },
+      { title: "IDS: 복사본을 보고 탐지", text: "IDS는 스위치의 <b>미러 포트(SPAN)</b>로 트래픽 <b>복사본</b>을 받아 분석해요. 시그니처에 맞으면 <b>경보</b>를 보내요. 경로 밖에 있어서 네트워크 속도에 영향이 없어요.",
+        do: [{ show: "soc al" }, { move: [{ path: "net fw sw srv", label: "공격", color: "red" }, { path: "sw ids", label: "복사", color: "orange" }, { path: "ids soc", label: "🚨 경보", color: "red", delay: 1200 }] }] },
+      { title: "IDS의 한계", text: "IDS는 <b>보기만</b> 해요. 경보가 울릴 때 공격 패킷은 이미 서버에 도착했어요. 사람이 대응하기까지 시간이 걸려요.",
+        do: [{ note: { id: "n1", x: 600, y: 30, text: "탐지 ⭕ / 차단 ❌ (이미 도착)", color: "orange" } }] },
+      { title: "IPS: 경로 안에서 차단", text: "IPS는 트래픽 경로 <b>한가운데(인라인)</b>에 서요. 모든 패킷을 직접 검사하고, 공격이면 <b>즉시 버리고</b> 연결을 끊어요.",
+        do: [{ clearNotes: true }, { hide: "l2 m ids soc al" }, { show: "ips p1 p2" }, { hl: "ips" },
+          { move: [{ path: "net fw ips", label: "공격 ✕", color: "red" }, { path: "net fw ips sw srv", label: "정상 ✓", color: "green", delay: 900 }] }] },
+      { title: "IPS의 트레이드오프", text: "인라인이라 <b>지연</b>이 조금 생기고, IPS가 고장 나면 통신이 끊길 수 있어요(Fail-open/close 설정). <b>오탐</b>이면 정상 서비스를 막아요. 그래서 새 규칙은 탐지 모드로 먼저 돌려 봐요.",
+        do: [{ note: { id: "n2", x: 400, y: 230, text: "지연 · 장애점 · 오탐 → 탐지 모드로 먼저 튜닝", color: "blue" } }] },
+    ],
+    explain: [
+      "<b>IDS(Intrusion Detection System, 침입 탐지 시스템)</b>는 트래픽 복사본을 분석해 공격을 <b>탐지하고 알리는</b> 수동적 시스템이에요. <b>IPS(Intrusion Prevention System, 침입 방지 시스템)</b>는 트래픽 경로에 <b>인라인</b>으로 설치되어 공격을 <b>탐지하고 즉시 차단</b>하는 능동적 시스템이에요.",
+      "탐지 방식: ① <b>시그니처 기반</b>: 알려진 공격 패턴과 비교(정확하지만 새 공격은 못 잡음) ② <b>이상 행위 기반</b>: 평소와 다른 행동(트래픽 급증, 새벽의 대량 다운로드)을 탐지(새 공격도 잡지만 오탐 많음) ③ <b>정책 기반</b>.",
+      "설치 위치로는 네트워크 전체를 보는 <b>NIDS/NIPS</b>와 서버 한 대에 설치하는 <b>HIDS</b>(파일 변경·로그 감시)가 있어요. 오픈소스로는 Snort, Suricata, Zeek가 유명하고, 요즘은 NGFW에 IPS가 기본 내장된 경우가 많아요.",
+    ],
+    points: [
+      "<b>IDS</b> = 복사본을 보고 <b>탐지·경보</b> (수동, 경로 밖)",
+      "<b>IPS</b> = 경로 안에서 <b>탐지·차단</b> (능동, 인라인)",
+      "시그니처 = 알려진 공격 / 이상 행위 = 새 공격, 오탐 많음",
+      "IPS는 오탐 = 서비스 장애 → <b>탐지 모드로 먼저 튜닝</b>",
+    ],
+    practice: [
+      { tag: "AWS", text: "Amazon GuardDuty는 VPC Flow Logs, DNS 로그, CloudTrail을 분석하는 관리형 위협 탐지(IDS 성격) 서비스예요. 계정에 켜 두기만 하면 '알려진 악성 IP와 통신', '비트코인 채굴 의심' 같은 경보가 와요. 차단까지 하려면 AWS Network Firewall(IPS 규칙)을 써요." },
+      { tag: "서버", text: "fail2ban은 SSH 로그를 보고 비밀번호를 여러 번 틀린 IP를 iptables로 차단하는, 작은 호스트 기반 IPS예요. 퍼블릭 IP가 있는 서버라면 기본으로 깔아 두세요." },
+    ],
+    tables: [{
+      title: "IDS vs IPS",
+      head: ["", "IDS", "IPS"],
+      rows: [
+        ["설치 방식", "경로 밖 (미러 포트·TAP)", "경로 안 (인라인)"],
+        ["동작", "탐지 + 경보", "탐지 + 즉시 차단"],
+        ["지연 영향", "없음", "약간 있음"],
+        ["장애 시", "통신 영향 없음", "통신 단절 가능"],
+        ["오탐 영향", "경보가 시끄러움", "정상 서비스 차단"],
+      ],
+    }],
+    terms: [
+      ["IDS / IPS", "침입 탐지 시스템 / 침입 방지 시스템"],
+      ["인라인 (Inline)", "트래픽 경로 한가운데 설치하는 방식"],
+      ["SPAN / 미러 포트", "스위치가 트래픽 복사본을 내보내는 포트"],
+      ["시그니처", "알려진 공격의 특징 패턴"],
+      ["NIDS / HIDS", "네트워크 기반 / 호스트(서버) 기반 IDS"],
+    ],
+  },
+
+  /* ---------- 10-8 Zero Trust ---------- */
+  {
+    id: "zero-trust", file: "ch10/08-zero-trust.html",
+    title: "제로 트러스트 아키텍처",
+    summary: "\"내부망이니까 믿는다\"를 버리고, 모든 요청을 매번 검증한다. 경계(성벽) 보안에서 신원 중심 보안으로",
+    analogy: {
+      icon: "🏰", title: "성벽 안의 마을 vs 방마다 잠긴 호텔",
+      text: [
+        "옛날 보안은 <b>성벽</b>이에요. 성문만 통과하면 마을 안에서는 어디든 갈 수 있어요. 그래서 스파이 한 명이 성 안에 들어오면 끝이에요.",
+        "제로 트러스트는 <b>호텔</b>이에요. 로비에 들어왔어도 <b>방마다 카드키</b>가 있고, 카드키는 <b>내 방에만</b> 열려요. 체크아웃하면 바로 무효가 되죠.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "z", kind: "zone", label: "사내망 (성벽 안)", x: 200, y: 15, w: 585, h: 330, color: "green" },
+        { id: "vpn", icon: "🚪", label: "VPN (성문)", x: 120, y: 180, size: 50 },
+        { id: "atk", icon: "🦹", label: "탈취된 계정", x: 40, y: 75, size: 46, hidden: true },
+        { id: "pc", icon: "💻", label: "직원 PC", x: 290, y: 180, size: 50 },
+        { id: "hr", icon: "📁", label: "인사 DB", x: 520, y: 70, size: 48 },
+        { id: "git", icon: "🐙", label: "Git 서버", x: 700, y: 180, size: 48 },
+        { id: "fin", icon: "💰", label: "재무 시스템", x: 520, y: 290, size: 48 },
+        { id: "pep", icon: "🔐", label: "접근 프록시", x: 480, y: 180, size: 54, hidden: true },
+        { id: "chk", kind: "box", label: "확인: 신원 + MFA + 기기 상태 + 권한", x: 210, y: 262, w: 270, h: 36, color: "purple", hidden: true },
+      ],
+      links: [
+        { id: "v", from: "vpn", to: "pc" }, { id: "x1", from: "pc", to: "hr" }, { id: "x2", from: "pc", to: "git" }, { id: "x3", from: "pc", to: "fin" },
+        { id: "ak", from: "atk", to: "vpn", dashed: true, hidden: true },
+        { id: "p0", from: "pc", to: "pep", hidden: true }, { id: "p1", from: "pep", to: "hr", hidden: true }, { id: "p2", from: "pep", to: "git", hidden: true }, { id: "p3", from: "pep", to: "fin", hidden: true },
+      ],
+    },
+    steps: [
+      { title: "경계 보안: 안은 믿는다", text: "전통적인 보안은 <b>방화벽·VPN이라는 성벽</b>을 쌓고, 안쪽(사내망)은 신뢰해요. VPN으로 한 번 들어오면 인사·Git·재무 시스템에 모두 접근할 수 있어요.",
+        do: [{ move: [{ path: "vpn pc hr", label: "접근 ✓" }, { path: "vpn pc fin", label: "접근 ✓", delay: 400 }] }] },
+      { title: "한 번 뚫리면 전부 뚫린다", text: "피싱으로 계정 하나가 털리면 공격자도 <b>성 안의 직원</b>이 돼요. 내부에서 옆 시스템으로 이동(<b>횡적 이동</b>)하며 재무 시스템까지 도달해요.",
+        do: [{ show: "atk ak" }, { move: { path: "atk vpn pc git hr fin", label: "횡적 이동", color: "red" } }] },
+      { title: "제로 트러스트: 아무도 믿지 않는다", text: "원칙은 \"<b>절대 믿지 말고, 항상 검증하라</b>\". 위치(사내망인지)로 신뢰하지 않고, <b>모든 요청</b>마다 신원·기기·권한을 확인해요.",
+        do: [{ hide: "x1 x2 x3 atk ak" }, { show: "pep p0 p1 p2 p3 chk" }, { hl: "pep chk" }] },
+      { title: "최소 권한으로 필요한 곳만", text: "개발자 김 씨는 MFA 인증, 회사 관리 노트북, 최신 보안 패치를 확인받고 <b>Git 서버에만</b> 접근이 허용돼요. 인사 DB와 재무 시스템은 보이지도 않아요.",
+        do: [{ move: [{ path: "pc pep git", label: "Git ✓", color: "green" }, { path: "pc pep", label: "재무 ✕", color: "red", delay: 900 }] }] },
+      { title: "계속 검증한다", text: "로그인 한 번으로 끝이 아니에요. 평소와 다른 국가에서 접속하거나 기기 보안 상태가 나빠지면 <b>세션 중에도 재인증·차단</b>해요. 모든 접근은 기록돼요.",
+        do: [{ note: { id: "n1", x: 480, y: 120, text: "지속 검증 + 모든 접근 로그", color: "purple" } }] },
+    ],
+    explain: [
+      "<b>제로 트러스트(Zero Trust)</b>는 \"<b>Never trust, always verify</b>\" 원칙의 보안 모델이에요. 네트워크 위치(사내망·VPN)를 신뢰의 근거로 쓰지 않고, <b>모든 접근 요청</b>을 신원·기기·맥락으로 매번 검증해요(NIST SP 800-207).",
+      "핵심 원칙: ① <b>명시적 검증</b>(사용자 신원 + MFA + 기기 상태 + 위치·시간) ② <b>최소 권한</b>(필요한 리소스에만, 필요한 시간만) ③ <b>침해를 가정</b>(뚫렸다고 가정하고 피해 범위 최소화: <b>마이크로 세그멘테이션</b>, 암호화, 모니터링).",
+      "구성 요소: <b>정책 결정 지점(PDP)</b>이 판단하고 <b>정책 집행 지점(PEP)</b>(접근 프록시·게이트웨이)이 실행해요. 구현 예로 Google의 BeyondCorp, ZTNA 제품(Cloudflare Access, Zscaler 등), 클라우드의 IAM 기반 접근 제어가 있어요. 한 번에 바꾸는 제품이 아니라 <b>단계적으로 옮겨 가는 전략</b>이에요.",
+    ],
+    points: [
+      "\"<b>절대 믿지 말고 항상 검증</b>\": 사내망도 신뢰하지 않는다",
+      "검증 = <b>신원 + MFA + 기기 상태 + 맥락</b>, 요청마다",
+      "<b>최소 권한</b> + <b>마이크로 세그멘테이션</b>으로 횡적 이동 차단",
+      "VPN(성문 하나) → <b>앱별 접근 프록시(ZTNA)</b>로 진화",
+    ],
+    practice: [
+      { tag: "AWS", text: "IAM 역할로 서비스마다 최소 권한만 주고, EC2 접속은 SSM Session Manager(키·22번 포트 없이 IAM 인증 + 로그 기록)로 하는 것이 제로 트러스트 방식이에요. 보안 그룹은 '서브넷 대역'이 아니라 '보안 그룹 ID'를 출발지로 지정하면 마이크로 세그멘테이션이 돼요." },
+      { tag: "Django", text: "내부 관리자 페이지라도 '사내 IP니까 안전'으로 두지 말고 SSO + MFA를 걸고, 서비스 간 API 호출에도 토큰 인증을 넣으세요. 내부망 API에 인증이 없으면 SSRF 한 번에 모두 노출돼요." },
+    ],
+    tables: [{
+      title: "경계 보안 vs 제로 트러스트",
+      head: ["", "경계(성벽) 보안", "제로 트러스트"],
+      rows: [
+        ["신뢰 기준", "네트워크 위치 (안 = 신뢰)", "신원 + 기기 + 맥락"],
+        ["검증 시점", "입구에서 한 번", "요청마다, 계속"],
+        ["원격 접속", "VPN으로 망 전체 접속", "앱별 접근 프록시 (ZTNA)"],
+        ["침해 시", "내부 횡적 이동 쉬움", "세그먼트로 피해 범위 제한"],
+        ["권한", "넓게", "최소 권한, 필요한 시간만"],
+      ],
+    }],
+    terms: [
+      ["제로 트러스트", "아무도 기본적으로 믿지 않고 매번 검증하는 보안 모델"],
+      ["횡적 이동 (Lateral Movement)", "침투 후 내부의 다른 시스템으로 옮겨 가는 것"],
+      ["마이크로 세그멘테이션", "워크로드 단위로 잘게 나눠 접근을 통제하는 것"],
+      ["ZTNA", "Zero Trust Network Access. 앱 단위로 접근을 허용하는 원격 접속 방식"],
+      ["MFA", "다중 인증. 비밀번호 + OTP·생체 등 두 가지 이상"],
+    ],
+  },
+
+  /* ---------- 10-9 Encryption ---------- */
+  {
+    id: "encryption", file: "ch10/09-encryption.html",
+    title: "암호화 기초 (대칭키 · 비대칭키 · 해시)",
+    summary: "같은 열쇠로 잠그고 여는 대칭키, 자물쇠와 열쇠가 다른 비대칭키, 되돌릴 수 없는 지문인 해시",
+    analogy: {
+      icon: "🔐", title: "금고 열쇠와 우체통",
+      text: [
+        "<b>대칭키</b>는 <b>금고 열쇠</b>예요. 잠글 때와 열 때 같은 열쇠를 써요. 빠르지만 상대에게 열쇠를 <b>안전하게 전달</b>하는 게 문제예요.",
+        "<b>비대칭키</b>는 <b>우체통</b>이에요. 투입구(공개키)는 누구나 넣을 수 있지만, 꺼내는 열쇠(개인키)는 주인만 가져요. <b>해시</b>는 <b>지문</b>이에요. 지문으로 사람을 확인할 수는 있지만, 지문으로 사람을 만들 수는 없죠.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "a", icon: "👩", label: "앨리스", x: 90, y: 150, size: 56 },
+        { id: "b", icon: "👨", label: "밥", x: 710, y: 150, size: 56 },
+        { id: "eve", icon: "🦹", label: "도청자", x: 400, y: 285, size: 48 },
+        { id: "k1", kind: "box", label: "🔑 같은 키 (AES)", x: 30, y: 40, w: 160, h: 36, color: "blue", hidden: true },
+        { id: "k2", kind: "box", label: "🔑 같은 키 (AES)", x: 610, y: 40, w: 160, h: 36, color: "blue", hidden: true },
+        { id: "pub", kind: "box", label: "🔓 밥의 공개키", x: 30, y: 40, w: 160, h: 36, color: "green", hidden: true },
+        { id: "priv", kind: "box", label: "🗝️ 밥의 개인키", x: 610, y: 40, w: 160, h: 36, color: "red", hidden: true },
+        { id: "h", kind: "box", label: "SHA-256(\"hello\") = 2cf24d…", x: 250, y: 40, w: 300, h: 36, color: "purple", hidden: true },
+      ],
+      links: [{ from: "a", to: "b" }, { id: "e", from: "eve", to: "a", dashed: true }],
+    },
+    steps: [
+      { title: "평문은 누구나 읽는다", text: "앨리스가 밥에게 \"계좌 1234\"를 평문으로 보내면, 중간의 도청자도 그대로 읽어요.",
+        do: [{ move: [{ path: "a b", label: "계좌 1234" }, { path: "a eve", label: "👀 계좌 1234", color: "red", delay: 300 }] }] },
+      { title: "대칭키 암호화", text: "둘이 <b>같은 키</b>를 갖고 있으면, 앨리스가 그 키로 잠그고(암호화) 밥이 같은 키로 열어요(복호화). <b>AES</b>가 대표적이며 매우 빨라서 대용량 데이터에 써요.",
+        do: [{ show: "k1 k2" }, { move: [{ path: "a b", label: "🔒 x9#Fq…", color: "blue" }, { path: "a eve", label: "x9#Fq…?", color: "gray", delay: 300 }] }] },
+      { title: "문제: 키를 어떻게 전달하지?", text: "처음 만나는 두 사람이 같은 키를 가지려면 키를 보내야 하는데, 그 키를 도청당하면 끝이에요. 이것이 <b>키 배송 문제</b>예요.",
+        do: [{ move: { path: "a b", label: "🔑 키 전송?", color: "orange" } }, { note: { id: "n1", x: 400, y: 200, text: "키를 보내다 털리면 모두 무용지물", color: "orange" } }] },
+      { title: "비대칭키 (공개키) 암호화", text: "밥은 <b>공개키</b>(누구에게나 공개)와 <b>개인키</b>(자기만 보관) 한 쌍을 만들어요. 공개키로 잠근 것은 <b>개인키로만</b> 열 수 있어요. 키를 몰래 주고받을 필요가 없어요. <b>RSA, ECC</b>가 대표적이에요.",
+        do: [{ clearNotes: true }, { hide: "k1 k2" }, { show: "pub priv" }, { move: { path: "a b", label: "🔒(공개키)", color: "green" } }] },
+      { title: "실제로는 둘을 섞는다", text: "비대칭키는 느려서, <b>비대칭키로 대칭키를 안전하게 교환</b>하고 실제 데이터는 <b>대칭키</b>로 주고받아요. HTTPS(TLS)가 정확히 이 방식이에요(하이브리드 암호화).",
+        do: [{ move: [{ path: "a b", label: "① 대칭키 교환", color: "green" }, { path: "a b", label: "② AES로 데이터", color: "blue", delay: 1300 }] }] },
+      { title: "해시: 되돌릴 수 없는 지문", text: "<b>해시</b>는 아무 데이터나 고정 길이 값으로 바꿔요. 같은 입력은 항상 같은 값, 한 글자만 바뀌어도 완전히 다른 값이 되고, <b>원래 값으로 되돌릴 수 없어요</b>. 무결성 확인과 비밀번호 저장에 써요.",
+        do: [{ hide: "pub priv" }, { show: "h" }, { hl: "h" }] },
+    ],
+    explain: [
+      "<b>대칭키 암호화</b>: 암호화·복호화에 같은 키를 사용(AES, ChaCha20). 빠르지만 키 배송·키 관리가 문제예요. <b>비대칭키(공개키) 암호화</b>: 공개키·개인키 쌍을 사용(RSA, ECC). 키 배송 문제를 풀지만 느려요. 그래서 TLS·SSH·VPN은 <b>비대칭키로 키를 교환(Diffie-Hellman/ECDHE)하고 대칭키로 데이터를 암호화</b>해요.",
+      "비대칭키는 거꾸로도 써요. <b>개인키로 서명</b>하면 누구나 <b>공개키로 검증</b>할 수 있어서 \"이건 진짜 밥이 보낸 것\"을 증명해요. 이게 <b>전자 서명</b>이고, TLS 인증서·JWT(RS256)·코드 서명·Git 커밋 서명의 원리예요.",
+      "<b>해시</b>(SHA-256 등)는 일방향 함수로 무결성 확인(파일 다운로드 체크섬)에 쓰고, 키를 섞은 <b>HMAC</b>은 메시지 인증(JWT HS256, 웹훅 서명)에 써요. 비밀번호는 일반 해시가 아니라 일부러 느린 <b>bcrypt·PBKDF2·Argon2 + 솔트</b>로 저장해요. MD5·SHA-1은 이제 안전하지 않아요.",
+    ],
+    points: [
+      "<b>대칭키</b> = 같은 키, 빠름 (AES) / 키 배송이 문제",
+      "<b>비대칭키</b> = 공개키로 잠그고 개인키로 연다 (RSA·ECC)",
+      "실무 = <b>비대칭으로 키 교환 + 대칭으로 데이터</b> (TLS)",
+      "<b>개인키 서명 → 공개키 검증</b> = 전자 서명",
+      "<b>해시</b> = 일방향 지문, 비밀번호는 bcrypt/Argon2",
+    ],
+    practice: [
+      { tag: "Django", text: "Django는 비밀번호를 기본으로 PBKDF2 + 솔트로 저장해요(Argon2로 바꿀 수도 있음). SECRET_KEY는 세션·CSRF 토큰을 HMAC 서명하는 대칭키라서, 유출되면 세션 위조가 가능해요. 반드시 환경 변수·Secrets Manager로 관리하세요." },
+      { tag: "AWS", text: "AWS KMS는 대칭 데이터 키로 실제 데이터를 암호화하고, 그 데이터 키를 다시 KMS 마스터 키로 감싸는 '봉투 암호화'를 써요. S3·RDS·EBS 암호화가 모두 이 방식이에요." },
+      { tag: "React", text: "JWT는 기본적으로 서명만 되어 있고 암호화되지 않아요. Base64로 디코딩하면 내용이 다 보이니, 토큰 페이로드에 개인정보를 넣지 마세요." },
+    ],
+    tables: [{
+      title: "대칭키 vs 비대칭키 vs 해시",
+      head: ["", "대칭키", "비대칭키", "해시"],
+      rows: [
+        ["키", "하나 (공유)", "공개키 + 개인키", "없음 (HMAC은 키 사용)"],
+        ["되돌리기", "가능 (복호화)", "가능 (개인키로)", "불가능"],
+        ["속도", "매우 빠름", "느림", "빠름"],
+        ["대표 알고리즘", "AES, ChaCha20", "RSA, ECC, (EC)DH", "SHA-256, SHA-3"],
+        ["주요 용도", "데이터 암호화", "키 교환, 전자 서명", "무결성, 비밀번호 저장"],
+      ],
+    }],
+    terms: [
+      ["평문 / 암호문", "읽을 수 있는 원래 데이터 / 암호화된 데이터"],
+      ["AES", "가장 널리 쓰이는 대칭키 암호 알고리즘"],
+      ["RSA / ECC", "대표적인 공개키 암호 알고리즘"],
+      ["전자 서명", "개인키로 서명하고 공개키로 검증해 작성자를 증명"],
+      ["솔트 (Salt)", "같은 비밀번호도 다른 해시가 되도록 섞는 무작위 값"],
+      ["HMAC", "비밀 키를 섞은 해시. 메시지 위변조 확인"],
+    ],
+  },
+
+  /* ---------- 10-10 VPN ---------- */
+  {
+    id: "vpn", file: "ch10/10-vpn.html",
+    title: "VPN (가상 사설망)",
+    summary: "공용 인터넷 위에 암호화된 터널을 뚫어, 멀리 떨어진 곳을 사설망처럼 안전하게 잇는 기술",
+    analogy: {
+      icon: "🚇", title: "도시 밑의 전용 지하 터널",
+      text: [
+        "본사와 지사 사이에 <b>전용 도로(전용선)</b>를 깔면 안전하지만 아주 비싸요. 대신 <b>공용 도로(인터넷)</b> 위에 <b>불투명한 전용 터널</b>을 만든 게 VPN이에요.",
+        "터널 안의 차가 뭘 싣고 있는지 밖에서는 보이지 않아요. 터널 입구와 출구만 보일 뿐이에요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "za", kind: "zone", label: "본사 10.1.0.0/16", x: 15, y: 70, w: 210, h: 200, color: "blue" },
+        { id: "zb", kind: "zone", label: "지사 10.2.0.0/16", x: 575, y: 70, w: 210, h: 200, color: "green" },
+        { id: "pc", icon: "💻", label: "본사 PC", x: 75, y: 170, size: 48, sub: "10.1.0.5" },
+        { id: "g1", icon: "🧱", label: "VPN 장비 A", x: 185, y: 170, size: 50, sub: "1.1.1.1" },
+        { id: "net", icon: "🌐", label: "인터넷", x: 400, y: 170, size: 60 },
+        { id: "g2", icon: "🧱", label: "VPN 장비 B", x: 615, y: 170, size: 50, sub: "2.2.2.2" },
+        { id: "srv", icon: "🖥️", label: "지사 서버", x: 725, y: 170, size: 48, sub: "10.2.0.9" },
+        { id: "eve", icon: "🦹", label: "도청자", x: 400, y: 305, size: 44 },
+        { id: "pk", kind: "box", label: "[새 헤더 1.1.1.1→2.2.2.2][🔒 원래 패킷 10.1.0.5→10.2.0.9]", x: 110, y: 15, w: 580, h: 36, color: "purple", hidden: true },
+      ],
+      links: [
+        { from: "pc", to: "g1" }, { id: "t1", from: "g1", to: "net" }, { id: "t2", from: "net", to: "g2" }, { from: "g2", to: "srv" },
+        { id: "e", from: "net", to: "eve", dashed: true },
+        { id: "tun", from: "g1", to: "g2", color: "purple", hidden: true },
+      ],
+    },
+    steps: [
+      { title: "문제: 사설 IP는 인터넷을 못 건넌다", text: "본사 PC(10.1.0.5)가 지사 서버(10.2.0.9)에 접속하고 싶어요. 그런데 사설 IP는 인터넷에서 라우팅되지 않고, 그냥 보내면 도청자가 내용을 다 봐요.",
+        do: [{ move: [{ path: "pc g1 net", label: "→ 10.2.0.9 ?", color: "orange" }, { path: "net eve", label: "👀", color: "red", delay: 900 }] }] },
+      { title: "터널을 만든다", text: "양쪽 VPN 장비가 서로 <b>인증</b>하고 <b>암호화 키를 교환</b>해 터널을 만들어요. 이제 두 사무실은 가상으로 같은 사설망처럼 동작해요.",
+        do: [{ show: "tun" }, { hl: "tun" }] },
+      { title: "캡슐화 + 암호화", text: "원래 패킷(10.1.0.5 → 10.2.0.9)을 통째로 <b>암호화</b>하고, 그 위에 <b>공인 IP 헤더</b>(1.1.1.1 → 2.2.2.2)를 새로 씌워요. 챕터 7의 GRE·IPSec 터널과 같은 원리예요.",
+        do: [{ show: "pk" }, { hl: "pk" }] },
+      { title: "인터넷을 건너간다", text: "인터넷의 라우터들은 바깥 헤더(공인 IP)만 보고 전달해요. 도청자가 잡아도 <b>누가 누구와 무엇을</b> 주고받는지 알 수 없어요.",
+        do: [{ move: [{ path: "pc g1 net g2 srv", label: "🔒 터널", color: "purple" }, { path: "net eve", label: "??? 암호문", color: "gray", delay: 900 }] }] },
+      { title: "VPN이 주는 세 가지", text: "<b>기밀성</b>(암호화로 못 읽음), <b>무결성</b>(변조하면 탐지), <b>인증</b>(진짜 상대인지 확인). 단, VPN은 '통로'를 지킬 뿐, 터널 안으로 들어온 사람까지 믿어도 된다는 뜻은 아니에요.",
+        do: [{ note: { id: "n1", x: 400, y: 245, text: "기밀성 · 무결성 · 인증", color: "purple" } }] },
+    ],
+    explain: [
+      "<b>VPN(Virtual Private Network, 가상 사설망)</b>은 인터넷 같은 공용망 위에 <b>암호화된 터널</b>을 만들어, 떨어진 네트워크나 사용자를 <b>사설망처럼 안전하게</b> 연결하는 기술이에요. 비싼 전용선 대신 인터넷 회선으로 사설망을 만든다는 점에서 '가상'이에요.",
+      "동작 원리: ① <b>인증</b>(사전 공유 키, 인증서, 사용자 계정 + MFA) ② <b>키 교환</b>(IKE, TLS 핸드셰이크) ③ <b>터널링</b>(원래 패킷을 새 헤더로 캡슐화) ④ <b>암호화·무결성 검사</b>(AES-GCM 등). 캡슐화로 헤더가 늘어나서 MTU 문제가 생기기도 해요(MSS 조정 필요).",
+      "VPN의 종류는 <b>무엇을 잇는지</b>(사이트 간 / 원격 접속)와 <b>어떤 프로토콜을 쓰는지</b>(IPSec / SSL·TLS / WireGuard)로 나눠요. 다음 페이지에서 비교해요. 참고로 '익명 VPN 앱'은 내 트래픽을 VPN 회사 서버를 거쳐 나가게 하는 원격 접속 VPN의 한 형태예요.",
+    ],
+    points: [
+      "VPN = <b>공용망 위의 암호화 터널</b>",
+      "원래 패킷을 <b>암호화 + 새 헤더로 캡슐화</b>",
+      "제공: <b>기밀성 · 무결성 · 인증</b>",
+      "헤더 오버헤드 → <b>MTU/MSS</b> 문제 주의",
+    ],
+    practice: [
+      { tag: "AWS", text: "AWS Site-to-Site VPN은 VPC(가상 프라이빗 게이트웨이 또는 Transit Gateway)와 회사 방화벽 사이에 IPSec 터널 2개를 만들어요. 터널이 2개인 이유는 이중화 때문이라, 회사 장비에서도 두 터널을 모두 설정해야 해요." },
+      { tag: "실무", text: "VPN 연결 후 작은 요청은 되는데 큰 파일 업로드나 특정 HTTPS 페이지만 멈춘다면 MTU 문제일 가능성이 높아요. ping -M do -s 1400 대상 처럼 크기를 줄여 가며 확인하세요." },
+    ],
+    tables: [{
+      title: "전용선 vs 인터넷 VPN",
+      head: ["", "전용선 (MPLS 등)", "인터넷 VPN"],
+      rows: [
+        ["비용", "비쌈", "저렴 (인터넷 회선)"],
+        ["품질 보장", "SLA로 대역폭·지연 보장", "인터넷 상황에 따름"],
+        ["보안", "망 분리 (기본 암호화는 없음)", "암호화 터널"],
+        ["구축 속도", "수 주", "수 시간"],
+      ],
+    }],
+    terms: [
+      ["VPN", "공용망 위에 만든 암호화된 가상 사설망"],
+      ["터널링", "패킷을 다른 패킷 안에 넣어 보내는 것"],
+      ["사전 공유 키 (PSK)", "양쪽 장비에 미리 설정한 공통 비밀 값"],
+      ["IKE", "IPSec VPN에서 인증과 키 교환을 담당하는 프로토콜"],
+    ],
+  },
+
+  /* ---------- 10-11 VPN 종류 ---------- */
+  {
+    id: "vpn-types", file: "ch10/11-vpn-types.html",
+    title: "VPN 종류: Site-to-Site vs 원격 접속, IPSec vs SSL",
+    summary: "사무실끼리 잇는가, 사람이 접속하는가. 3계층(IPSec)에서 잇는가, TLS(SSL)로 잇는가",
+    analogy: {
+      icon: "🌉", title: "다리와 출입증",
+      text: [
+        "<b>Site-to-Site</b>는 두 섬(사무실)을 잇는 <b>다리</b>예요. 한 번 놓으면 섬 사람들은 아무 준비 없이 그냥 건너다녀요.",
+        "<b>원격 접속(Remote Access)</b>은 개인에게 주는 <b>출입증</b>이에요. 집이나 카페에서 직원 한 명이 출입증을 찍고 회사로 들어와요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "zh", kind: "zone", label: "본사", x: 540, y: 20, w: 245, h: 320, color: "blue" },
+        { id: "hq", icon: "🧱", label: "VPN 게이트웨이", x: 600, y: 180, size: 56 },
+        { id: "srv", icon: "🖥️", label: "사내 서버", x: 725, y: 180, size: 48 },
+        { id: "br", icon: "🏢", label: "지사 라우터", x: 110, y: 88, size: 52, sub: "지사 PC 50대" },
+        { id: "home", icon: "💻", label: "재택 직원", x: 110, y: 290, size: 50, sub: "VPN 클라이언트" },
+        { id: "web", icon: "🌐", label: "브라우저만", x: 330, y: 290, size: 46, sub: "SSL VPN 포털", hidden: true },
+        { id: "l1", kind: "box", label: "IPSec: L3 · UDP 500/4500 · ESP", x: 185, y: 130, w: 250, h: 34, color: "purple", hidden: true },
+        { id: "l2", kind: "box", label: "SSL/TLS VPN: TCP 443", x: 215, y: 205, w: 190, h: 34, color: "orange", hidden: true },
+      ],
+      links: [
+        { id: "s2s", from: "br", to: "hq", color: "purple", label: "Site-to-Site 터널" },
+        { id: "ra", from: "home", to: "hq", color: "orange", label: "원격 접속", hidden: true },
+        { id: "wb", from: "web", to: "hq", dashed: true, hidden: true },
+        { from: "hq", to: "srv" },
+      ],
+    },
+    steps: [
+      { title: "Site-to-Site VPN: 네트워크 ↔ 네트워크", text: "지사 라우터와 본사 게이트웨이가 <b>상시 터널</b>을 유지해요. 지사 PC들은 VPN 프로그램 없이 평소처럼 사내 서버에 접속해요. 장비가 알아서 터널로 보내 줘요.",
+        do: [{ move: { path: "br hq srv", label: "지사 PC → 서버", color: "purple" } }] },
+      { title: "원격 접속 VPN: 사람 ↔ 네트워크", text: "재택 직원은 노트북의 <b>VPN 클라이언트</b>로 접속할 때마다 로그인(+MFA)해서 터널을 만들어요. 사용자 단위로 인증·권한을 관리해요.",
+        do: [{ show: "ra" }, { move: { path: "home hq srv", label: "로그인 후 접속", color: "orange" } }] },
+      { title: "IPSec VPN", text: "<b>IPSec</b>은 3계층에서 <b>IP 패킷 전체</b>를 암호화해요. 모든 앱 트래픽이 투명하게 터널을 지나고, Site-to-Site의 표준이에요. 다만 UDP 500/4500, ESP를 쓰므로 호텔·카페 방화벽에서 막히기도 해요.",
+        do: [{ show: "l1" }, { hl: "l1 s2s" }] },
+      { title: "SSL(TLS) VPN", text: "<b>SSL VPN</b>은 웹과 같은 <b>TLS(TCP 443)</b>를 써서 거의 어디서나 방화벽을 통과해요. 클라이언트 설치형(전체 터널)과 <b>브라우저만으로 접속하는 포털형</b>(특정 웹앱만)이 있어서 원격 접속에 많이 써요.",
+        do: [{ show: "l2 web wb" }, { hl: "l2 ra" }, { move: { path: "web hq", label: "https 포털", color: "orange" } }] },
+      { title: "선택 기준", text: "사무실·데이터센터·클라우드끼리 상시 연결 → <b>Site-to-Site + IPSec</b>. 직원 개인의 원격 접속 → <b>원격 접속 + SSL VPN</b>(또는 WireGuard, 더 나아가 ZTNA).",
+        do: [{ note: { id: "n1", x: 300, y: 10, text: "사무실↔사무실 = IPSec / 사람↔회사 = SSL", color: "blue" } }] },
+    ],
+    explain: [
+      "<b>Site-to-Site VPN</b>: 두 <b>네트워크</b>를 게이트웨이끼리 상시 연결해요. 사용자는 VPN을 의식하지 않아요. 본사-지사, 사무실-AWS VPC 연결이 대표적이에요. <b>원격 접속(Remote Access) VPN</b>: 개별 <b>사용자 기기</b>가 회사망에 접속해요. 사용자 인증·MFA·접속 기록이 핵심이에요.",
+      "<b>IPSec VPN</b>: 3계층 프로토콜 묶음으로, <b>IKE</b>(UDP 500)로 인증·키 교환 후 <b>ESP</b>(IP 프로토콜 50)로 암호화해요. NAT를 지날 때는 UDP 4500으로 감싸요(NAT-T). 모든 IP 트래픽을 투명하게 보호하지만 설정이 복잡하고 방화벽에 막히기 쉬워요. <b>SSL/TLS VPN</b>: TCP 443을 써서 방화벽 통과가 쉽고, 앱 단위로 세밀하게 권한을 줄 수 있어요(OpenVPN, Cisco AnyConnect 등).",
+      "요즘은 <b>WireGuard</b>(UDP 기반, 코드가 작고 빠름, Tailscale의 기반)도 많이 써요. 원격 접속 VPN은 '접속하면 망 전체'가 되기 쉬워서, 앱 단위로만 허용하는 <b>ZTNA</b>(제로 트러스트 페이지 참고)로 옮겨 가는 추세예요. <b>스플릿 터널</b>(회사 트래픽만 VPN, 나머지는 바로 인터넷) 정책도 꼭 정해야 해요.",
+    ],
+    points: [
+      "<b>Site-to-Site</b> = 네트워크 ↔ 네트워크, 상시, 사용자는 모름",
+      "<b>원격 접속</b> = 사람 ↔ 네트워크, 로그인·MFA",
+      "<b>IPSec</b> = L3, IKE(UDP 500)·ESP·NAT-T(UDP 4500)",
+      "<b>SSL VPN</b> = TLS 443, 방화벽 통과 쉬움, 브라우저 포털 가능",
+    ],
+    practice: [
+      { tag: "AWS", text: "회사 ↔ VPC는 AWS Site-to-Site VPN(IPSec), 개발자 노트북 ↔ VPC는 AWS Client VPN(OpenVPN 기반 SSL VPN)을 써요. Client VPN에서 split-tunnel을 켜면 VPC 대역만 터널로 가고 일반 인터넷은 집 회선으로 나가요." },
+      { tag: "실무", text: "소규모 팀이라면 Tailscale(WireGuard 기반)로 개발 서버·DB에 접근하는 경우가 많아요. 포트를 인터넷에 열지 않고도 노트북에서 사설 IP로 바로 접속할 수 있어요." },
+    ],
+    tables: [{
+      title: "Site-to-Site vs 원격 접속",
+      head: ["", "Site-to-Site", "원격 접속 (Remote Access)"],
+      rows: [
+        ["연결 대상", "네트워크 ↔ 네트워크", "개인 기기 ↔ 네트워크"],
+        ["터널을 만드는 곳", "양쪽 게이트웨이(라우터·방화벽)", "사용자 PC의 VPN 클라이언트"],
+        ["연결 방식", "상시 연결", "필요할 때 로그인"],
+        ["인증", "장비 간 PSK·인증서", "사용자 계정 + MFA"],
+        ["예시", "본사-지사, 사무실-AWS VPC", "재택 근무, 출장"],
+      ],
+    }, {
+      title: "IPSec VPN vs SSL VPN",
+      head: ["", "IPSec VPN", "SSL/TLS VPN"],
+      rows: [
+        ["동작 층", "L3 (IP 패킷 전체)", "L4~L7 (TLS 위)"],
+        ["포트", "UDP 500, 4500 + ESP", "TCP 443 (UDP 사용하기도)"],
+        ["방화벽 통과", "막히는 경우 있음", "거의 항상 통과"],
+        ["클라이언트", "전용 클라이언트·장비 설정", "클라이언트 또는 브라우저만"],
+        ["주 용도", "Site-to-Site", "원격 접속"],
+      ],
+    }],
+    terms: [
+      ["Site-to-Site VPN", "두 네트워크를 게이트웨이끼리 상시 연결하는 VPN"],
+      ["원격 접속 VPN", "개인 기기가 회사망에 접속하는 VPN"],
+      ["ESP", "IPSec에서 데이터를 암호화하는 프로토콜 (IP 프로토콜 50)"],
+      ["NAT-T", "IPSec을 UDP 4500으로 감싸 NAT를 통과시키는 방법"],
+      ["스플릿 터널", "회사 대역만 VPN으로, 나머지는 직접 인터넷으로 보내는 설정"],
+      ["WireGuard", "간결하고 빠른 최신 VPN 프로토콜 (UDP)"],
+    ],
+  },
+);

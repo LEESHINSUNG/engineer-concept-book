@@ -1,0 +1,20 @@
+window.BOOK = {
+  key: "aws", category: "인프라 엔지니어", engineer: "AWS", icon: "☁️",
+  intro: "roadmap.sh AWS 로드맵의 모든 토픽(101개)을 14개 챕터로 나눠, '콘솔에서 눌러 본 적은 있는' AWS 서비스를 원리와 설계 관점에서 다시 쌓아 갑니다.",
+  chapters: [
+    { id: "ch1", no: 1, title: "클라우드와 AWS 소개", desc: "클라우드 컴퓨팅, IaaS·PaaS·SaaS, 퍼블릭·프라이빗·하이브리드, 글로벌 인프라, 공동 책임 모델, Well-Architected" },
+    { id: "ch2", no: 2, title: "EC2", desc: "인스턴스 유형·CPU 크레딧, 스토리지(EBS), 키 페어, Elastic IP, 사용자 데이터, 구매 옵션" },
+    { id: "ch3", no: 3, title: "VPC", desc: "CIDR, 서브넷(퍼블릭·프라이빗), 라우팅 테이블, 보안 그룹, 인터넷 게이트웨이, NAT 게이트웨이" },
+    { id: "ch4", no: 4, title: "IAM", desc: "사용자·그룹, 정책(자격 증명 기반·리소스 기반), 역할, 인스턴스 프로파일, 역할 맡기" },
+    { id: "ch5", no: 5, title: "오토 스케일링과 로드 밸런싱", desc: "AMI, 시작 템플릿, 오토 스케일링 그룹, 조정 정책, Elastic Load Balancer" },
+    { id: "ch6", no: 6, title: "CloudWatch", desc: "지표, 이벤트, 로그로 보는 AWS 모니터링" },
+    { id: "ch7", no: 7, title: "Route 53", desc: "호스팅 영역, 상태 확인, 라우팅 정책" },
+    { id: "ch8", no: 8, title: "CloudFront", desc: "배포, 캐시·오리진 정책, 무효화, Lambda@Edge" },
+    { id: "ch9", no: 9, title: "SES", desc: "샌드박스·발송 한도, 자격 증명 확인, DKIM, 피드백 처리, 구성 세트, 발신자 평판, 전용 IP" },
+    { id: "ch10", no: 10, title: "S3", desc: "버킷·객체, 수명 주기, 스토리지 클래스(Standard·S3-IA·Glacier)" },
+    { id: "ch11", no: 11, title: "RDS와 ElastiCache", desc: "DB 인스턴스, 스토리지 유형(범용·프로비저닝 IOPS·마그네틱), 백업·복원, ElastiCache와 할당량" },
+    { id: "ch12", no: 12, title: "DynamoDB", desc: "테이블·항목·속성, 기본 키·보조 인덱스, 데이터 모델링, 스트림, 용량, 한도, 백업, DynamoDB Local" },
+    { id: "ch13", no: 13, title: "컨테이너: ECR·ECS·EKS", desc: "ECR, ECS 클러스터·작업·서비스, 시작 구성·오토 스케일링 그룹, Fargate, EKS" },
+    { id: "ch14", no: 14, title: "Lambda와 API Gateway", desc: "함수 생성·호출, 레이어, 커스텀 런타임, 버전·별칭, EventBridge 예약 실행, 콜드 스타트, API Gateway" },
+  ],
+};

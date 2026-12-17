@@ -1,0 +1,436 @@
+/* 챕터 9. 테스트 */
+window.BOOK.chapters.find((c) => c.id === "ch9").concepts = [
+  /* ---------- 9-1 앱 테스트하기 ---------- */
+  {
+    id: "testing-intro", file: "ch9/01-testing-intro.html",
+    title: "프론트엔드 테스트 전략",
+    summary: "정적 분석 → 단위 → 컴포넌트·통합 → E2E. 사용자가 쓰는 방식대로, 비용 대비 자신감이 큰 곳에 테스트를 둔다",
+    analogy: {
+      icon: "🚗", title: "자동차 검사",
+      text: [
+        "부품 하나하나 검사(<b>단위</b>), 엔진 조립 후 검사(<b>통합</b>), 완성차로 실제 도로 주행(<b>E2E</b>). 주행 검사가 가장 확실하지만 비싸고 오래 걸려요.",
+        "그래서 싼 검사를 많이, 비싼 검사는 <b>핵심 경로만</b> 해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "e2e", kind: "box", label: "E2E (Playwright · Cypress) — 핵심 흐름만", x: 230, y: 20, w: 340, h: 54, color: "red" },
+        { id: "int", kind: "box", label: "통합·컴포넌트 (Testing Library) — 가장 많이 효과", x: 190, y: 90, w: 420, h: 60, color: "orange" },
+        { id: "unit", kind: "box", label: "단위 (Vitest · Jest) — 함수·훅·유틸", x: 110, y: 166, w: 580, h: 54, color: "green" },
+        { id: "st", kind: "box", label: "정적 분석 (TypeScript · ESLint) — 오타·타입", x: 30, y: 236, w: 740, h: 50, color: "blue" },
+        { id: "ci", kind: "box", label: "CI에서 PR마다 자동 실행", x: 260, y: 305, w: 280, h: 40, color: "gray", hidden: true },
+      ],
+      links: [],
+    },
+    steps: [
+      { title: "정적 분석이 바닥", text: "<b>TypeScript·ESLint</b>는 실행 없이 오타·타입 오류·훅 규칙 위반을 잡아요. 가장 싸고 빠른 첫 방어선이에요.",
+        do: [{ hl: "st" }] },
+      { title: "단위 테스트", text: "<b>순수 함수·유틸·커스텀 훅</b>(가격 계산, 날짜 포맷, 검증 로직)을 빠르게 많이 테스트해요. 밀리초 단위로 수백 개.",
+        do: [{ hl: "unit" }] },
+      { title: "컴포넌트·통합", text: "컴포넌트를 실제처럼 렌더해 <b>클릭·입력 후 화면이 바뀌는지</b> 확인해요. API는 MSW로 흉내. 비용 대비 얻는 자신감이 가장 커요(테스팅 트로피).",
+        do: [{ hl: "int" }] },
+      { title: "E2E", text: "실제 브라우저로 <b>로그인 → 주문 → 결제</b> 같은 핵심 흐름을 끝까지 확인해요. 가장 확실하지만 느리고 깨지기 쉬워 <b>적게</b>.",
+        do: [{ hl: "e2e" }] },
+      { title: "자동으로, 사용자처럼", text: "모든 테스트는 <b>CI에서 PR마다</b>. 원칙: 구현 세부가 아니라 <b>사용자가 보는 동작</b>을 테스트해야 리팩터링에 깨지지 않아요.",
+        do: [{ show: "ci" }, { hl: "ci" }] },
+    ],
+    explain: [
+      "<b>왜 테스트하나</b>: 회귀(고친 곳 때문에 다른 곳이 깨짐) 방지, 리팩터링·라이브러리 업그레이드에 대한 자신감, 요구 사항을 실행 가능한 문서로 남기기, 배포 자동화의 전제. 종류: <b>정적 분석</b>(타입·린트), <b>단위</b>(함수·클래스 하나), <b>통합</b>(여러 모듈이 함께), <b>컴포넌트</b>(UI 컴포넌트를 렌더해 상호작용), <b>E2E</b>(실제 브라우저로 사용자 흐름), 시각 회귀(스크린숏 비교: Chromatic, Playwright toHaveScreenshot), 접근성(axe), 성능(Lighthouse CI), 계약 테스트(API 스키마).",
+      "<b>모델</b>: 고전적 <b>테스트 피라미드</b>(단위 많이, E2E 적게), 프론트엔드에서 널리 쓰이는 Kent C. Dodds의 <b>테스팅 트로피</b>(정적 → 단위 → <b>통합(가장 큰 비중)</b> → E2E). 원칙: '테스트가 소프트웨어 사용 방식과 닮을수록 더 큰 자신감을 준다' — 내부 상태·구현 세부 대신 화면에 보이는 결과를 검증, 커버리지 숫자보다 핵심 시나리오, 깨지기 쉬운(flaky) 테스트는 즉시 고치기.",
+      "<b>도구 지도</b>: 테스트 러너 — <b>Vitest</b>(Vite 기반, 신규 표준), <b>Jest</b>(오랜 표준); 컴포넌트 — <b>Testing Library</b>(React·Vue·Svelte·Angular), Vitest 브라우저 모드, Storybook 상호작용 테스트; API 모킹 — <b>MSW</b>; E2E — <b>Playwright</b>, <b>Cypress</b>, WebdriverIO, Selenium(레거시); 시각·접근성 — Chromatic, axe-core. CI에서 병렬 실행·샤딩·실패 시 트레이스·스크린숏 아티팩트 저장.",
+    ],
+    points: [
+      "<b>정적 → 단위 → 통합·컴포넌트 → E2E</b>",
+      "싼 테스트 많이, <b>E2E는 핵심 흐름만</b>",
+      "프론트엔드는 <b>통합(컴포넌트) 테스트</b>가 효율적 (트로피)",
+      "<b>사용자가 보는 동작</b>을 테스트, 구현 세부 ✗",
+      "<b>CI에서 PR마다</b>, flaky 테스트는 즉시 수정",
+    ],
+    practice: [
+      { tag: "React", text: "테스트가 하나도 없는 기존 화면에 처음 넣는다면 ① 금액 계산·검증 같은 순수 함수 단위 테스트 ② 가장 많이 쓰는 폼 컴포넌트 하나의 통합 테스트(입력 → 제출 → 결과 표시, API는 MSW) ③ 로그인 → 핵심 업무 1개 E2E 순서로 시작하면 적은 비용으로 큰 효과를 봐요." },
+      { tag: "Django", text: "풀스택 프로젝트라면 백엔드는 pytest-django로 API를, 프론트는 Vitest + Testing Library로 화면을 각각 테스트하고, 둘을 연결한 실제 흐름은 Playwright E2E 몇 개로만 확인하세요. E2E용 테스트 데이터는 Django 관리 명령(seed)이나 fixture로 매번 같은 상태를 만들어 두면 안정적이에요." },
+    ],
+    tables: [{
+      title: "테스트 종류 비교",
+      head: ["종류", "속도", "자신감", "깨지기 쉬움", "도구"],
+      rows: [
+        ["정적 분석", "매우 빠름", "낮음~중", "낮음", "TypeScript, ESLint"],
+        ["단위", "빠름", "중", "낮음", "Vitest, Jest"],
+        ["통합·컴포넌트", "보통", "높음", "중", "Testing Library + MSW"],
+        ["E2E", "느림", "매우 높음", "높음", "Playwright, Cypress"],
+      ],
+    }],
+    terms: [
+      ["회귀", "수정 때문에 기존 기능이 깨지는 것"],
+      ["테스트 피라미드", "단위를 많이, E2E를 적게 두는 테스트 배분 모델"],
+      ["테스팅 트로피", "통합 테스트에 가장 큰 비중을 두는 모델"],
+      ["E2E 테스트", "실제 브라우저로 전체 흐름을 검증하는 테스트"],
+      ["flaky 테스트", "같은 코드에서 성공·실패가 들쭉날쭉한 테스트"],
+      ["커버리지", "테스트가 실행한 코드 비율"],
+    ],
+  },
+
+  /* ---------- 9-2 Vitest ---------- */
+  {
+    id: "vitest", file: "ch9/02-vitest.html",
+    title: "Vitest",
+    summary: "Vite 설정을 그대로 쓰는 빠른 테스트 러너. Jest와 거의 같은 API, ESM·TypeScript가 설정 없이 동작한다",
+    analogy: {
+      icon: "🏃", title: "같은 주방의 시식 담당",
+      text: [
+        "요리(Vite 앱)를 만드는 <b>같은 주방, 같은 도구</b>로 바로 맛을 봐요. 다른 주방(Jest)으로 음식을 옮겨 데우는 수고가 없어요.",
+        "레시피를 고치면 <b>그 레시피와 관련된 요리만</b> 다시 맛봐요(watch 모드).",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "cfg", kind: "box", label: "vite.config.ts (별칭·플러그인 그대로)", x: 20, y: 30, w: 300, h: 50, color: "purple" },
+        { id: "vt", icon: "⚡", label: "Vitest", x: 400, y: 100, size: 52 },
+        { id: "t1", kind: "box", label: "price.test.ts — expect(total(…)).toBe(1100)", x: 470, y: 20, w: 310, h: 44, color: "green" },
+        { id: "t2", kind: "box", label: "OrderForm.test.tsx (jsdom / 브라우저 모드)", x: 470, y: 80, w: 310, h: 44, color: "green" },
+        { id: "t3", kind: "box", label: "vi.fn() · vi.mock() · 가짜 타이머", x: 470, y: 140, w: 310, h: 44, color: "orange" },
+        { id: "w", kind: "box", label: "watch: 바뀐 파일 관련 테스트만 즉시 재실행", x: 20, y: 250, w: 380, h: 44, color: "blue", hidden: true },
+        { id: "cov", kind: "box", label: "--coverage (v8) · UI 모드", x: 430, y: 250, w: 350, h: 44, color: "gray", hidden: true },
+      ],
+      links: [{ from: "cfg", to: "vt" }, { from: "vt", to: "t1" }, { from: "vt", to: "t2" }, { from: "vt", to: "t3" }],
+    },
+    steps: [
+      { title: "Vite 설정 재사용", text: "Vitest는 <b>vite.config.ts</b>의 경로 별칭·플러그인·환경 변수를 그대로 써요. 테스트용 변환 설정(Babel·ts-jest)을 따로 맞출 필요가 없어요.",
+        do: [{ move: { path: "cfg vt", label: "설정 공유", color: "purple" } }] },
+      { title: "Jest 호환 API", text: "<b>describe · it(test) · expect</b>, toBe·toEqual·toThrow 등 Jest와 거의 같아요. Jest 경험이 그대로 통해요.",
+        do: [{ hl: "t1" }] },
+      { title: "컴포넌트 테스트", text: "<b>jsdom</b>(가짜 DOM) 환경에서 Testing Library로 컴포넌트를 테스트하거나, <b>브라우저 모드</b>로 실제 브라우저에서 돌릴 수 있어요.",
+        do: [{ hl: "t2" }] },
+      { title: "모킹", text: "<b>vi.fn()</b>(가짜 함수), <b>vi.mock()</b>(모듈 대체), <b>vi.useFakeTimers()</b>(시간 조작), vi.spyOn. 네트워크는 MSW가 더 자연스러워요.",
+        do: [{ hl: "t3" }] },
+      { title: "빠른 피드백", text: "<b>watch 모드</b>는 모듈 그래프로 영향받는 테스트만 즉시 재실행해요. 커버리지(v8), 브라우저 UI 모드, 스냅숏, 타입 테스트도 지원해요.",
+        do: [{ show: "w cov" }, { hl: "w" }] },
+    ],
+    explain: [
+      "<b>Vitest</b>는 VoidZero(Vite 팀)가 만든 Vite 네이티브 테스트 프레임워크예요. Vite의 변환 파이프라인을 그대로 사용해 ESM·TypeScript·JSX를 설정 없이 처리하고, Jest 호환 API로 쉽게 이전할 수 있어요. Vite 기반 프로젝트(React·Vue·Svelte SPA, Nuxt, SvelteKit, Astro)의 기본 테스트 러너가 되었어요.",
+      "<b>기능</b>: describe·test·expect(Chai·Jest 호환 매처), beforeEach·afterEach, test.each(매개변수화), 비동기 테스트, <b>vi</b> 유틸(fn, spyOn, mock, hoisted, useFakeTimers·advanceTimersByTime, stubEnv·stubGlobal), 스냅숏(toMatchSnapshot, 인라인 스냅숏), 환경(node, <b>jsdom</b>, happy-dom), <b>브라우저 모드</b>(Playwright·WebdriverIO로 실제 브라우저에서 실행 — 정식 기능으로 안정화), 커버리지(v8·istanbul), <b>watch 모드</b>(기본, 모듈 그래프 기반 스마트 재실행), UI 모드(@vitest/ui), 워크스페이스·projects(모노레포), 타입 테스트(expectTypeOf), 병렬 실행·샤딩, in-source testing.",
+      "<b>설정 예</b>: vite.config.ts의 test: { environment: 'jsdom', globals: true, setupFiles: ['./src/test/setup.ts'], coverage: { provider: 'v8' } }. setup 파일에서 @testing-library/jest-dom 매처 로드, MSW 서버 시작·리셋. package.json: \"test\": \"vitest\", CI는 vitest run --coverage. Jest에서 이전할 때는 jest.fn → vi.fn 정도로 대부분 바로 동작해요.",
+    ],
+    points: [
+      "Vitest = <b>Vite 설정 그대로</b> 쓰는 테스트 러너",
+      "<b>Jest 호환 API</b> (describe · it · expect)",
+      "<b>jsdom</b> 또는 <b>브라우저 모드</b>로 컴포넌트 테스트",
+      "<b>vi.fn · vi.mock · 가짜 타이머</b>",
+      "<b>watch 모드</b>로 즉시 피드백, 커버리지·UI 모드",
+    ],
+    practice: [
+      { tag: "React", text: "소비세 계산 유틸(10%·8% 경감세율, 1엔 미만 처리)처럼 틀리면 바로 금전 문제가 되는 함수는 test.each([[1000, 0.1, 1100], [1000, 0.08, 1080], [999, 0.1, 1098]])('%i원 %f → %i', (p, r, e) => expect(withTax(p, r)).toBe(e))처럼 표 형태로 경계값을 모아 두면 규칙 변경 때 한눈에 확인돼요." },
+      { tag: "Django", text: "프론트에서 날짜 마감 로직(예: 매월 말일 23:59까지 신청 가능)을 테스트할 땐 vi.useFakeTimers(); vi.setSystemTime(new Date('2026-02-28T23:59:00+09:00'))로 시간을 고정하세요. 서버(Django)의 같은 규칙과 결과가 맞는지 같은 입력표로 양쪽을 테스트하면 프론트·백엔드 불일치를 막아요." },
+    ],
+    tables: [{
+      title: "자주 쓰는 매처",
+      head: ["매처", "용도"],
+      rows: [
+        ["toBe", "원시값·같은 참조 비교"],
+        ["toEqual / toStrictEqual", "객체·배열 내용 비교"],
+        ["toThrow", "예외 발생"],
+        ["toHaveBeenCalledWith", "가짜 함수 호출 인자"],
+        ["resolves / rejects", "Promise 결과"],
+        ["toBeInTheDocument (jest-dom)", "요소가 화면에 있음"],
+      ],
+    }],
+    terms: [
+      ["Vitest", "Vite 기반 테스트 프레임워크"],
+      ["jsdom", "Node.js에서 동작하는 가짜 브라우저 DOM"],
+      ["브라우저 모드", "실제 브라우저에서 테스트를 실행하는 Vitest 기능"],
+      ["vi.fn", "호출 기록을 남기는 가짜 함수"],
+      ["가짜 타이머", "시간을 코드로 조작하는 테스트 기능"],
+      ["watch 모드", "파일 변경 시 관련 테스트를 자동 재실행"],
+    ],
+  },
+
+  /* ---------- 9-3 Jest ---------- */
+  {
+    id: "jest", file: "ch9/03-jest.html",
+    title: "Jest",
+    summary: "오랫동안 JavaScript 테스트의 표준. 러너·단언·모킹·커버리지를 한 번에 제공하고 거대한 기존 코드베이스에 쓰인다",
+    analogy: {
+      icon: "🧪", title: "올인원 실험 키트",
+      text: [
+        "Jest는 <b>시험관·저울·기록지가 다 들어 있는 실험 키트</b>예요. 상자만 열면 바로 실험할 수 있어서 오랫동안 학교 표준 키트였어요.",
+        "다만 새로 나온 재료(ESM·Vite)를 쓰려면 <b>변환 어댑터</b>를 따로 끼워야 해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "jest", icon: "🃏", label: "Jest", x: 400, y: 160, size: 54 },
+        { id: "run", kind: "box", label: "러너: 병렬 워커 · 실패한 것부터", x: 20, y: 30, w: 250, h: 50, color: "blue" },
+        { id: "exp", kind: "box", label: "expect 단언 · 매처", x: 275, y: 30, w: 250, h: 50, color: "green" },
+        { id: "mock", kind: "box", label: "jest.fn · jest.mock (자동 모킹)", x: 530, y: 30, w: 250, h: 50, color: "orange" },
+        { id: "snap", kind: "box", label: "스냅숏 테스트", x: 20, y: 270, w: 250, h: 50, color: "purple" },
+        { id: "cov", kind: "box", label: "커버리지 내장", x: 275, y: 270, w: 250, h: 50, color: "gray" },
+        { id: "tr", kind: "box", label: "변환: babel · ts-jest · swc", x: 530, y: 270, w: 250, h: 50, color: "red" },
+      ],
+      links: [{ from: "jest", to: "run" }, { from: "jest", to: "exp" }, { from: "jest", to: "mock" }, { from: "jest", to: "snap" }, { from: "jest", to: "cov" }, { from: "jest", to: "tr" }],
+    },
+    steps: [
+      { title: "올인원", text: "Jest는 <b>러너·단언(expect)·모킹·커버리지·스냅숏</b>을 하나로 제공해요. Meta가 만들고 지금은 OpenJS 재단이 관리해요.",
+        do: [{ hl: "run exp mock" }] },
+      { title: "모킹", text: "<b>jest.fn</b>, <b>jest.mock('모듈')</b>로 모듈 전체를 자동 모킹하고, jest.spyOn·가짜 타이머로 외부 의존성을 끊어요.",
+        do: [{ move: { path: "jest mock", label: "mock", color: "orange" } }] },
+      { title: "스냅숏", text: "출력을 파일로 저장해 두고 바뀌면 알려 줘요. 단, 큰 컴포넌트 스냅숏은 <b>의미 없이 갱신</b>되기 쉬워 작은 값에만 써요.",
+        do: [{ hl: "snap" }] },
+      { title: "변환이 필요", text: "Jest는 기본적으로 CommonJS 환경이라 TS·ESM·JSX는 <b>babel-jest·ts-jest·@swc/jest</b>로 변환해야 해요. Vite 앱과 설정이 둘로 나뉘는 게 단점이에요.",
+        do: [{ hl: "tr" }] },
+      { title: "지금의 위치", text: "React Native·Next.js(내장 설정)·대규모 기존 프로젝트의 표준으로 여전히 많이 쓰여요. 새 Vite 프로젝트는 Vitest가 기본 선택이에요.",
+        do: [{ note: { id: "n1", x: 400, y: 100, text: "기존 프로젝트 = Jest · 새 Vite = Vitest", color: "blue" } }] },
+    ],
+    explain: [
+      "<b>Jest</b>는 Meta가 2014년 공개한 JavaScript 테스트 프레임워크로, 2022년 OpenJS 재단으로 이관됐어요. 'zero config' 철학으로 러너, 단언 라이브러리(expect), 모킹, 코드 커버리지(istanbul), 스냅숏, 병렬 워커 실행, watch 모드(git 변경 기반)를 한 패키지에 담아 2010년대 후반 사실상 표준이 됐어요. 최근 Jest 30에서 성능·ESM 지원 등이 개선됐어요.",
+      "<b>주요 기능</b>: describe·test·expect, 셋업(beforeAll·beforeEach), test.each, 비동기(async/await, resolves·rejects), 모킹(jest.fn, jest.mock 자동 모킹·팩토리, jest.spyOn, jest.requireActual로 일부만 대체, 가짜 타이머 jest.useFakeTimers), 스냅숏(toMatchSnapshot, toMatchInlineSnapshot), 테스트 환경(node, jest-environment-jsdom), 설정(jest.config.js: testEnvironment, transform, moduleNameMapper로 경로 별칭·CSS 모킹, setupFilesAfterEach), 커버리지 임계값.",
+      "<b>Jest vs Vitest</b>: API는 거의 같아요. Jest는 성숙한 생태계와 React Native·대형 레거시 코드베이스에서의 표준 지위가 강점이고, 변환 설정 이중화와 ESM 지원의 번거로움, 느린 시작이 약점이에요. Vitest는 Vite 설정 공유, 네이티브 ESM, 빠른 watch가 강점이에요. 기존 Jest 프로젝트를 굳이 옮길 필요는 없지만 Vite로 이전한다면 함께 Vitest로 옮기는 게 자연스러워요(대부분 jest → vi 치환).",
+    ],
+    points: [
+      "Jest = <b>러너·단언·모킹·커버리지·스냅숏</b> 올인원",
+      "<b>jest.fn · jest.mock</b> 자동 모킹",
+      "TS·ESM·JSX는 <b>babel-jest · ts-jest · @swc/jest</b>로 변환",
+      "스냅숏은 <b>작은 값에만</b>",
+      "기존·React Native = Jest, <b>새 Vite = Vitest</b>",
+    ],
+    practice: [
+      { tag: "React", text: "Jest에서 import './styles.css'나 이미지 import 때문에 테스트가 깨지면 moduleNameMapper에 '\\\\.(css|scss)$': 'identity-obj-proxy', 경로 별칭 '^@/(.*)$': '<rootDir>/src/$1'을 추가하세요. 번들러가 해 주던 일을 Jest 설정에서 따로 맞춰 줘야 하는 게 Jest의 대표적인 수고예요." },
+      { tag: "실무", text: "대형 컴포넌트 전체를 toMatchSnapshot()으로 찍어 두면 사소한 변경에도 수백 줄 diff가 생기고, 리뷰어는 결국 'u'로 일괄 갱신해 버려요. 스냅숏은 직렬화된 작은 결과(포맷된 문자열, 계산 결과 객체)에만 쓰고 화면 동작은 Testing Library 단언으로 검증하세요." },
+    ],
+    tables: [{
+      title: "Jest vs Vitest",
+      head: ["", "Jest", "Vitest"],
+      rows: [
+        ["API", "describe · it · expect · jest.*", "거의 동일 · vi.*"],
+        ["TS·ESM·JSX", "변환기 설정 필요", "Vite 설정으로 바로"],
+        ["설정", "jest.config.js 별도", "vite.config.ts 공유"],
+        ["watch 속도", "보통", "빠름 (모듈 그래프)"],
+        ["주 사용처", "React Native, Next.js, 레거시", "Vite 기반 신규 프로젝트"],
+      ],
+    }],
+    terms: [
+      ["Jest", "Meta가 만든 올인원 JavaScript 테스트 프레임워크"],
+      ["자동 모킹", "모듈의 모든 export를 가짜 함수로 바꾸는 기능"],
+      ["스냅숏 테스트", "출력 결과를 저장해 두고 변경을 감지하는 테스트"],
+      ["moduleNameMapper", "모듈 경로를 다른 것으로 바꿔 주는 Jest 설정"],
+      ["ts-jest", "Jest에서 TypeScript를 변환하는 도구"],
+      ["OpenJS 재단", "Node.js·Jest 등을 관리하는 재단"],
+    ],
+  },
+
+  /* ---------- 9-4 컴포넌트 테스트 (Testing Library · MSW) ---------- */
+  {
+    id: "component-testing", file: "ch9/04-component-testing.html",
+    title: "컴포넌트 테스트: Testing Library와 MSW",
+    summary: "사용자처럼 역할·이름으로 요소를 찾고 클릭·입력한 뒤 화면을 확인한다. API는 네트워크 단에서 가짜로 응답한다",
+    analogy: {
+      icon: "🕶️", title: "사용자 눈으로 하는 점검",
+      text: [
+        "점검원이 기계 내부 배선(구현 세부)을 뜯어보는 대신, <b>사용자처럼 버튼을 눌러 보고 화면을 확인</b>해요. 내부를 다시 배선해도(리팩터링) 점검표는 그대로 통과해요.",
+        "주방(서버)은 <b>모형 요리</b>(MSW)로 대신해서, 진짜 주방 없이도 언제나 같은 조건에서 점검해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "r", kind: "box", label: "render(<LoginForm />)", x: 20, y: 30, w: 220, h: 44, color: "blue" },
+        { id: "f", kind: "box", label: "getByRole('textbox', { name: '이메일' })", x: 20, y: 95, w: 320, h: 44, color: "purple" },
+        { id: "u", kind: "box", label: "await user.type(…) · user.click(로그인 버튼)", x: 20, y: 160, w: 320, h: 44, color: "orange" },
+        { id: "e", kind: "box", label: "findByText('환영합니다') 보임 확인", x: 20, y: 225, w: 320, h: 44, color: "green" },
+        { id: "msw", kind: "box", label: "MSW: POST /api/login → 200", x: 450, y: 140, w: 330, h: 70, color: "gray" },
+        { id: "bad", kind: "box", label: "✗ 내부 state · 클래스명 · 테스트용 id에 의존", x: 450, y: 30, w: 330, h: 44, color: "red", hidden: true },
+      ],
+      links: [{ from: "u", to: "msw", dashed: true }],
+    },
+    steps: [
+      { title: "렌더", text: "<b>render()</b>로 컴포넌트를 jsdom(또는 브라우저)에 그려요. Provider(라우터·QueryClient)가 필요하면 공용 래퍼로 감싸요.",
+        do: [{ hl: "r" }] },
+      { title: "사용자처럼 찾기", text: "<b>getByRole</b>(역할 + 접근성 이름)을 우선으로, 그다음 getByLabelText·getByText. 접근성 이름이 없으면 못 찾으니 <b>접근성 점검</b>도 돼요.",
+        do: [{ hl: "f" }] },
+      { title: "사용자처럼 조작", text: "<b>user-event</b>로 실제처럼 타이핑·클릭·Tab 이동을 해요. fireEvent보다 실제 브라우저 이벤트 순서에 가까워요.",
+        do: [{ hl: "u" }, { move: { path: "u msw", label: "POST /api/login", color: "orange" } }] },
+      { title: "API는 MSW로", text: "<b>MSW</b>(Mock Service Worker)가 네트워크 요청을 가로채 정해진 응답을 줘요. fetch·axios·TanStack Query 코드를 <b>그대로</b> 테스트하고, 같은 핸들러를 개발 서버에도 써요.",
+        do: [{ hl: "msw" }, { move: { path: "msw u", label: "200 OK", color: "green" } }] },
+      { title: "화면으로 확인", text: "<b>findByText</b>(비동기 대기)로 결과가 화면에 나타나는지 확인해요. 내부 state나 클래스명에 의존하면 리팩터링마다 깨져요.",
+        do: [{ hl: "e" }, { show: "bad" }] },
+    ],
+    explain: [
+      "<b>Testing Library</b>(Kent C. Dodds)는 '테스트가 소프트웨어 사용 방식과 닮을수록 더 큰 자신감을 준다'는 원칙의 DOM 테스트 유틸 모음이에요. @testing-library/react·vue·svelte·angular, <b>user-event</b>(현실적인 상호작용), <b>jest-dom</b>(toBeInTheDocument, toBeVisible, toBeDisabled, toHaveValue 같은 매처). 쿼리 우선순위: <b>getByRole</b>(name 옵션) &gt; getByLabelText &gt; getByPlaceholderText &gt; getByText &gt; getByDisplayValue &gt; getByAltText·Title &gt; getByTestId(최후 수단). 변형: getBy(즉시, 없으면 에러), queryBy(없으면 null — '없음' 확인용), findBy(비동기 대기), *AllBy.",
+      "<b>비동기와 실무 패턴</b>: findBy·waitFor로 비동기 결과 대기(임의 sleep 금지), act 경고는 보통 기다리지 않은 비동기 업데이트 신호, 공용 render 래퍼(QueryClientProvider는 테스트마다 새로 만들고 retry: false, MemoryRouter·초기 경로), screen 객체 사용, within으로 범위 한정(표의 특정 행). React Hook·스토어 단위는 renderHook. 시각적 상태(스타일)는 E2E·시각 회귀로 확인해요.",
+      "<b>MSW</b>(Mock Service Worker)는 브라우저에선 Service Worker, Node에선 요청 가로채기로 <b>네트워크 수준</b>에서 API를 모킹해요. http.get('/api/orders', () =&gt; HttpResponse.json([...])), GraphQL 핸들러, 오류·지연 응답(server.use로 테스트별 덮어쓰기), 개발 서버·Storybook·테스트에서 같은 핸들러 재사용. 모듈 모킹(vi.mock(axios))보다 실제 코드 경로를 그대로 지나므로 신뢰도가 높아요. 백엔드 OpenAPI에서 MSW 핸들러를 생성하는 도구도 있어요.",
+    ],
+    points: [
+      "<b>사용자처럼</b> 찾고(getByRole) 조작(user-event)하고 확인",
+      "쿼리 우선순위: <b>Role > Label > Text > TestId</b>",
+      "<b>getBy · queryBy · findBy</b> 구분, sleep 대신 findBy·waitFor",
+      "API는 <b>MSW</b>로 네트워크 단 모킹 (개발·테스트 공유)",
+      "내부 state·클래스명 의존 ✗ → <b>리팩터링에 강한 테스트</b>",
+    ],
+    practice: [
+      { tag: "React", text: "주문 폼 테스트 예: server.use(http.post('/api/orders/', () => HttpResponse.json({ quantity: ['재고가 부족합니다'] }, { status: 400 }))) 로 DRF 검증 오류를 흉내 내고, 제출 후 expect(await screen.findByText('재고가 부족합니다')).toBeVisible()로 필드 오류 표시를 확인하세요. 오류 경로 테스트가 실무에서 가장 많은 버그를 잡아요." },
+      { tag: "실무", text: "getByRole로 버튼을 못 찾는다면 그건 테스트 문제가 아니라 접근성 문제예요(아이콘만 있는 버튼에 aria-label이 없는 경우 등). 테스트를 getByTestId로 바꾸기 전에 컴포넌트에 접근성 이름을 붙이세요. 테스트와 접근성을 동시에 개선할 수 있어요." },
+    ],
+    tables: [{
+      title: "쿼리 변형",
+      head: ["변형", "없을 때", "비동기", "용도"],
+      rows: [
+        ["getBy…", "에러", "✗", "있어야 하는 요소"],
+        ["queryBy…", "null", "✗", "없음을 확인"],
+        ["findBy…", "에러 (타임아웃)", "○", "나중에 나타나는 요소"],
+        ["…AllBy…", "배열", "변형에 따름", "여러 요소"],
+      ],
+    }],
+    terms: [
+      ["Testing Library", "사용자 관점으로 DOM을 테스트하는 유틸 모음"],
+      ["getByRole", "역할과 접근성 이름으로 요소를 찾는 쿼리"],
+      ["user-event", "실제와 비슷한 사용자 상호작용을 흉내 내는 라이브러리"],
+      ["jest-dom", "DOM 상태를 확인하는 추가 매처"],
+      ["MSW", "네트워크 수준에서 API를 모킹하는 도구"],
+      ["waitFor", "조건이 만족될 때까지 기다리는 유틸"],
+    ],
+  },
+
+  /* ---------- 9-5 Playwright ---------- */
+  {
+    id: "playwright", file: "ch9/05-playwright.html",
+    title: "Playwright",
+    summary: "Chromium·Firefox·WebKit을 하나의 API로 자동 조작하는 E2E 도구. 자동 대기·트레이스로 안정적이고 디버깅이 쉽다",
+    analogy: {
+      icon: "🤖", title: "세 대의 브라우저를 모는 로봇 테스터",
+      text: [
+        "로봇 테스터가 <b>크롬·파이어폭스·사파리 계열</b>을 동시에 켜고, 사람처럼 로그인하고 주문해 봐요.",
+        "버튼이 아직 안 떴으면 <b>알아서 기다리고</b>, 실패하면 그 순간의 <b>녹화 영상과 화면 기록</b>(트레이스)을 남겨 줘요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "spec", kind: "box", label: "checkout.spec.ts", x: 20, y: 140, w: 180, h: 54, color: "blue" },
+        { id: "pw", icon: "🎭", label: "Playwright", x: 320, y: 167, size: 52 },
+        { id: "b1", kind: "box", label: "Chromium", x: 440, y: 40, w: 150, h: 44, color: "green" },
+        { id: "b2", kind: "box", label: "Firefox", x: 440, y: 145, w: 150, h: 44, color: "orange" },
+        { id: "b3", kind: "box", label: "WebKit (Safari)", x: 440, y: 250, w: 150, h: 44, color: "purple" },
+        { id: "tr", kind: "box", label: "트레이스·스크린숏", x: 620, y: 140, w: 160, h: 54, color: "red", hidden: true },
+        { id: "loc", kind: "box", label: "page.getByRole('button', { name: '주문' }).click()", x: 20, y: 30, w: 380, h: 44, color: "gray", hidden: true },
+      ],
+      links: [{ from: "spec", to: "pw" }, { from: "pw", to: "b1" }, { from: "pw", to: "b2" }, { from: "pw", to: "b3" }],
+    },
+    steps: [
+      { title: "세 브라우저 엔진", text: "Microsoft가 만든 <b>Playwright</b>는 <b>Chromium·Firefox·WebKit</b>을 같은 코드로 조작해요. 사파리 계열 버그를 Windows·Linux CI에서도 잡을 수 있어요.",
+        do: [{ move: [{ path: "spec pw b1", label: "실행", color: "green" }, { path: "pw b2", label: "실행", color: "orange", delay: 300 }, { path: "pw b3", label: "실행", color: "purple", delay: 600 }] }] },
+      { title: "로케이터와 자동 대기", text: "<b>getByRole</b> 같은 사용자 지향 로케이터로 요소를 찾고, 클릭 전에 요소가 <b>보이고·활성화되고·안정될 때까지 자동으로 기다려요</b>. sleep이 필요 없어요.",
+        do: [{ show: "loc" }, { hl: "loc" }] },
+      { title: "웹 우선 단언", text: "<b>await expect(locator).toBeVisible()</b>, toHaveText, toHaveURL은 조건이 맞을 때까지 재시도해요. 비동기 UI에서 flaky가 크게 줄어요.",
+        do: [{ hl: "spec" }] },
+      { title: "격리와 병렬", text: "테스트마다 새 <b>브라우저 컨텍스트</b>(쿠키·저장소 분리)로 격리되고 병렬로 돌아요. 로그인 상태는 storageState로 저장해 재사용해요.",
+        do: [{ hl: "b1 b2 b3" }] },
+      { title: "디버깅 도구", text: "실패 시 <b>Trace Viewer</b>로 각 단계의 DOM·네트워크·콘솔·스크린숏을 시간순으로 봐요. codegen(녹화로 코드 생성), UI 모드도 있어요.",
+        do: [{ show: "tr" }, { move: { path: "pw tr", label: "trace.zip", color: "red" } }] },
+    ],
+    explain: [
+      "<b>Playwright</b>는 Microsoft가 2020년 공개한 브라우저 자동화·E2E 테스트 프레임워크예요(Puppeteer 개발진 출신). Chromium, Firefox, <b>WebKit</b> 세 엔진을 단일 API로 제어하고, JavaScript·TypeScript·Python·Java·.NET을 지원해요. 테스트 러너 <b>@playwright/test</b>가 함께 제공되며 E2E 분야에서 빠르게 1위 도구가 되었어요. 최근엔 AI 에이전트가 브라우저를 조작하는 Playwright MCP 서버와 테스트 생성·수리 에이전트 기능도 나왔어요.",
+      "<b>핵심 기능</b>: <b>로케이터</b>(getByRole·getByLabel·getByText·getByTestId, 체이닝·필터), <b>자동 대기</b>(actionability 검사), <b>웹 우선 단언</b>(자동 재시도 expect), 브라우저 컨텍스트 격리, fixtures(page, request, 사용자 정의), storageState로 인증 재사용(setup 프로젝트), 네트워크 가로채기(page.route로 응답 모킹·차단), API 테스트(request 픽스처), 모바일 기기 에뮬레이션, 다중 탭·iframe·파일 업로드·다운로드, 시각 비교(toHaveScreenshot), 컴포넌트 테스트(실험적).",
+      "<b>도구와 CI</b>: npm init playwright@latest, playwright.config.ts(projects로 브라우저·기기 조합, baseURL, webServer로 앱 자동 기동, retries, trace: 'on-first-retry'), 병렬·샤딩(--shard), <b>Trace Viewer</b>, UI 모드(--ui), codegen, VS Code 확장, HTML 리포트, GitHub Actions 템플릿. 운영 원칙: 각 테스트는 독립적으로(데이터 준비를 API·DB 시드로), 테스트 전용 계정, 외부 결제 등은 모킹, 실패 시 트레이스 아티팩트 보존.",
+    ],
+    points: [
+      "Playwright = <b>Chromium · Firefox · WebKit</b> 하나의 API",
+      "<b>로케이터 + 자동 대기</b> → sleep 불필요",
+      "<b>웹 우선 단언</b>(재시도) · 컨텍스트 <b>격리·병렬</b>",
+      "<b>storageState</b>로 로그인 재사용, page.route로 모킹",
+      "<b>Trace Viewer · UI 모드 · codegen</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "playwright.config.ts의 webServer에 command: 'python manage.py runserver 8000'과 프론트 dev 서버를 배열로 넣으면 E2E 실행 시 둘 다 자동으로 떠요. setup 프로젝트에서 테스트 사용자로 한 번 로그인해 storageState: 'playwright/.auth/user.json'으로 저장하고 나머지 테스트는 로그인 없이 시작하면 실행 시간이 크게 줄어요." },
+      { tag: "실무", text: "고객사 지원 브라우저에 Safari(iPhone 포함)가 있다면 Playwright의 WebKit 프로젝트와 devices['iPhone 15'] 프로젝트를 추가하세요. 날짜 입력, position: sticky, 100vh 같은 사파리 특유 버그를 실기 테스트 전에 상당수 잡을 수 있어요(최종 확인은 실기기에서)." },
+    ],
+    tables: [{
+      title: "Playwright 실행 옵션",
+      head: ["명령", "용도"],
+      rows: [
+        ["npx playwright test", "전체 실행 (헤드리스)"],
+        ["--ui", "UI 모드: 단계별 실행·시간 여행"],
+        ["--headed / --debug", "브라우저 보면서 / 디버거"],
+        ["--project=webkit", "특정 브라우저만"],
+        ["npx playwright codegen URL", "조작 녹화 → 코드 생성"],
+        ["npx playwright show-trace", "트레이스 보기"],
+      ],
+    }],
+    terms: [
+      ["Playwright", "Microsoft의 다중 브라우저 자동화·E2E 프레임워크"],
+      ["로케이터", "요소를 찾는 방법을 담은 Playwright 객체"],
+      ["자동 대기", "요소가 조작 가능해질 때까지 기다리는 기능"],
+      ["브라우저 컨텍스트", "쿠키·저장소가 분리된 독립 브라우저 세션"],
+      ["storageState", "로그인 상태를 파일로 저장·재사용하는 기능"],
+      ["Trace Viewer", "실행 단계를 시간순으로 재현해 보는 도구"],
+    ],
+  },
+
+  /* ---------- 9-6 Cypress ---------- */
+  {
+    id: "cypress", file: "ch9/06-cypress.html",
+    title: "Cypress",
+    summary: "브라우저 안에서 앱과 함께 실행되며 각 단계를 눈으로 보여 주는 E2E·컴포넌트 테스트 도구. 개발 경험이 강점",
+    analogy: {
+      icon: "🎬", title: "타임라인이 보이는 촬영장",
+      text: [
+        "Cypress는 앱과 <b>같은 무대(브라우저) 위</b>에서 촬영해요. 왼쪽엔 대본(명령 목록), 오른쪽엔 실제 화면이 보여요.",
+        "대본의 한 줄을 누르면 <b>그 순간의 화면으로 되감기</b>(타임 트래블)돼서 무엇이 잘못됐는지 바로 보여요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "cmd", kind: "box", label: "명령 로그: visit · click · should", x: 20, y: 30, w: 300, h: 110, color: "blue" },
+        { id: "app", kind: "box", label: "실제 앱 화면 (같은 브라우저 안)", x: 360, y: 30, w: 420, h: 110, color: "green" },
+        { id: "tt", kind: "box", label: "⏪ 타임 트래블: 각 단계 DOM 스냅숏", x: 20, y: 180, w: 300, h: 50, color: "purple", hidden: true },
+        { id: "int", kind: "box", label: "cy.intercept('POST', '/api/orders') — 네트워크 감시·모킹", x: 360, y: 180, w: 420, h: 50, color: "orange", hidden: true },
+        { id: "ct", kind: "box", label: "컴포넌트 테스트: cy.mount(<OrderForm />)", x: 160, y: 280, w: 480, h: 44, color: "gray", hidden: true },
+      ],
+      links: [{ from: "cmd", to: "app" }],
+    },
+    steps: [
+      { title: "앱과 같은 브라우저에서", text: "Cypress 테스트는 <b>브라우저 안에서 앱과 함께</b> 실행돼요. 왼쪽 명령 로그와 오른쪽 실제 화면을 보며 테스트를 작성해요.",
+        do: [{ hl: "cmd app" }, { move: { path: "cmd app", label: "cy.click()", color: "blue" } }] },
+      { title: "체이닝과 자동 재시도", text: "<b>cy.get('[data-cy=submit]').click()</b>처럼 명령을 이어 쓰고, should 단언은 조건이 맞을 때까지 자동 재시도해요.",
+        do: [{ hl: "cmd" }] },
+      { title: "타임 트래블", text: "명령 로그의 각 단계를 클릭하면 <b>그 시점의 DOM 스냅숏</b>으로 되돌아가 볼 수 있어요. 디버깅 경험이 Cypress의 최대 강점이에요.",
+        do: [{ show: "tt" }, { hl: "tt" }] },
+      { title: "네트워크 제어", text: "<b>cy.intercept</b>로 요청을 감시해 응답을 기다리거나(cy.wait('@save')), 가짜 응답으로 오류·지연 상황을 만들어요.",
+        do: [{ show: "int" }, { hl: "int" }] },
+      { title: "컴포넌트 테스트도", text: "<b>cy.mount</b>로 컴포넌트 하나를 실제 브라우저에서 테스트할 수 있어요. 단, 멀티 탭·여러 도메인·WebKit 지원은 Playwright보다 제약이 있어요.",
+        do: [{ show: "ct" }, { hl: "ct" }] },
+    ],
+    explain: [
+      "<b>Cypress</b>는 2017년 공개된 JavaScript E2E 테스트 도구로, Selenium(WebDriver) 방식과 달리 <b>브라우저 안에서 앱과 같은 실행 루프</b>로 동작해요. 대화형 Test Runner(명령 로그 + 실제 앱 미리보기), <b>타임 트래블</b> 스냅숏, 자동 대기·재시도, 실시간 리로드로 뛰어난 개발 경험을 제공해 2010년대 후반 E2E의 대중화를 이끌었어요.",
+      "<b>핵심 API</b>: cy.visit, <b>cy.get</b>(CSS 선택자, data-cy 속성 권장)·cy.contains·cy.findByRole(@testing-library/cypress), 액션(.click, .type, .select, .check), 단언(.should('be.visible'), .should('have.text', …), expect), <b>cy.intercept</b>(네트워크 감시·스텁) + 별칭(.as) + cy.wait('@alias'), cy.session(로그인 캐시), cy.request(API 직접 호출로 데이터 준비), 사용자 정의 명령(Cypress.Commands.add), fixtures, cy.clock(시간 제어). 명령은 즉시 실행이 아닌 <b>큐에 쌓이는 비동기 체인</b>이라 일반 변수 대입·async/await와 다르게 .then으로 값을 다뤄요.",
+      "<b>제약과 선택</b>: 지원 브라우저는 Chrome 계열·Firefox·Electron(WebKit은 실험적), 여러 도메인 이동은 cy.origin 필요, 여러 탭 미지원, 테스트 코드가 브라우저 안에서 돌아 Node 작업은 cy.task로. <b>Cypress Cloud</b>(유료)로 병렬화·대시보드·flaky 분석. Playwright가 속도·브라우저 범위·병렬 무료·멀티 탭에서 앞서 신규 프로젝트는 Playwright 선택이 늘었지만, 기존 Cypress 자산이 있거나 대화형 개발 경험을 중시하면 여전히 좋은 선택이에요.",
+    ],
+    points: [
+      "Cypress = <b>브라우저 안에서 앱과 함께</b> 실행되는 E2E",
+      "<b>명령 로그 + 타임 트래블</b> = 최고의 디버깅 경험",
+      "<b>cy.get · should</b> 자동 재시도, data-cy 선택자",
+      "<b>cy.intercept</b>로 네트워크 감시·모킹, cy.session",
+      "제약: 멀티 탭·WebKit → <b>Playwright와 비교</b>해 선택",
+    ],
+    practice: [
+      { tag: "React", text: "Cypress 테스트가 '저장 버튼 클릭 직후 목록 확인'에서 가끔 실패한다면 cy.intercept('POST', '/api/orders/').as('save') → 클릭 → cy.wait('@save').its('response.statusCode').should('eq', 201) → 그다음 목록 단언 순서로 바꾸세요. 임의의 cy.wait(1000)은 느리고 여전히 flaky해요." },
+      { tag: "실무", text: "Cypress와 Playwright 중 고민된다면: 기존 Cypress 테스트가 많고 Chrome만 지원하면 유지, 새로 시작하거나 Safari 지원·멀티 탭·무료 병렬이 필요하면 Playwright. 두 도구 모두 getByRole 계열 선택자를 쓰도록 맞춰 두면 나중에 이전이 쉬워요." },
+    ],
+    tables: [{
+      title: "Playwright vs Cypress",
+      head: ["", "Playwright", "Cypress"],
+      rows: [
+        ["실행 구조", "브라우저 밖에서 원격 제어", "브라우저 안에서 앱과 함께"],
+        ["브라우저", "Chromium · Firefox · WebKit", "Chrome 계열 · Firefox (WebKit 실험적)"],
+        ["멀티 탭·도메인", "○", "제약 있음 (cy.origin)"],
+        ["병렬", "내장 무료", "Cypress Cloud (유료) 중심"],
+        ["디버깅", "Trace Viewer, UI 모드", "타임 트래블 Test Runner"],
+        ["언어", "JS·TS·Python·Java·.NET", "JS·TS"],
+      ],
+    }],
+    terms: [
+      ["Cypress", "브라우저 안에서 실행되는 E2E·컴포넌트 테스트 도구"],
+      ["타임 트래블", "각 명령 시점의 DOM 스냅숏을 되돌려 보는 기능"],
+      ["cy.intercept", "네트워크 요청을 감시·대체하는 명령"],
+      ["cy.session", "로그인 상태를 캐시해 재사용하는 명령"],
+      ["data-cy", "테스트 전용으로 붙이는 선택자 속성"],
+      ["Cypress Cloud", "병렬 실행·대시보드를 제공하는 유료 서비스"],
+    ],
+  },
+];

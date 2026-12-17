@@ -1,0 +1,435 @@
+/* 챕터 1. 파이썬 시작 */
+window.BOOK.chapters.find((c) => c.id === "ch1").concepts = [
+  /* ---------- 1-1 파이썬이란 ---------- */
+  {
+    id: "intro", file: "ch1/01-intro.html",
+    title: "파이썬이란",
+    summary: "파이썬은 읽기 쉬운 문법과 방대한 생태계를 가진 동적 타입·인터프리터 언어다. CPython이 소스를 바이트코드로 컴파일해 가상 머신에서 실행하며, 웹·데이터·AI·자동화에 두루 쓰인다",
+    analogy: {
+      icon: "🧑‍🍳", title: "레시피를 읽고 바로 요리하는 요리사",
+      text: [
+        "C 같은 언어는 레시피를 <b>미리 기계용 설명서로 번역(컴파일)</b>해 두고 실행해요. 파이썬은 <b>레시피를 읽으면서 바로 요리</b>하는 요리사에 가까워요.",
+        "그래서 시작이 빠르고 고치기 쉽지만, 한 줄씩 해석하는 만큼 계산이 아주 많은 일은 느릴 수 있어요. 그럴 땐 미리 번역된 <b>전문 도구(C로 만든 라이브러리)</b>를 빌려 써요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "src", kind: "box", label: "app.py (소스)", x: 20, y: 120, w: 160, h: 56, color: "blue" },
+        { id: "bc", kind: "box", label: "바이트코드 (.pyc)", x: 240, y: 120, w: 180, h: 56, color: "orange" },
+        { id: "vm", kind: "box", label: "CPython 가상 머신", x: 480, y: 120, w: 180, h: 56, color: "green" },
+        { id: "c", kind: "box", label: "C 확장 (NumPy · psycopg)", x: 480, y: 220, w: 290, h: 44, color: "purple", hidden: true },
+        { id: "use", kind: "box", label: "웹 · 데이터 · AI · 자동화 · 스크립트", x: 20, y: 20, w: 750, h: 44, color: "red", hidden: true },
+        { id: "ver", kind: "box", label: "Python 3 (2는 지원 종료) · REPL · python -m", x: 20, y: 220, w: 440, h: 44, color: "blue", hidden: true },
+      ],
+      links: [{ from: "src", to: "bc" }, { from: "bc", to: "vm" }, { id: "lc", from: "vm", to: "c", hidden: true }],
+    },
+    steps: [
+      { title: "읽기 쉬운 언어", text: "들여쓰기로 블록을 나누고 문법이 간결해 <b>읽기 쉬운 코드</b>를 강조해요(The Zen of Python — import this).",
+        do: [{ hl: "src" }] },
+      { title: "실행 과정", text: "CPython은 소스를 <b>바이트코드</b>로 컴파일하고(__pycache__의 .pyc), <b>가상 머신</b>이 그 바이트코드를 한 명령씩 실행해요.",
+        do: [{ move: { path: "src bc vm", label: "실행", color: "orange" } }] },
+      { title: "동적 타입", text: "변수에 타입을 선언하지 않고, <b>실행 중에 값의 타입</b>이 정해져요. 유연하지만 실수는 실행해 봐야 드러나서 타입 힌트(10장)로 보완해요.",
+        do: [{ hl: "vm" }] },
+      { title: "생태계", text: "표준 라이브러리('배터리 포함')와 PyPI의 수십만 패키지로 <b>웹(Django), 데이터, AI, 자동화</b>에 두루 쓰여요. 무거운 계산은 C 확장이 맡아요.",
+        do: [{ show: "use c lc" }, { hl: "use c" }] },
+      { title: "버전과 실행", text: "<b>Python 3</b>를 써요(2는 2020년 지원 종료). 대화형 <b>REPL</b>, python app.py, python -m 모듈로 실행해요.",
+        do: [{ show: "ver" }, { hl: "ver" }] },
+    ],
+    explain: [
+      "<b>파이썬의 특징</b>: 파이썬은 귀도 반 로섬이 만든 범용 프로그래밍 언어로, '<b>읽기 쉬운 코드</b>'를 가장 중요한 가치로 둬요(PEP 20 The Zen of Python — 'Readability counts', 'There should be one obvious way to do it'). 들여쓰기가 문법이라 코드 모양이 일정하고, 문법이 간결해 같은 일을 짧게 표현해요. <b>동적 타입</b>(변수가 아니라 값이 타입을 가짐), <b>강한 타입</b>('1' + 1은 자동 변환 없이 오류), 자동 메모리 관리(참조 카운트 + 순환 참조 GC), 다중 패러다임(절차·객체 지향·함수형)을 지원해요. 표준 라이브러리가 풍부해 '배터리 포함(batteries included)'이라 불리고, <b>PyPI</b>(8장)에 수십만 개 패키지가 있어요.",
+      "<b>실행 방식</b>: 파이썬 '언어'의 표준 구현은 C로 만든 <b>CPython</b>이에요(python.org에서 받는 것, 리눅스 배포판의 python3). CPython은 .py 소스를 파싱해 <b>바이트코드</b>로 컴파일하고(import한 모듈은 __pycache__/*.pyc로 캐시), 바이트코드를 <b>가상 머신(인터프리터 루프)</b>이 한 명령씩 실행해요(dis 모듈로 바이트코드를 볼 수 있어요). 이 구조 덕분에 시작이 빠르고 동적인 기능이 많지만, 순수 파이썬의 반복 계산은 C·Go보다 수십 배 느릴 수 있어요. 그래서 성능이 중요한 부분은 <b>C 확장</b>(NumPy, pandas, psycopg, orjson) 또는 Rust 확장을 쓰고, 파이썬은 '접착제' 역할을 해요. 다른 구현으로 PyPy(JIT로 빠름), 최근 CPython의 실험적 JIT와 GIL 없는 빌드(free-threaded, 9장)도 있어요.",
+      "<b>버전과 쓰임</b>: <b>Python 3</b>만 쓰세요 — Python 2는 2020년에 지원이 끝났어요. 3.x는 매년 10월경 새 버전이 나오고 각 버전은 약 5년간 보안 지원을 받아요(정확한 일정은 python.org의 버전 상태 페이지 확인). 실행 방법: <b>python3</b>(대화형 <b>REPL</b> — 실험·학습, IPython·Jupyter는 더 편한 대화형 환경), <b>python app.py</b>(스크립트), <b>python -m 모듈</b>(모듈을 스크립트처럼 — python -m venv, python -m pip, python -m http.server), 셔뱅 #!/usr/bin/env python3. 쓰임: 웹 백엔드(Django, FastAPI, 12장), 데이터 분석·과학(pandas, NumPy, Jupyter), AI·머신러닝(PyTorch, LLM 도구), 자동화·스크립트·DevOps(Ansible, AWS CLI·boto3), 교육. 운영 서버에서는 OS 기본 python3를 직접 건드리지 말고 가상 환경(8장)을 써요.",
+    ],
+    points: [
+      "<b>읽기 쉬움</b>이 핵심 가치 (Zen of Python), 들여쓰기가 문법",
+      "<b>동적 · 강한 타입</b>, 자동 메모리 관리, 다중 패러다임",
+      "<b>CPython</b>: 소스 → <b>바이트코드(.pyc)</b> → 가상 머신",
+      "느린 계산은 <b>C 확장</b>(NumPy 등), 파이썬은 접착제",
+      "<b>Python 3</b>만, REPL · python file.py · <b>python -m</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "Django 프로젝트에서 '파이썬은 느리다'를 걱정하기 전에 병목이 어디인지 보세요. 대부분 DB 쿼리(N+1)나 외부 API 대기이고 파이썬 연산 자체는 작아요. django-debug-toolbar나 cProfile로 먼저 측정하세요." },
+      { tag: "AWS", text: "Lambda 런타임, EC2의 Amazon Linux python3 버전은 각기 달라요. 로컬 개발 버전과 배포 대상 버전을 맞추고(pyenv·Docker, 8장), 런타임 지원 종료 일정을 확인해 두세요." },
+    ],
+    tables: [{
+      title: "파이썬 실행 방법",
+      head: ["방법", "용도"],
+      rows: [
+        ["python3 (REPL)", "대화형 실험 · 학습"],
+        ["python3 app.py", "스크립트 실행"],
+        ["python3 -m 모듈", "모듈을 스크립트처럼 (venv · pip · http.server)"],
+        ["#!/usr/bin/env python3", "실행 파일로 만들기"],
+        ["Jupyter · IPython", "데이터 분석 · 노트북"],
+      ],
+    }],
+    terms: [
+      ["CPython", "C로 구현된 파이썬의 표준 인터프리터"],
+      ["바이트코드", "가상 머신이 실행하는 중간 명령 형태 (.pyc)"],
+      ["동적 타입", "변수가 아니라 값이 실행 중에 타입을 갖는 방식"],
+      ["REPL", "한 줄씩 입력·실행·출력하는 대화형 환경"],
+      ["C 확장", "C로 작성해 파이썬에서 불러 쓰는 고성능 모듈"],
+    ],
+  },
+
+  /* ---------- 1-2 기본 문법 ---------- */
+  {
+    id: "syntax", file: "ch1/02-syntax.html",
+    title: "기본 문법",
+    summary: "파이썬은 들여쓰기로 블록을 구분하고, 콜론(:)으로 블록을 연다. 한 줄에 한 문장, 대소문자 구분, 식별자 규칙과 PEP 8 스타일(4칸 들여쓰기, snake_case)을 따른다. print·input과 f-string이 기본 입출력이다",
+    analogy: {
+      icon: "📑", title: "목차의 들여쓰기",
+      text: [
+        "책 목차에서 <b>들여쓰기</b>로 장 · 절 · 항이 구분되듯, 파이썬은 들여쓰기 자체가 '<b>이 줄들은 이 안에 속한다</b>'는 표시예요.",
+        "다른 언어의 중괄호 { } 대신 <b>콜론(:)과 들여쓰기</b>로 블록을 만들어요. 그래서 들여쓰기가 틀리면 문법 오류예요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "l1", kind: "box", label: "def greet(name):", x: 20, y: 30, w: 330, h: 40, color: "blue" },
+        { id: "l2", kind: "box", label: "    if name:", x: 20, y: 80, w: 330, h: 40, color: "orange" },
+        { id: "l3", kind: "box", label: "        print(f\"안녕, {name}\")", x: 20, y: 130, w: 330, h: 40, color: "green" },
+        { id: "l4", kind: "box", label: "    return None", x: 20, y: 180, w: 330, h: 40, color: "orange" },
+        { id: "ind", kind: "box", label: "콜론(:) + 4칸 들여쓰기 = 블록", x: 400, y: 30, w: 370, h: 44, color: "purple", hidden: true },
+        { id: "pep", kind: "box", label: "PEP 8: snake_case · 79~99자 · 공백 규칙", x: 400, y: 95, w: 370, h: 44, color: "red", hidden: true },
+        { id: "io", kind: "box", label: "print() · input() · f\"{x:.2f}\"", x: 400, y: 160, w: 370, h: 44, color: "green", hidden: true },
+        { id: "kw", kind: "box", label: "예약어 · 대소문자 구분 · 한 줄 한 문장", x: 20, y: 250, w: 750, h: 44, color: "blue", hidden: true },
+      ],
+      links: [{ from: "l1", to: "l2", dashed: true }, { from: "l2", to: "l3", dashed: true }],
+    },
+    steps: [
+      { title: "들여쓰기 블록", text: "<b>콜론(:)</b>으로 블록을 열고, 그 아래 줄을 <b>들여써서</b> 블록에 넣어요. 들여쓰기를 그만두면 블록이 끝나요.",
+        do: [{ show: "ind" }, { hl: "l1 l2 l3 ind" }] },
+      { title: "일관성", text: "들여쓰기는 <b>공백 4칸</b>이 표준이에요. 탭과 공백을 섞으면 TabError, 맞지 않으면 IndentationError가 나요.",
+        do: [{ hl: "l3 l4" }] },
+      { title: "기본 규칙", text: "<b>대소문자 구분</b>, 한 줄에 한 문장(; 불필요), 긴 줄은 괄호 안에서 줄바꿈, if·for·def 같은 <b>예약어</b>는 이름으로 못 써요.",
+        do: [{ show: "kw" }, { hl: "kw" }] },
+      { title: "PEP 8", text: "공식 스타일 가이드 <b>PEP 8</b>: 변수·함수는 <b>snake_case</b>, 클래스는 <b>PascalCase</b>, 상수는 UPPER_CASE. 포매터(11장)가 자동으로 맞춰 줘요.",
+        do: [{ show: "pep" }, { hl: "pep" }] },
+      { title: "입출력", text: "<b>print()</b>로 출력, <b>input()</b>으로 입력(항상 문자열), <b>f-string</b> f\"{값}\"으로 값을 문자열에 넣어요.",
+        do: [{ show: "io" }, { hl: "io" }] },
+    ],
+    explain: [
+      "<b>들여쓰기가 곧 블록</b>: 파이썬은 if·for·while·def·class·with·try 같은 복합문의 머리 끝에 <b>콜론(:)</b>을 붙이고, 그 몸통을 <b>들여써서</b> 블록을 만들어요. 다른 언어처럼 중괄호가 없어서 들여쓰기가 맞지 않으면 IndentationError, 탭과 공백을 섞으면 TabError가 나요. 관례는 <b>공백 4칸</b>(PEP 8)이고, 에디터가 Tab 키를 4칸 공백으로 넣게 설정해 둬요. 빈 블록이 필요하면 <b>pass</b>를 써요(def todo(): pass). 이 문법 덕분에 '보이는 구조 = 실제 구조'가 보장돼 누가 써도 코드 모양이 비슷해요.",
+      "<b>기본 규칙</b>: (1) 한 줄에 한 문장 — 세미콜론이 필요 없어요. (2) 긴 문장은 <b>괄호·대괄호·중괄호 안에서</b> 자유롭게 줄바꿈(암묵적 줄 이음)하는 게 권장이고, 백슬래시(\\) 줄 이음은 피해요. (3) <b>대소문자 구분</b>(name과 Name은 다름). (4) 식별자는 문자·숫자·밑줄, 숫자로 시작 불가, 한글도 가능하지만 영어 권장. (5) <b>예약어</b>(if, else, for, while, def, class, return, import, from, as, try, except, finally, with, lambda, yield, None, True, False, and, or, not, in, is, pass, break, continue, global, nonlocal, async, await 등)는 이름으로 쓸 수 없어요 — keyword.kwlist로 확인. (6) 주석은 #(1-6). 파일 인코딩은 UTF-8이 기본이에요.",
+      "<b>PEP 8과 입출력</b>: <b>PEP 8</b>은 공식 스타일 가이드 — 이름: 변수·함수·모듈은 <b>snake_case</b>, 클래스는 <b>PascalCase</b>, 상수는 <b>UPPER_SNAKE</b>, 내부용은 _앞밑줄; 공백: 연산자 양쪽 한 칸(a = b + c), 쉼표 뒤 한 칸, 함수 인자 기본값의 =에는 공백 없음(def f(x=1)); 줄 길이 79자(팀에 따라 88·99·120), 함수·클래스 사이 빈 줄 2개, import는 파일 맨 위에 표준 → 서드파티 → 로컬 순. 사람이 지키기보다 <b>black·ruff 포매터</b>(11장)에 맡기는 게 현실적이에요. 입출력: <b>print(*값, sep=' ', end='\\n')</b>, <b>input('프롬프트')</b>는 항상 <b>문자열</b>을 돌려주므로 숫자는 int()로 변환(1-5), <b>f-string</b> f\"{name}님, 합계 {total:,}원, 비율 {ratio:.1%}\" — 표현식·형식 지정·디버그용 f\"{x=}\"까지 지원해 문자열 포매팅의 기본이에요(3장).",
+    ],
+    points: [
+      "<b>콜론(:) + 들여쓰기</b> = 블록, 빈 블록은 <b>pass</b>",
+      "<b>공백 4칸</b>, 탭·공백 혼용 금지 (TabError · IndentationError)",
+      "대소문자 구분 · 한 줄 한 문장 · <b>괄호 안 줄바꿈</b> · 예약어",
+      "<b>PEP 8</b>: snake_case · PascalCase · UPPER_SNAKE, 포매터에 맡기기",
+      "<b>print · input</b>(항상 str) · <b>f-string</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "Django 프로젝트에 ruff(또는 black + isort)를 pre-commit으로 걸어 두면 들여쓰기·줄 길이·import 순서 논쟁이 사라지고, 리뷰는 로직에만 집중할 수 있어요(11장)." },
+      { tag: "실무", text: "서버에서 vim으로 파이썬 파일을 급히 고칠 때 탭이 섞이면 TabError로 서비스가 안 뜰 수 있어요. :set expandtab tabstop=4 shiftwidth=4를 켜고 고친 뒤 python -m py_compile file.py로 문법을 먼저 확인하세요." },
+    ],
+    tables: [{
+      title: "PEP 8 이름 규칙",
+      head: ["대상", "규칙", "예"],
+      rows: [
+        ["변수 · 함수 · 모듈", "snake_case", "user_count · get_user()"],
+        ["클래스", "PascalCase", "OrderItem"],
+        ["상수", "UPPER_SNAKE", "MAX_RETRIES"],
+        ["내부용", "_앞밑줄", "_cache"],
+        ["예약어 충돌 회피", "뒤밑줄", "class_ · type_"],
+      ],
+    }],
+    terms: [
+      ["들여쓰기 블록", "콜론 뒤 들여쓴 줄들이 이루는 코드 묶음"],
+      ["PEP 8", "파이썬 공식 코드 스타일 가이드"],
+      ["예약어", "문법에 쓰여 이름으로 쓸 수 없는 단어"],
+      ["f-string", "f\"…{표현식}…\" 형식의 문자열 포매팅"],
+      ["pass", "아무 일도 하지 않는 빈 문장"],
+    ],
+  },
+
+  /* ---------- 1-3 변수 ---------- */
+  {
+    id: "variables", file: "ch1/03-variables.html",
+    title: "변수와 객체",
+    summary: "파이썬 변수는 값을 담는 상자가 아니라 객체에 붙인 이름표다. 모든 값은 타입·id·값을 가진 객체이고, 대입은 참조를 연결한다. 가변(list·dict)과 불변(int·str·tuple) 객체의 차이를 이해해야 한다",
+    analogy: {
+      icon: "🏷️", title: "물건에 붙인 이름표",
+      text: [
+        "파이썬의 변수는 상자가 아니라 <b>물건(객체)에 붙이는 이름표</b>예요. b = a는 물건을 복사하는 게 아니라 <b>같은 물건에 이름표를 하나 더</b> 붙이는 거예요.",
+        "그래서 그 물건이 <b>바뀔 수 있는 것(리스트)</b>이면 a로 바꿔도 b에서 바뀐 게 보여요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "a", kind: "box", label: "a", x: 20, y: 60, w: 80, h: 44, color: "blue" },
+        { id: "b", kind: "box", label: "b", x: 20, y: 150, w: 80, h: 44, color: "blue", hidden: true },
+        { id: "obj", kind: "box", label: "list 객체 [1, 2, 3] · id 0x7f…", x: 240, y: 100, w: 300, h: 56, color: "green" },
+        { id: "mut", kind: "box", label: "가변: list · dict · set", x: 580, y: 60, w: 190, h: 44, color: "orange", hidden: true },
+        { id: "imm", kind: "box", label: "불변: int · str · tuple", x: 580, y: 150, w: 190, h: 44, color: "purple", hidden: true },
+        { id: "is", kind: "box", label: "== 값 비교 · is 같은 객체(id) 비교", x: 20, y: 240, w: 750, h: 40, color: "red", hidden: true },
+        { id: "dyn", kind: "box", label: "x = 1 → x = \"one\" (이름표만 옮김)", x: 20, y: 290, w: 750, h: 32, color: "blue", hidden: true },
+      ],
+      links: [{ from: "a", to: "obj" }, { id: "lb", from: "b", to: "obj", hidden: true }],
+    },
+    steps: [
+      { title: "이름표", text: "<b>a = [1, 2, 3]</b>은 리스트 객체를 만들고 거기에 <b>a라는 이름</b>을 붙여요. 변수 자체엔 타입이 없고 <b>객체</b>가 타입을 가져요.",
+        do: [{ move: { path: "a obj", label: "참조", color: "blue" } }] },
+      { title: "대입 = 참조 공유", text: "<b>b = a</b>는 복사가 아니라 <b>같은 객체</b>에 이름표를 하나 더 붙여요. b.append(4) 하면 a에서도 보여요.",
+        do: [{ show: "b lb" }, { move: { path: "b obj", label: "같은 객체", color: "orange" } }] },
+      { title: "가변과 불변", text: "<b>list·dict·set</b>은 제자리에서 바뀌는 <b>가변</b>, <b>int·str·tuple</b>은 바뀌지 않는 <b>불변</b>이에요. 불변은 '바꾸면' 새 객체가 생겨요.",
+        do: [{ show: "mut imm" }, { hl: "mut imm" }] },
+      { title: "== 와 is", text: "<b>==</b>는 값이 같은지, <b>is</b>는 <b>같은 객체(id)</b>인지예요. None 비교는 <b>is None</b>을 써요.",
+        do: [{ show: "is" }, { hl: "is" }] },
+      { title: "동적 타입", text: "같은 이름에 다른 타입의 객체를 다시 붙일 수 있어요. 편하지만 혼란스러우니 <b>한 이름은 한 의미</b>로 쓰고 타입 힌트(10장)를 달아요.",
+        do: [{ show: "dyn" }, { hl: "dyn" }] },
+    ],
+    explain: [
+      "<b>이름과 객체</b>: 파이썬에서 <b>모든 값은 객체</b>예요(숫자, 문자열, 함수, 클래스까지). 객체는 <b>타입</b>(type(x)), <b>정체성</b>(id(x) — 메모리 주소에 해당, 객체 수명 동안 고정), <b>값</b>을 가져요. <b>변수는 객체에 붙인 이름(참조)</b>일 뿐 자체 타입이 없어요. 대입 x = 값은 '오른쪽 객체에 x라는 이름을 연결'하는 동작이라, <b>b = a는 객체를 복사하지 않고</b> 같은 객체를 두 이름이 가리키게 해요. 함수 인자 전달도 같은 방식이에요(객체 참조 전달 — 'call by object reference'). 아무 이름도 가리키지 않는 객체는 참조 카운트가 0이 되어 메모리에서 정리돼요. 다중 대입 a, b = 1, 2, 값 교환 a, b = b, a, 연쇄 대입 x = y = 0도 돼요.",
+      "<b>가변 vs 불변</b>: <b>불변(immutable)</b> 객체 — int, float, bool, str, tuple, frozenset, bytes — 는 만들어진 뒤 값이 바뀌지 않아요. s = 'a'; s += 'b'는 기존 문자열을 고치는 게 아니라 <b>새 문자열 객체</b>를 만들어 s를 그쪽으로 옮겨요. <b>가변(mutable)</b> 객체 — list, dict, set, 대부분의 사용자 정의 객체 — 는 제자리에서 바뀌어요(append, 키 대입). 그래서 b = a 후 a.append(4)는 b에도 보이고, 함수에 리스트를 넘겨 안에서 바꾸면 호출한 쪽에도 반영돼요. 독립적인 사본이 필요하면 <b>복사</b> — 얕은 복사 a.copy()·list(a)·a[:]·copy.copy(a)(바깥만 새로, 안쪽 객체는 공유), 깊은 복사 copy.deepcopy(a)(중첩까지 전부). 불변 객체만 딕셔너리 키·세트 원소가 될 수 있어요(해시 가능, 4장).",
+      "<b>비교와 흔한 함정</b>: <b>==</b>는 값 비교(__eq__), <b>is</b>는 같은 객체인지(id 비교). <b>None·True·False는 is로</b> 비교해요(if x is None). 작은 정수(-5~256)와 일부 문자열은 CPython이 재사용(인터닝)해서 is가 우연히 True가 되기도 하지만, 값 비교에 is를 쓰면 안 돼요. 대표 함정: (1) <b>가변 기본 인자</b> def add(item, items=[])는 기본 리스트가 함수 정의 때 한 번만 만들어져 호출 간에 공유돼요 → items=None 후 안에서 생성(2장), (2) [[0]*3]*3은 같은 안쪽 리스트를 세 번 참조 → [[0]*3 for _ in range(3)], (3) 반복하면서 같은 리스트를 수정. 이름 규칙: 의미 있는 이름, 한 이름은 한 의미, 상수는 UPPER_CASE(실제로 막지는 않음 — typing.Final로 표시 가능). 변수가 '어디서 보이는지'는 2-4 범위에서 다뤄요.",
+    ],
+    points: [
+      "<b>모든 값은 객체</b>(타입 · id · 값), 변수는 <b>이름표(참조)</b>",
+      "<b>b = a</b>는 복사가 아니라 <b>같은 객체 공유</b>",
+      "<b>불변</b>(int · str · tuple) vs <b>가변</b>(list · dict · set)",
+      "복사: <b>.copy() · [:]</b>(얕은) / <b>copy.deepcopy</b>(깊은)",
+      "<b>==</b> 값 · <b>is</b> 정체성(None은 is), <b>가변 기본 인자 함정</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "def get_filters(request, defaults={}): 처럼 가변 기본 인자를 쓰고 안에서 defaults['x'] = …를 하면 요청 사이에 값이 남아 다른 사용자의 필터가 섞이는 버그가 나요. defaults=None으로 받고 함수 안에서 {}를 새로 만드세요." },
+      { tag: "실무", text: "설정 딕셔너리를 함수에 넘겨 수정할 때 원본까지 바뀌는 게 싫다면 copy.deepcopy(config)로 사본을 만들어 쓰세요. 중첩된 dict는 .copy()만으로는 안쪽이 공유돼요." },
+    ],
+    tables: [{
+      title: "가변 · 불변 타입",
+      head: ["종류", "타입", "특징"],
+      rows: [
+        ["불변", "int · float · bool · str · tuple · bytes · frozenset", "바꾸면 새 객체, dict 키 가능"],
+        ["가변", "list · dict · set · bytearray · 대부분의 사용자 객체", "제자리 변경, 참조 공유 주의"],
+      ],
+    }],
+    terms: [
+      ["객체", "타입·정체성(id)·값을 가진 파이썬의 모든 값"],
+      ["참조", "이름이 객체를 가리키는 연결"],
+      ["가변 객체", "만든 뒤에도 내용이 바뀔 수 있는 객체"],
+      ["불변 객체", "만든 뒤 내용이 바뀌지 않는 객체"],
+      ["깊은 복사", "중첩된 객체까지 모두 새로 만드는 복사"],
+    ],
+  },
+
+  /* ---------- 1-4 연산자 ---------- */
+  {
+    id: "operators", file: "ch1/04-operators.html",
+    title: "연산자",
+    summary: "산술(+ - * / // % **), 비교, 논리(and·or·not), 멤버십(in), 정체성(is), 비트, 대입(+= 등), 바다코끼리(:=), 행렬 곱(@) 연산자가 있다. / 는 항상 실수, // 는 내림 나눗셈이고, and·or는 단락 평가로 피연산자 값을 돌려준다",
+    analogy: {
+      icon: "🧮", title: "계산기 버튼",
+      text: [
+        "연산자는 계산기 버튼이에요. 다만 파이썬 계산기에는 <b>몫(//)과 나머지(%)</b> 버튼, <b>거듭제곱(**)</b> 버튼, '<b>안에 있나?(in)</b>' 버튼까지 있어요.",
+        "그리고 같은 + 버튼도 숫자엔 덧셈, 문자열엔 이어 붙이기처럼 <b>대상에 따라 다르게</b> 동작해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "ar", kind: "box", label: "산술: + - * /  //  %  **", x: 20, y: 20, w: 370, h: 44, color: "blue" },
+        { id: "cmp", kind: "box", label: "비교: == != < <= > >= (연쇄 0 < x < 10)", x: 410, y: 20, w: 360, h: 44, color: "green" },
+        { id: "lg", kind: "box", label: "논리: and · or · not (단락 평가)", x: 20, y: 85, w: 370, h: 44, color: "orange" },
+        { id: "mem", kind: "box", label: "멤버십 in · 정체성 is", x: 410, y: 85, w: 360, h: 44, color: "purple" },
+        { id: "div", kind: "box", label: "7 / 2 = 3.5 · 7 // 2 = 3 · -7 // 2 = -4 · 7 % 2 = 1", x: 20, y: 160, w: 750, h: 40, color: "red", hidden: true },
+        { id: "asg", kind: "box", label: "대입: += -= …  · 바다코끼리 :=", x: 20, y: 220, w: 370, h: 44, color: "blue", hidden: true },
+        { id: "mat", kind: "box", label: "@ 행렬 곱 (NumPy) · 비트 & | ^ ~ << >>", x: 410, y: 220, w: 360, h: 44, color: "green", hidden: true },
+        { id: "ov", kind: "box", label: "연산자 오버로딩: 같은 기호, 타입별 동작 (__add__ 등)", x: 20, y: 280, w: 750, h: 36, color: "orange", hidden: true },
+      ],
+      links: [],
+    },
+    steps: [
+      { title: "산술", text: "<b>/</b>는 항상 <b>실수</b>(7/2 = 3.5), <b>//</b>는 <b>내림</b> 나눗셈(-7//2 = -4), <b>%</b> 나머지, <b>**</b> 거듭제곱. 정수는 크기 제한이 없어요.",
+        do: [{ show: "div" }, { hl: "ar div" }] },
+      { title: "비교와 논리", text: "비교는 <b>연쇄</b>할 수 있어요(0 < x < 10). <b>and·or</b>는 결과가 정해지면 뒤를 계산하지 않고(단락 평가) <b>피연산자 값 자체</b>를 돌려줘요.",
+        do: [{ hl: "cmp lg" }] },
+      { title: "in과 is", text: "<b>in</b>은 컨테이너에 들어 있는지(문자열·리스트·딕셔너리 키), <b>is</b>는 같은 객체인지(1-3)예요.",
+        do: [{ hl: "mem" }] },
+      { title: "대입과 :=", text: "<b>x += 1</b> 같은 복합 대입, 그리고 식 안에서 대입하는 <b>바다코끼리 연산자 :=</b>(if (n := len(a)) > 10:).",
+        do: [{ show: "asg" }, { hl: "asg" }] },
+      { title: "@와 오버로딩", text: "<b>@</b>는 <b>행렬 곱</b> 전용 연산자예요(NumPy·PyTorch). 같은 기호가 타입마다 다르게 동작하는 건 <b>던더 메서드</b>(__add__, __matmul__) 덕분이에요(6장).",
+        do: [{ show: "mat ov" }, { hl: "mat ov" }] },
+    ],
+    explain: [
+      "<b>산술과 숫자</b>: + - * 는 익숙한 그대로이고, <b>/는 항상 float</b>(4 / 2 = 2.0), <b>//는 내림 나눗셈</b>(바닥 방향 — 7 // 2 = 3, <b>-7 // 2 = -4</b>), <b>%는 나머지</b>(부호는 나누는 수를 따름 — -7 % 2 = 1), <b>**는 거듭제곱</b>(2 ** 10 = 1024, pow(2, 10, 1000)은 모듈러 거듭제곱), divmod(7, 2) = (3, 1). 파이썬 <b>int는 크기 제한이 없어</b> 오버플로가 없고, float는 IEEE 754 배정밀도라 <b>0.1 + 0.2 != 0.3</b>이에요 — 비교는 math.isclose, 돈 계산은 <b>decimal.Decimal</b>을 써요. 정수 나눗셈 결과를 반올림할 땐 round(x, 2)(은행가 반올림 — round(2.5) = 2), 올림·내림은 math.ceil·floor. 연산자 우선순위: ** > 단항 - > * / // % > + - > 비교 > not > and > or — 헷갈리면 괄호를 쳐요.",
+      "<b>비교·논리·멤버십</b>: 비교 == != < <= > >=는 <b>연쇄</b>할 수 있어요(0 <= i < len(a)는 0 <= i and i < len(a)). 문자열·리스트·튜플은 사전 순으로 비교돼요. 논리 연산 <b>and·or·not</b>은 <b>단락 평가</b> — a and b는 a가 거짓이면 b를 계산하지 않고 a를, 참이면 b를 돌려주고, a or b는 a가 참이면 a를 돌려줘요. 그래서 name = user_input or '기본값', obj and obj.method() 같은 관용구가 가능해요(단, 0이나 빈 문자열도 거짓이라 의도치 않게 기본값이 쓰일 수 있어 is None 검사가 더 정확할 때가 많아요). 거짓으로 취급되는 값(falsy): False, None, 0, 0.0, '', [], {}, set(), range(0). <b>in / not in</b>은 포함 여부(문자열 부분 문자열, 리스트 원소, 딕셔너리 키, 세트 — 세트·딕셔너리는 평균 O(1)로 빠름), <b>is / is not</b>은 정체성(1-3).",
+      "<b>대입·비트·@ 연산자</b>: 복합 대입 += -= *= /= //= %= **= — 가변 객체는 제자리에서 바뀌어요(리스트 a += [1]은 a.extend와 같아 참조 공유된 쪽에도 반영). <b>바다코끼리 연산자 :=</b>(대입 표현식, 3.8+)는 식 안에서 값을 이름에 담아 바로 써요 — while (line := f.readline()):, if (m := re.match(p, s)): print(m.group(1)), [y for x in data if (y := f(x)) > 0]. 비트 연산 & | ^ ~ << >>는 정수 비트 조작과 플래그에, 세트에서는 교집합·합집합·대칭 차로 쓰여요(4장). <b>@ 연산자</b>(3.5+, PEP 465)는 <b>행렬 곱</b> 전용으로, 표준 타입은 구현하지 않고 NumPy 배열(A @ B), PyTorch 텐서 등이 __matmul__로 구현해요 — 원소별 곱 A * B와 구분하기 위해 생겼어요. 이처럼 같은 기호가 타입마다 다르게 동작하는 것(+는 숫자 덧셈·문자열 연결·리스트 이어 붙이기)을 <b>연산자 오버로딩</b>이라 하고, 클래스에 __add__, __eq__, __lt__ 같은 던더 메서드를 정의해 만들어요(6-4).",
+    ],
+    points: [
+      "<b>/ 항상 float</b> · <b>// 내림</b>(-7//2=-4) · % · **, int 무제한",
+      "<b>0.1+0.2≠0.3</b> → math.isclose · <b>Decimal</b>(돈)",
+      "비교 <b>연쇄</b>, <b>and · or 단락 평가</b>(값을 돌려줌), falsy 값",
+      "<b>in</b>(포함) · <b>is</b>(정체성), 복합 대입 · <b>:=</b>",
+      "<b>@ 행렬 곱</b>(NumPy), 비트 연산, <b>연산자 오버로딩</b>(던더)",
+    ],
+    practice: [
+      { tag: "Django", text: "금액 계산을 float로 하면 0.1 + 0.2 같은 오차가 결제 금액에 남아요. Django 모델은 DecimalField, 계산은 decimal.Decimal('0.1')처럼 문자열로 만들고, 반올림은 quantize(Decimal('1'), rounding=ROUND_HALF_UP)로 규칙을 명시하세요." },
+      { tag: "실무", text: "페이지 수 계산에 math.ceil(total / per_page) 대신 -(-total // per_page)나 (total + per_page - 1) // per_page를 쓰면 float 없이 정수로 올림 나눗셈을 할 수 있어요." },
+    ],
+    tables: [{
+      title: "헷갈리는 연산 결과",
+      head: ["식", "결과", "설명"],
+      rows: [
+        ["7 / 2", "3.5", "/는 항상 float"],
+        ["-7 // 2", "-4", "내림(바닥) 나눗셈"],
+        ["-7 % 2", "1", "나머지 부호는 나누는 수를 따름"],
+        ["0.1 + 0.2 == 0.3", "False", "부동소수점 오차"],
+        ["'' or '기본'", "'기본'", "or는 첫 참 값 반환"],
+        ["A @ B", "행렬 곱", "NumPy 배열 등"],
+      ],
+    }],
+    terms: [
+      ["내림 나눗셈", "결과를 아래쪽 정수로 내리는 // 연산"],
+      ["단락 평가", "결과가 정해지면 나머지 피연산자를 계산하지 않는 방식"],
+      ["falsy", "조건에서 거짓으로 취급되는 값 (0 · '' · [] · None 등)"],
+      ["바다코끼리 연산자", "식 안에서 대입하는 := 연산자"],
+      ["@ 연산자", "행렬 곱을 위한 연산자 (__matmul__)"],
+    ],
+  },
+
+  /* ---------- 1-5 형 변환 ---------- */
+  {
+    id: "typecasting", file: "ch1/05-typecasting.html",
+    title: "형 변환",
+    summary: "파이썬은 강한 타입이라 '1' + 1처럼 서로 다른 타입을 자동으로 섞지 않는다. int()·float()·str()·bool()·list() 같은 생성자로 명시적으로 변환하고, 숫자 사이(int → float)만 암묵적으로 변환된다. 변환 실패는 ValueError로 처리한다",
+    analogy: {
+      icon: "💱", title: "환전소",
+      text: [
+        "원화와 달러를 그냥 더할 수는 없어요. <b>환전소(int(), str())</b>에 가서 같은 통화로 바꿔야 해요.",
+        "파이썬은 '알아서 바꿔 주지' 않고 <b>직접 환전하라</b>고 해요. 다만 동전과 지폐(int와 float)처럼 같은 계열은 자연스럽게 섞여요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "s", kind: "box", label: "\"42\" (str)", x: 20, y: 60, w: 150, h: 50, color: "blue" },
+        { id: "i", kind: "box", label: "42 (int)", x: 260, y: 60, w: 150, h: 50, color: "green" },
+        { id: "f", kind: "box", label: "42.0 (float)", x: 500, y: 60, w: 150, h: 50, color: "orange" },
+        { id: "err", kind: "box", label: "\"1\" + 1 → TypeError (자동 변환 없음)", x: 20, y: 150, w: 370, h: 44, color: "red", hidden: true },
+        { id: "imp", kind: "box", label: "1 + 2.0 → 3.0 (숫자만 암묵 변환)", x: 410, y: 150, w: 360, h: 44, color: "purple", hidden: true },
+        { id: "ve", kind: "box", label: "int(\"abc\") → ValueError → try/except", x: 20, y: 215, w: 370, h: 44, color: "red", hidden: true },
+        { id: "bool", kind: "box", label: "bool(\"False\") → True (빈 문자열만 False)", x: 410, y: 215, w: 360, h: 44, color: "orange", hidden: true },
+        { id: "coll", kind: "box", label: "list(\"abc\") · tuple([…]) · set(…) · dict(pairs) · int(\"ff\", 16)", x: 20, y: 280, w: 750, h: 36, color: "blue", hidden: true },
+      ],
+      links: [{ from: "s", to: "i" }, { from: "i", to: "f" }],
+    },
+    steps: [
+      { title: "명시적 변환", text: "<b>int(), float(), str(), bool()</b> 같은 타입 이름을 함수처럼 불러 새 객체로 바꿔요. 원래 값은 그대로예요.",
+        do: [{ move: { path: "s i f", label: "int() → float()", color: "green" } }] },
+      { title: "강한 타입", text: "파이썬은 <b>'1' + 1</b>을 알아서 바꾸지 않고 <b>TypeError</b>를 내요. JavaScript와 다른 점이에요.",
+        do: [{ show: "err" }, { hl: "err" }] },
+      { title: "숫자끼리는 자동", text: "int와 float를 섞으면 <b>float로 승격</b>돼요(1 + 2.0 = 3.0). bool은 int의 하위 타입이라 True + 1 = 2예요.",
+        do: [{ show: "imp" }, { hl: "imp" }] },
+      { title: "실패 처리", text: "변환할 수 없는 문자열은 <b>ValueError</b>. 사용자 입력은 <b>try/except</b>로 감싸요. int(\"3.5\")도 오류라 float() 먼저.",
+        do: [{ show: "ve" }, { hl: "ve" }] },
+      { title: "함정과 컬렉션", text: "<b>bool(\"False\")는 True</b>(빈 문자열만 False). list()·set()·dict()로 컬렉션을, int(\"ff\", 16)으로 진법을 바꿔요.",
+        do: [{ show: "bool coll" }, { hl: "bool coll" }] },
+    ],
+    explain: [
+      "<b>명시적 변환</b>: 파이썬에서 형 변환은 대부분 <b>타입의 생성자를 호출</b>하는 방식이에요 — int(x), float(x), str(x), bool(x), list(x), tuple(x), set(x), dict(x), bytes(x). 원래 객체를 바꾸는 게 아니라 <b>새 객체</b>를 만들어 돌려줘요(불변·가변과 무관). 숫자: <b>int('42')</b> = 42, int('  42\\n')도 앞뒤 공백 허용, <b>int(3.9) = 3</b>(0 방향으로 버림 — 반올림이 아님, round 사용), int('ff', 16) = 255, int('0b101', 0)(접두어 자동 인식), float('3.14'), float('inf'), float('nan'). 문자열: <b>str(42)</b> = '42', repr(x)는 개발자용 표현(따옴표 포함), 숫자 → 형식 있는 문자열은 f-string(f'{x:.2f}'), 진법 문자열은 bin()·hex()·oct().",
+      "<b>강한 타입과 암묵 변환</b>: 파이썬은 <b>강한 타입</b> 언어라 '1' + 1을 '11'이나 2로 바꿔 주지 않고 <b>TypeError</b>를 내요(JavaScript의 '1' + 1 = '11'과 다름). 덕분에 실수가 조용히 넘어가지 않아요. 암묵적 변환은 <b>숫자 타입 사이</b>의 승격만 있어요 — int와 float를 섞으면 float, float와 complex를 섞으면 complex. <b>bool은 int의 하위 타입</b>(True == 1, False == 0)이라 sum([True, False, True]) = 2처럼 개수 세기에 쓰이기도 해요. 조건문에서는 모든 객체가 '참·거짓 판단'(bool(x))을 받는데, 이것은 변환이라기보다 truthiness 평가예요 — falsy: 0, '', [], {}, None 등(1-4). 문자열과 숫자를 이어 붙이려면 f'{n}개'나 str(n)으로 명시해요.",
+      "<b>실패 처리와 함정</b>: 변환할 수 없는 값이면 <b>ValueError</b>(int('abc'), int('3.5') — 소수점 문자열은 float()를 거쳐야 함, float('1,000') — 쉼표 제거 필요)나 TypeError(int(None), int([1])). 사용자 입력·CSV·쿼리 문자열처럼 외부 값을 변환할 땐 try: n = int(s) except ValueError: … 로 처리하고(3장), 범위·형식 검증도 함께 해요 — 복잡한 검증은 Pydantic·Django 폼·DRF 시리얼라이저(10장, 12장)가 맡아요. 흔한 함정: (1) <b>bool('False') == True</b> — 비어 있지 않은 문자열은 모두 참, 'true'/'false' 문자열 해석은 직접 비교(s.lower() in ('1', 'true', 'yes')), (2) int(3.9)는 3(버림), (3) float 정밀도(1-4), (4) list('abc') = ['a', 'b', 'c'](문자 단위로 쪼갬), (5) dict()는 키-값 쌍의 목록이 필요(dict([('a', 1)]), dict(zip(keys, values))), (6) set()은 순서를 잃고 중복을 제거. JSON 변환은 json.loads·dumps, 날짜 문자열은 datetime.fromisoformat처럼 전용 함수를 써요.",
+    ],
+    points: [
+      "<b>int() · float() · str() · bool() · list() · dict()</b> = 새 객체 생성",
+      "<b>강한 타입</b>: '1' + 1 → <b>TypeError</b> (자동 변환 없음)",
+      "숫자끼리만 승격 (int → float), <b>bool ⊂ int</b>",
+      "실패는 <b>ValueError</b> → try/except, int('3.5')는 오류",
+      "함정: <b>bool('False') = True</b>, int(3.9) = 3, int('ff', 16)",
+    ],
+    practice: [
+      { tag: "Django", text: "request.GET.get('page')는 문자열이라 int()로 바꿔야 하는데, 사용자가 page=abc를 보내면 ValueError로 500이 나요. try/except로 기본값 1을 쓰거나 Django의 Paginator.get_page()처럼 잘못된 값을 처리해 주는 API를 쓰세요." },
+      { tag: "AWS", text: "환경 변수는 항상 문자열이에요. DEBUG = bool(os.environ.get('DEBUG'))는 'False'도 True가 되는 대표 버그예요. os.environ.get('DEBUG', '').lower() in ('1', 'true', 'yes')처럼 명시적으로 해석하거나 django-environ의 env.bool()을 쓰세요." },
+    ],
+    tables: [{
+      title: "변환 예와 결과",
+      head: ["식", "결과"],
+      rows: [
+        ["int('42') · int(' 42 ')", "42"],
+        ["int(3.9)", "3 (버림)"],
+        ["int('3.5')", "ValueError → float() 먼저"],
+        ["int('ff', 16)", "255"],
+        ["bool('False') · bool('')", "True · False"],
+        ["list('abc')", "['a', 'b', 'c']"],
+      ],
+    }],
+    terms: [
+      ["형 변환", "값을 다른 타입의 새 객체로 바꾸는 것"],
+      ["강한 타입", "서로 다른 타입을 자동으로 섞지 않는 성질"],
+      ["승격", "int와 float를 섞을 때 float로 자동 변환되는 것"],
+      ["ValueError", "타입은 맞지만 값이 부적절할 때 나는 예외"],
+      ["truthiness", "조건문에서 객체를 참·거짓으로 판단하는 규칙"],
+    ],
+  },
+
+  /* ---------- 1-6 주석과 독스트링 ---------- */
+  {
+    id: "comments", file: "ch1/06-comments.html",
+    title: "주석과 독스트링",
+    summary: "# 주석은 코드가 '왜' 그렇게 됐는지 설명한다. 모듈·함수·클래스 첫 줄의 문자열 리터럴인 독스트링은 __doc__에 저장되어 help()·IDE·문서 도구가 쓰며, PEP 257과 Google·NumPy 스타일로 쓴다",
+    analogy: {
+      icon: "📝", title: "포스트잇과 사용 설명서",
+      text: [
+        "<b># 주석</b>은 코드 옆에 붙인 <b>포스트잇</b>이에요. '여기는 이런 사정 때문에 이렇게 했음'처럼 읽는 사람에게 남기는 메모예요.",
+        "<b>독스트링</b>은 제품에 들어 있는 <b>사용 설명서</b>예요. 함수 안에 저장돼 있어서 help()로 언제든 꺼내 볼 수 있어요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "fn", kind: "box", label: "def charge(amount: Decimal, user) -> Receipt:", x: 20, y: 20, w: 750, h: 40, color: "blue" },
+        { id: "doc", kind: "box", label: "    \"\"\"사용자에게 금액을 청구한다. Args: … Returns: … Raises: …\"\"\"", x: 20, y: 70, w: 750, h: 40, color: "green" },
+        { id: "cm", kind: "box", label: "    # 카드사 API가 0원 결제를 거부해서 미리 걸러 냄", x: 20, y: 120, w: 750, h: 40, color: "orange" },
+        { id: "where", kind: "box", label: "charge.__doc__ · help(charge) · IDE 툴팁 · Sphinx", x: 20, y: 190, w: 370, h: 44, color: "purple", hidden: true },
+        { id: "why", kind: "box", label: "주석은 '무엇'보다 '왜'", x: 410, y: 190, w: 360, h: 44, color: "red", hidden: true },
+        { id: "style", kind: "box", label: "PEP 257 · Google · NumPy · reST 스타일", x: 20, y: 255, w: 750, h: 40, color: "blue", hidden: true },
+      ],
+      links: [],
+    },
+    steps: [
+      { title: "# 주석", text: "<b>#</b>부터 줄 끝까지는 실행되지 않아요. 코드만으로 알 수 없는 <b>이유·맥락</b>을 적어요.",
+        do: [{ hl: "cm" }] },
+      { title: "'왜'를 적기", text: "x += 1 # x에 1을 더함 같은 주석은 소음이에요. <b>왜 이렇게 했는지</b>, 외부 제약, 주의점을 적어요. 이름으로 설명이 되면 주석은 필요 없어요.",
+        do: [{ show: "why" }, { hl: "why cm" }] },
+      { title: "독스트링", text: "모듈·함수·클래스 <b>본문 첫 줄의 문자열</b>이 독스트링이에요. 보통 <b>\"\"\"세 겹 따옴표\"\"\"</b>로 써요.",
+        do: [{ hl: "fn doc" }] },
+      { title: "어디에 쓰이나", text: "독스트링은 <b>__doc__</b> 속성에 저장돼 <b>help()</b>, IDE 툴팁, Sphinx 문서(11장), doctest(11장)가 사용해요.",
+        do: [{ show: "where" }, { hl: "where" }] },
+      { title: "스타일", text: "<b>PEP 257</b>(첫 줄 요약, 빈 줄, 상세)을 따르고, 인자·반환·예외는 <b>Google·NumPy</b> 스타일로 팀에서 통일해요.",
+        do: [{ show: "style" }, { hl: "style" }] },
+    ],
+    explain: [
+      "<b># 주석</b>: # 뒤부터 줄 끝까지는 인터프리터가 무시해요. 한 줄 주석, 코드 뒤 인라인 주석(x = 1  # 이유 — 코드와 두 칸 띄우기), 여러 줄은 줄마다 #를 붙여요(여러 줄 문자열을 주석처럼 쓰는 건 관례가 아니에요). 좋은 주석은 <b>코드가 말할 수 없는 것</b> — '<b>왜</b>' 이렇게 했는지(비즈니스 규칙, 외부 API의 제약, 성능상의 이유, 피한 버그), 주의 사항(스레드 안전하지 않음), 참고 링크(이슈 번호, 명세) — 을 적어요. '무엇을' 하는지는 좋은 이름과 작은 함수로 드러내고, 코드와 어긋난 주석은 없느니만 못하니 코드를 고칠 때 함께 고쳐요. 관례적 표시: TODO, FIXME, HACK, NOTE. 특수 주석: 셔뱅(#!/usr/bin/env python3), 인코딩 선언(이제 거의 불필요), # type: ignore, # noqa(린터 예외).",
+      "<b>독스트링</b>: 모듈 파일의 첫 문장, 또는 함수·클래스·메서드 <b>본문의 첫 문장</b>으로 놓인 <b>문자열 리터럴</b>은 독스트링이 되어 객체의 <b>__doc__</b> 속성에 저장돼요. 그래서 실행 중에도 꺼내 볼 수 있고 — <b>help(charge)</b>, charge.__doc__, inspect.getdoc — IDE(VS Code, PyCharm)가 툴팁으로 보여 주며, <b>Sphinx</b>·mkdocstrings가 API 문서로 만들고, <b>doctest</b>가 안의 예제를 테스트로 실행해요(11장). 관례상 큰따옴표 세 개 \"\"\"…\"\"\"를 써요. 무엇에 다는가: 공개된 모듈·클래스·함수·메서드에는 모두(PEP 257), 내부 헬퍼는 필요할 때. Django 모델·뷰, DRF 뷰셋의 독스트링은 admin 문서나 OpenAPI 스키마 설명으로도 쓰여요.",
+      "<b>PEP 257과 스타일</b>: PEP 257 — 첫 줄은 <b>한 문장 요약</b>(마침표로 끝, 명령형: '청구한다', 'Return the …'), 여러 줄이면 요약 다음 <b>빈 줄</b> 후 상세 설명. 인자·반환값·예외를 적는 형식은 팀에서 하나로 통일해요 — <b>Google 스타일</b>(Args:, Returns:, Raises: 섹션 — 읽기 쉬워 많이 씀), <b>NumPy 스타일</b>(Parameters / Returns 밑줄 섹션 — 과학 계산 라이브러리), reStructuredText(:param x:, :returns: — Sphinx 기본). <b>타입 힌트</b>(10장)를 쓰면 독스트링에 타입을 중복해서 적을 필요가 없어 설명에만 집중할 수 있어요. ruff의 pydocstyle 규칙(D 계열)으로 누락·형식을 검사할 수 있어요. 결국 목표는 '다음에 이 코드를 읽을 사람(미래의 나 포함)'이 빨리 이해하는 것이에요.",
+    ],
+    points: [
+      "<b>#</b> 주석: 실행 안 됨, <b>'왜'</b>를 적기 (무엇은 이름으로)",
+      "TODO · FIXME · <b># noqa · # type: ignore</b>",
+      "<b>독스트링</b> = 모듈·함수·클래스 첫 문자열 → <b>__doc__</b>",
+      "<b>help() · IDE · Sphinx · doctest</b>가 활용",
+      "<b>PEP 257</b>(한 줄 요약 + 빈 줄 + 상세), <b>Google · NumPy</b> 스타일, 타입은 힌트로",
+    ],
+    practice: [
+      { tag: "Django", text: "DRF 뷰셋 메서드의 독스트링은 drf-spectacular·drf-yasg가 OpenAPI 문서의 설명으로 가져가요. '주문 목록을 조회한다. status 쿼리로 필터링'처럼 프런트엔드 개발자가 볼 설명을 독스트링에 쓰면 API 문서가 자동으로 좋아져요." },
+      { tag: "React", text: "프런트엔드와 공유하는 API 명세를 백엔드 독스트링·타입 힌트에서 자동 생성(OpenAPI)하고, 그걸로 TypeScript 타입까지 생성(openapi-typescript)하면 문서와 코드가 어긋나지 않아요." },
+    ],
+    tables: [{
+      title: "Google 스타일 독스트링 구성",
+      head: ["부분", "내용"],
+      rows: [
+        ["첫 줄", "한 문장 요약 (마침표)"],
+        ["빈 줄 + 본문", "상세 설명 (필요할 때)"],
+        ["Args:", "인자 이름: 설명"],
+        ["Returns:", "반환값 설명"],
+        ["Raises:", "발생할 수 있는 예외"],
+        ["Example:", "사용 예 (doctest 가능)"],
+      ],
+    }],
+    terms: [
+      ["주석", "#로 시작해 실행되지 않는 코드 설명"],
+      ["독스트링", "모듈·함수·클래스 첫 줄의 문서 문자열"],
+      ["__doc__", "독스트링이 저장되는 속성"],
+      ["PEP 257", "독스트링 작성 관례를 정한 문서"],
+      ["Google 스타일", "Args · Returns · Raises 섹션을 쓰는 독스트링 형식"],
+    ],
+  },
+];

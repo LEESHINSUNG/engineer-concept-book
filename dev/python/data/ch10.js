@@ -1,0 +1,438 @@
+/* 챕터 10. 타입과 데이터 검증 */
+window.BOOK.chapters.find((c) => c.id === "ch10").concepts = [
+  /* ---------- 10-1 타이핑 ---------- */
+  {
+    id: "typing", file: "ch10/01-typing.html",
+    title: "파이썬의 타입 시스템",
+    summary: "파이썬은 동적이고 강한 타입 언어다. 값이 타입을 가지며 실행 중에 검사되고, 덕 타이핑으로 '할 수 있는 일'을 본다. 타입 힌트(PEP 484)는 실행에 영향을 주지 않는 선택적 주석으로, 도구가 실행 전에 오류를 찾도록 돕는 점진적 타이핑이다",
+    analogy: {
+      icon: "🏷️", title: "상자 라벨",
+      text: [
+        "파이썬의 값은 원래부터 <b>무엇인지 알고 있는 물건</b>이에요(동적·강한 타입). 사과를 숫자처럼 더하려 하면 그 자리에서 거부돼요.",
+        "타입 힌트는 상자에 붙이는 '<b>사과만 넣으세요</b>' <b>라벨</b>이에요. 라벨 자체가 막지는 않지만, 검사원(mypy)이 출고 전에 잘못 넣은 상자를 찾아내요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "dyn", kind: "box", label: "동적: 실행 중 값이 타입을 가짐", x: 20, y: 30, w: 370, h: 44, color: "blue" },
+        { id: "strong", kind: "box", label: "강한: '1' + 1 → TypeError", x: 410, y: 30, w: 360, h: 44, color: "red" },
+        { id: "duck", kind: "box", label: "덕 타이핑: read()만 있으면 파일처럼", x: 20, y: 100, w: 750, h: 44, color: "green", hidden: true },
+        { id: "hint", kind: "box", label: "def total(items: list[Item]) -> Decimal:", x: 20, y: 170, w: 750, h: 44, color: "purple", hidden: true },
+        { id: "rt", kind: "box", label: "실행 시 무시 (강제 X)", x: 20, y: 240, w: 240, h: 44, color: "orange", hidden: true },
+        { id: "tool", kind: "box", label: "검사기 · IDE가 활용", x: 280, y: 240, w: 240, h: 44, color: "green", hidden: true },
+        { id: "grad", kind: "box", label: "점진적: 일부만 OK", x: 540, y: 240, w: 230, h: 44, color: "blue", hidden: true },
+      ],
+      links: [{ id: "l1", from: "hint", to: "rt", hidden: true }, { id: "l2", from: "hint", to: "tool", hidden: true }],
+    },
+    steps: [
+      { title: "동적 · 강한", text: "변수에 타입이 없고 <b>값이 타입</b>을 가져요(동적). 서로 다른 타입을 <b>자동으로 섞지 않아요</b>(강한).",
+        do: [{ hl: "dyn strong" }] },
+      { title: "덕 타이핑", text: "타입 이름보다 <b>필요한 메서드가 있는지</b>로 동작해요. 유연하지만 실수는 실행해 봐야 드러나요.",
+        do: [{ show: "duck" }, { hl: "duck" }] },
+      { title: "타입 힌트", text: "<b>매개변수: 타입</b>, <b>-&gt; 반환 타입</b>으로 의도를 적어요(PEP 484, 3.5+).",
+        do: [{ show: "hint" }, { hl: "hint" }] },
+      { title: "실행엔 영향 없음", text: "힌트는 <b>런타임에 강제되지 않아요</b>. 대신 <b>mypy·pyright·IDE</b>가 실행 전에 불일치를 찾아요.",
+        do: [{ show: "rt tool l1 l2" }, { hl: "rt tool" }] },
+      { title: "점진적 타이핑", text: "힌트가 없는 코드는 <b>Any</b>로 취급돼 함께 쓸 수 있어요. <b>중요한 곳부터 조금씩</b> 붙여 나가요.",
+        do: [{ show: "grad" }, { hl: "grad" }] },
+    ],
+    explain: [
+      "<b>파이썬 타입의 성질</b>: 파이썬은 <b>동적 타이핑</b> — 변수가 아니라 <b>값(객체)</b>이 타입을 가지고, 타입 검사는 연산이 실행될 때 일어나요(1-3). 그리고 <b>강한 타이핑</b> — '1' + 1처럼 서로 다른 타입을 암묵적으로 변환하지 않고 TypeError를 내요(1-5). 함수는 어떤 타입이 오든 받아 일단 실행하고, 필요한 연산이 안 되면 그때 실패해요. 이 유연함에 <b>덕 타이핑</b>(6-2)이 더해져 짧고 재사용성 높은 코드를 쓸 수 있지만, 대가로 '<b>None에 .name 접근</b>', '문자열을 기대했는데 숫자가 옴' 같은 오류를 <b>실행해 봐야</b>(때로는 운영 중에) 발견해요. 코드가 커지고 사람이 많아질수록 '이 함수는 무엇을 받고 무엇을 돌려주나'를 기억에 의존하기 어려워져요.",
+      "<b>타입 힌트(PEP 484)</b>: 3.5부터 함수와 변수에 <b>타입 주석</b>을 달 수 있어요: def total(items: list[Item], tax: float = 0.1) -> Decimal:, count: int = 0. 핵심은 <b>파이썬 인터프리터가 힌트를 강제하지 않는다</b>는 점이에요 — total('abc')를 호출해도 실행 시점엔 힌트 때문에 막히지 않아요(__annotations__에 저장될 뿐). 대신 (1) <b>정적 타입 검사기</b>(mypy·pyright·pyrefly — 10-4, 10-5)가 실행 전에 코드 전체를 분석해 불일치를 찾고, (2) <b>IDE</b>가 자동 완성·리팩터링·오류 밑줄에 쓰고, (3) 사람이 읽는 <b>문서</b> 역할을 하며, (4) <b>Pydantic·FastAPI·dataclass</b>처럼 런타임에 힌트를 읽어 검증·직렬화에 활용하는 라이브러리도 있어요(10-6).",
+      "<b>점진적 타이핑</b>: 파이썬의 타입 시스템은 <b>점진적(gradual)</b>이에요 — 힌트가 없는 부분은 <b>Any</b>(무엇이든 허용)로 취급되어, 타입이 있는 코드와 없는 코드가 함께 동작해요. 그래서 기존 프로젝트에 한 번에 다 붙일 필요 없이 (1) 새 코드, (2) 공용 함수·서비스 계층의 시그니처, (3) 버그가 잦은 곳부터 붙이고, 검사기 설정을 점점 엄격하게 올려 가요(10-4). 원칙: <b>함수 경계(매개변수·반환)</b>에 힌트를 달면 효과가 크고, 지역 변수는 대부분 추론돼요. 파이썬 버전에 따라 문법이 진화했으니(list[int]는 3.9+, X | None은 3.10+, type 문은 3.12+) 프로젝트의 최소 버전을 기준으로 써요. 타입은 테스트를 대체하지 않지만, 테스트로 잡기 귀찮은 '형태' 오류를 싸게 잡아 줘요.",
+    ],
+    points: [
+      "<b>동적</b>(값이 타입) · <b>강한</b>(암묵 변환 없음) · <b>덕 타이핑</b>",
+      "오류가 <b>실행해 봐야</b> 드러나는 약점 (None.name 등)",
+      "<b>타입 힌트</b>(PEP 484): x: int, -> str — <b>런타임 강제 X</b>",
+      "검사기 · IDE · 문서 · <b>Pydantic · FastAPI</b>가 활용",
+      "<b>점진적 타이핑</b>: 없는 곳은 Any, <b>함수 경계부터</b> 붙이기",
+    ],
+    practice: [
+      { tag: "Django", text: "레거시 Django 프로젝트라면 services.py·utils.py 같은 공용 함수의 시그니처부터 타입 힌트를 붙이세요. 호출하는 뷰가 수십 곳이어도 IDE가 잘못된 인자를 바로 표시해 줘서 리팩터링이 훨씬 안전해져요." },
+      { tag: "React", text: "JavaScript에 TypeScript를 점진적으로 도입하듯, 파이썬도 힌트를 조금씩 붙이고 검사기를 CI에 넣는 방식이 같아요. 차이는 TypeScript는 컴파일 단계에서 막지만 파이썬 힌트는 실행을 막지 않으니 검사기를 반드시 CI에서 돌려야 한다는 점이에요." },
+    ],
+    tables: [{
+      title: "타입 관련 용어",
+      head: ["용어", "파이썬"],
+      rows: [
+        ["동적 vs 정적", "동적 (실행 중 검사)"],
+        ["강한 vs 약한", "강한 (암묵 변환 없음)"],
+        ["명목적 vs 구조적", "명목적 기본 + Protocol로 구조적"],
+        ["힌트 강제", "런타임 X, 검사기가 정적으로"],
+        ["점진적", "힌트 없는 곳은 Any"],
+      ],
+    }],
+    terms: [
+      ["동적 타이핑", "실행 중에 값의 타입을 판단하는 방식"],
+      ["강한 타이핑", "서로 다른 타입을 암묵적으로 변환하지 않는 성질"],
+      ["타입 힌트", "변수·함수에 기대 타입을 적는 주석 (PEP 484)"],
+      ["점진적 타이핑", "타입이 있는 코드와 없는 코드를 섞어 쓰는 방식"],
+      ["Any", "어떤 타입이든 허용하는 특수 타입"],
+    ],
+  },
+
+  /* ---------- 10-2 정적 타이핑 ---------- */
+  {
+    id: "static-typing", file: "ch10/02-static-typing.html",
+    title: "정적 타입 검사",
+    summary: "정적 타입 검사는 코드를 실행하지 않고 타입 힌트와 추론을 이용해 오류를 찾는 것이다. None 접근, 잘못된 인자, 오타 속성 같은 버그를 배포 전에 잡고, 리팩터링과 IDE 지원을 강화한다. CI에 넣어 지속적으로 검사하고, 엄격도는 점진적으로 높인다",
+    analogy: {
+      icon: "📐", title: "시공 전 설계 도면 검토",
+      text: [
+        "건물을 다 지은 뒤 문이 안 맞는 걸 발견하면 비싸요. <b>도면 단계에서 검토</b>하면 싸게 고칠 수 있어요.",
+        "정적 타입 검사는 코드를 <b>실행하기 전</b>에 '이 부품(값)이 이 자리(매개변수)에 맞나'를 도면으로 확인하는 거예요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "code", kind: "box", label: "소스 코드 + 타입 힌트", x: 20, y: 120, w: 220, h: 50, color: "blue" },
+        { id: "chk", kind: "box", label: "타입 검사기 (실행 X)", x: 300, y: 120, w: 220, h: 50, color: "purple" },
+        { id: "e1", kind: "box", label: "None일 수 있음 → .name", x: 580, y: 30, w: 190, h: 44, color: "red", hidden: true },
+        { id: "e2", kind: "box", label: "str 자리에 int", x: 580, y: 100, w: 190, h: 44, color: "red", hidden: true },
+        { id: "e3", kind: "box", label: "없는 속성 · 오타", x: 580, y: 170, w: 190, h: 44, color: "red", hidden: true },
+        { id: "inf", kind: "box", label: "추론: x = [1, 2] → list[int]", x: 20, y: 240, w: 370, h: 44, color: "green", hidden: true },
+        { id: "ci", kind: "box", label: "IDE · pre-commit · CI", x: 410, y: 240, w: 360, h: 44, color: "orange", hidden: true },
+      ],
+      links: [{ from: "code", to: "chk" }, { id: "l1", from: "chk", to: "e1", hidden: true }, { id: "l2", from: "chk", to: "e2", hidden: true }, { id: "l3", from: "chk", to: "e3", hidden: true }],
+    },
+    steps: [
+      { title: "실행 없이 분석", text: "검사기는 코드를 <b>실행하지 않고</b> 읽어서 값의 흐름과 타입을 따라가요.",
+        do: [{ move: { path: "code chk", label: "분석", color: "purple" } }] },
+      { title: "찾는 버그", text: "<b>None일 수 있는 값</b>에 속성 접근, 잘못된 타입의 인자, <b>없는 속성·오타</b>, 빠진 반환을 찾아요.",
+        do: [{ show: "e1 e2 e3 l1 l2 l3" }, { hl: "e1 e2 e3" }] },
+      { title: "타입 추론", text: "모든 곳에 적을 필요는 없어요. <b>x = [1, 2]</b>는 list[int]로 <b>추론</b>돼요. 함수 경계 위주로 적어요.",
+        do: [{ show: "inf" }, { hl: "inf" }] },
+      { title: "좁히기", text: "<b>if user is None: return</b> 뒤에서는 user가 None이 아니라고 검사기가 알아요(타입 좁히기).",
+        do: [{ hl: "e1 chk" }] },
+      { title: "지속 검사", text: "<b>IDE에서 즉시</b>, <b>pre-commit·CI에서 강제</b>해야 효과가 있어요. 엄격도는 점진적으로 올려요.",
+        do: [{ show: "ci" }, { hl: "ci" }] },
+    ],
+    explain: [
+      "<b>정적 검사란</b>: '정적'은 <b>실행하지 않고</b> 소스 코드만 분석한다는 뜻이에요. 타입 검사기는 함수 시그니처·변수 대입·반환값의 타입을 따라가며 '<b>이 값이 이 자리에 올 수 있는가</b>'를 확인해요. 자주 잡는 버그: (1) <b>Optional 처리 누락</b> — User | None을 반환하는 함수 결과에 바로 .email 접근(파이썬 실무에서 가장 흔한 AttributeError), (2) 잘못된 인자 타입·개수, (3) <b>없는 속성·메서드 오타</b>(user.emial), (4) 모든 경로에서 반환하지 않음, (5) 딕셔너리 키 오타(TypedDict), (6) 비동기 함수 await 누락, (7) 라이브러리 API 변경에 따른 깨짐. 테스트가 '실행된 경로'만 검사한다면 타입 검사는 <b>모든 경로</b>를 형태 수준에서 훑어요.",
+      "<b>추론과 좁히기</b>: 모든 변수에 타입을 적을 필요는 없어요. 검사기는 x = [1, 2]를 list[int]로, 함수 반환 타입을 본문에서 <b>추론</b>해요(검사기마다 추론 범위가 달라 반환 타입은 명시가 권장). 그리고 <b>타입 좁히기(narrowing)</b> — if user is None: return 다음 줄부터 user를 User로, if isinstance(x, str): 블록 안에선 x를 str로, match 문·assert·TypeGuard/TypeIs 함수로도 좁혀요. 그래서 'None 체크를 했는지'를 검사기가 기억해 줘요. 검사기가 알 수 없는 부분(동적 getattr, 타입 없는 서드파티)은 Any가 되어 검사가 느슨해지니 <b>타입 스텁</b>(types-requests, django-stubs, boto3-stubs 등)을 설치하거나 typing.cast·# type: ignore[code]를 최소한으로 써요.",
+      "<b>도입 전략</b>: (1) <b>IDE 연동</b>(VS Code의 Pylance·PyCharm)으로 작성 중 바로 피드백. (2) <b>CI·pre-commit</b>에서 검사를 돌려 실패하면 머지 금지 — 개인 설정에만 두면 금방 무시돼요. (3) 기존 프로젝트는 <b>느슨하게 시작</b>(힌트 없는 함수는 검사 생략)하고, 모듈별로 strict를 켜며 점진적으로 엄격하게(10-4). (4) 오류 수가 많으면 기준선(baseline)을 두고 '새 오류만 금지'. (5) 타입 무시 주석은 이유와 함께 최소화. 한계: 타입이 맞아도 로직은 틀릴 수 있고(테스트 필요), 외부 입력(JSON, 폼)은 정적 검사로 보장되지 않아 <b>런타임 검증</b>(Pydantic, 10-6)이 따로 필요해요. 검사기 선택은 mypy(10-4)·pyright·pyrefly(10-5) 중 팀 상황에 맞게.",
+    ],
+    points: [
+      "<b>실행 없이</b> 소스 분석, 모든 경로를 형태 수준에서",
+      "잡는 버그: <b>Optional 누락</b> · 잘못된 인자 · <b>속성 오타</b> · 빠진 return · await 누락",
+      "<b>추론</b> + <b>좁히기</b>(is None · isinstance · match · TypeIs)",
+      "서드파티는 <b>타입 스텁</b>(django-stubs 등), ignore · cast는 최소한",
+      "<b>IDE + pre-commit + CI</b>, 느슨하게 시작해 점진적 strict, 외부 입력은 런타임 검증",
+    ],
+    practice: [
+      { tag: "Django", text: "django-stubs(+ djangorestframework-stubs)를 설치하고 mypy 플러그인을 켜면 Order.objects.filter(...)의 반환 타입, 모델 필드 타입까지 검사돼요. first()가 Model | None을 돌려준다는 걸 검사기가 알려 줘서 None 체크 누락을 잡아요." },
+      { tag: "AWS", text: "boto3는 동적으로 메서드를 만들어 타입 정보가 없어요. boto3-stubs[s3,sqs]를 설치하면 s3.put_object의 인자 이름·타입, 응답 딕셔너리 키까지 자동 완성·검사돼서 오타로 인한 런타임 오류가 줄어요." },
+    ],
+    tables: [{
+      title: "타입 좁히기 방법",
+      head: ["코드", "이후 타입"],
+      rows: [
+        ["if x is None: return", "x: T (None 제외)"],
+        ["if isinstance(x, str):", "블록 안 x: str"],
+        ["match x: case int():", "case 안 x: int"],
+        ["assert x is not None", "이후 x: T"],
+        ["def is_user(o) -> TypeIs[User]", "사용자 정의 좁히기"],
+      ],
+    }],
+    terms: [
+      ["정적 검사", "코드를 실행하지 않고 분석해 오류를 찾는 것"],
+      ["타입 추론", "명시하지 않은 타입을 검사기가 알아내는 것"],
+      ["타입 좁히기", "조건 검사 후 더 구체적인 타입으로 판단하는 것"],
+      ["타입 스텁", "타입 정보만 담은 .pyi 파일 패키지"],
+      ["Optional", "값이 None일 수도 있음을 나타내는 타입 (T | None)"],
+    ],
+  },
+
+  /* ---------- 10-3 타입 어노테이션 ---------- */
+  {
+    id: "annotations", file: "ch10/03-annotations.html",
+    title: "타입 어노테이션 문법",
+    summary: "기본 타입(int·str), 컬렉션(list[int]·dict[str, int]), 유니언(int | None), Callable, TypedDict, Literal, Protocol, 제네릭(TypeVar·3.12의 [T] 문법), Self, Final 등을 조합해 타입을 표현한다. 모던 문법(내장 제네릭, | 유니언)을 쓰고 Any는 최소화한다",
+    analogy: {
+      icon: "🧩", title: "레고 블록 조합",
+      text: [
+        "타입 어노테이션은 <b>기본 블록(int, str)</b>을 조합해 복잡한 모양을 만드는 레고예요.",
+        "'<b>문자열 키에 정수 리스트가 붙은 딕셔너리</b>'도 dict[str, list[int]]처럼 블록을 끼워 맞춰 정확히 표현해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "base", kind: "box", label: "int · str · float · bool · None", x: 20, y: 25, w: 370, h: 44, color: "blue" },
+        { id: "coll", kind: "box", label: "list[int] · dict[str, User]", x: 410, y: 25, w: 360, h: 44, color: "green" },
+        { id: "union", kind: "box", label: "int | None · str | bytes", x: 20, y: 90, w: 370, h: 44, color: "orange", hidden: true },
+        { id: "call", kind: "box", label: "Callable[[int], str] · Iterator[T]", x: 410, y: 90, w: 360, h: 44, color: "purple", hidden: true },
+        { id: "shape", kind: "box", label: "TypedDict · Literal['asc', 'desc'] · Enum", x: 20, y: 155, w: 750, h: 44, color: "red", hidden: true },
+        { id: "gen", kind: "box", label: "def f[T](x: T) -> T  (3.12+)", x: 20, y: 220, w: 370, h: 44, color: "blue", hidden: true },
+        { id: "proto", kind: "box", label: "Protocol · Self · Final · ClassVar", x: 410, y: 220, w: 360, h: 44, color: "green", hidden: true },
+        { id: "any", kind: "box", label: "Any는 검사 포기 → 최소화 (object · Unknown 대신)", x: 20, y: 280, w: 750, h: 36, color: "orange", hidden: true },
+      ],
+      links: [],
+    },
+    steps: [
+      { title: "기본과 컬렉션", text: "<b>int, str</b> 같은 기본 타입과 <b>list[int], dict[str, User]</b>처럼 대괄호로 원소 타입을 적어요(3.9+ 내장 제네릭).",
+        do: [{ hl: "base coll" }] },
+      { title: "유니언 · 호출", text: "<b>int | None</b>(3.10+, 예전엔 Optional[int]), 함수를 받는 자리는 <b>Callable[[인자], 반환]</b>.",
+        do: [{ show: "union call" }, { hl: "union call" }] },
+      { title: "모양 정하기", text: "딕셔너리 구조는 <b>TypedDict</b>, 정해진 값만은 <b>Literal</b>, 선택지는 <b>Enum</b>.",
+        do: [{ show: "shape" }, { hl: "shape" }] },
+      { title: "제네릭 · 프로토콜", text: "<b>[T]</b> 제네릭으로 '받은 타입 그대로 반환', <b>Protocol</b>로 덕 타이핑 인터페이스, <b>Self</b>로 자기 타입.",
+        do: [{ show: "gen proto" }, { hl: "gen proto" }] },
+      { title: "Any 최소화", text: "<b>Any</b>는 검사를 끄는 것과 같아요. 정말 아무거나면 <b>object</b>, 모르면 좁혀서 쓰세요.",
+        do: [{ show: "any" }, { hl: "any" }] },
+    ],
+    explain: [
+      "<b>기본 문법</b>: 변수 count: int = 0, 함수 def greet(name: str, times: int = 1) -> str:, 반환 없음 -> None. 컬렉션은 <b>내장 제네릭</b>(3.9+): list[int], set[str], dict[str, list[int]], <b>tuple[int, str]</b>(고정 길이), tuple[int, ...](가변 길이). 함수 인자는 넓게, 반환은 구체적으로 — 읽기만 하면 <b>Sequence[int]·Iterable[int]·Mapping[str, int]</b>(collections.abc)를 받으면 list·tuple·제너레이터 모두 받을 수 있어요. <b>유니언</b>: int | str, <b>값 없음 가능</b>은 User | None(3.10+ — 이전엔 Optional[User]·Union[…]). 기본값이 None이면 반드시 | None을 붙여요. <b>Callable[[int, str], bool]</b>(콜백), Callable[..., Any](인자 아무거나), <b>Iterator[T]·Generator[Y, S, R]</b>(제너레이터 반환), Awaitable·Coroutine(비동기), type[User](클래스 자체).",
+      "<b>모양과 값 제한</b>: <b>TypedDict</b> — 딕셔너리의 키와 값 타입을 정해요(JSON·API 응답): class OrderDict(TypedDict): id: int; status: str; note: NotRequired[str]. <b>Literal['asc', 'desc']</b> — 특정 값만 허용, <b>Enum</b>·StrEnum — 이름 있는 선택지, <b>NewType('UserId', int)</b> — 같은 int라도 UserId와 OrderId를 구분, <b>Annotated[int, Field(gt=0)]</b> — 타입에 메타데이터(Pydantic·FastAPI가 검증에 사용). 클래스 관련: <b>Self</b>(3.11+, 메서드 체이닝·대체 생성자 반환), <b>ClassVar</b>, <b>Final</b>(재대입 금지 상수), @override(3.12+, 오버라이드 확인), <b>Protocol</b>(구조적 타이핑 — class Readable(Protocol): def read(self) -> bytes: … → read()만 있으면 상속 없이 통과, 6-2의 덕 타이핑을 타입으로). 타입 별칭: type UserMap = dict[int, User](3.12+ type 문) 또는 UserMap: TypeAlias = ….",
+      "<b>제네릭과 모던 문법</b>: '<b>받은 타입을 그대로 돌려준다</b>'는 관계는 제네릭으로 표현해요: 3.12+ <b>def first[T](items: Sequence[T]) -> T:</b>, class Box[T]: … (PEP 695 — 이전엔 T = TypeVar('T') 선언 필요). 상한 [T: Number], 제약 [T: (str, bytes)], ParamSpec(데코레이터가 원래 함수 시그니처 유지 — 2-7). 원칙: (1) 프로젝트 최소 파이썬 버전에 맞는 <b>모던 문법</b>(list[int], X | None)을 쓰고, 구버전 지원이 필요하면 from __future__ import annotations. (2) <b>Any는 최소화</b> — Any는 검사를 끄는 탈출구라 퍼지면 타입의 의미가 사라져요. 정말 무엇이든 받으면 object(사용 전 좁히기 필요), 외부 JSON은 TypedDict·Pydantic으로. (3) 순환 import가 생기는 타입은 if TYPE_CHECKING: import 후 문자열 'User'나 지연 평가로 참조해요(5-1, 3.14부터 어노테이션 지연 평가가 기본 — PEP 649).",
+    ],
+    points: [
+      "<b>list[int] · dict[str, T] · tuple[int, str]</b>(3.9+), 인자는 <b>Sequence · Iterable · Mapping</b>",
+      "<b>X | None</b>(3.10+), <b>Callable[[A], R]</b> · Iterator · type[C]",
+      "모양 · 값: <b>TypedDict · Literal · Enum · NewType · Annotated</b>",
+      "<b>Protocol</b>(구조적) · <b>Self · Final · @override</b>, 제네릭 <b>def f[T]</b>(3.12+)",
+      "<b>Any 최소화</b>(object · 좁히기), TYPE_CHECKING, 최소 버전에 맞는 문법",
+    ],
+    practice: [
+      { tag: "Django", text: "서비스 함수가 dict를 주고받으면 키 오타를 못 잡아요. 외부 API 응답은 class PaymentResult(TypedDict): id: str; status: Literal['paid', 'failed']; amount: int로 정의하면 status 비교 문자열 오타('payed')까지 검사기가 잡아 줘요." },
+      { tag: "React", text: "TypeScript의 type Status = 'paid' | 'failed'는 파이썬의 Literal['paid', 'failed'], interface는 TypedDict나 Protocol, 제네릭 function first<T>(xs: T[]): T는 def first[T](xs: list[T]) -> T에 대응해요. 프런트와 같은 모양을 유지하기 쉬워요." },
+    ],
+    tables: [{
+      title: "자주 쓰는 타입 표현",
+      head: ["표현", "의미"],
+      rows: [
+        ["list[int] · dict[str, int]", "원소 · 키 · 값 타입"],
+        ["User | None", "User 또는 None"],
+        ["Callable[[int], str]", "int를 받아 str을 반환하는 함수"],
+        ["Literal['asc', 'desc']", "두 값 중 하나만"],
+        ["TypedDict", "키별 타입이 정해진 딕셔너리"],
+        ["def f[T](x: T) -> T", "제네릭 (3.12+)"],
+      ],
+    }],
+    terms: [
+      ["유니언 타입", "여러 타입 중 하나를 뜻하는 X | Y"],
+      ["TypedDict", "키마다 값 타입을 정한 딕셔너리 타입"],
+      ["Literal", "특정 값만 허용하는 타입"],
+      ["Protocol", "메서드 구조로 호환성을 판단하는 타입"],
+      ["제네릭", "타입을 매개변수로 받아 관계를 표현하는 타입"],
+    ],
+  },
+
+  /* ---------- 10-4 mypy ---------- */
+  {
+    id: "mypy", file: "ch10/04-mypy.html",
+    title: "mypy",
+    summary: "mypy는 파이썬의 원조 정적 타입 검사기로, 파이썬으로 구현되어 PEP 484 표준과 함께 발전했다. pyproject.toml의 [tool.mypy]로 설정하고, strict 옵션과 모듈별 override로 엄격도를 조절한다. 플러그인(django-stubs 등)으로 프레임워크의 동적 동작도 이해한다",
+    analogy: {
+      icon: "🔎", title: "꼼꼼한 원조 검수관",
+      text: [
+        "mypy는 파이썬 타입 검사의 <b>원조 검수관</b>이에요. 규칙집(PEP 484)을 함께 만든 사람이라 기준이 표준적이에요.",
+        "처음엔 '<b>표시된 상자만</b>' 검사하다가, 익숙해지면 <b>strict 모드</b>로 모든 상자를 꼼꼼히 봐요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "cmd", kind: "box", label: "$ mypy src/", x: 20, y: 40, w: 180, h: 50, color: "blue" },
+        { id: "mypy", kind: "box", label: "mypy (설정 · 플러그인 · 스텁)", x: 260, y: 40, w: 290, h: 50, color: "purple" },
+        { id: "out", kind: "box", label: "error: … [arg-type]", x: 610, y: 40, w: 160, h: 50, color: "red" },
+        { id: "cfg", kind: "box", label: "[tool.mypy] python_version · strict", x: 20, y: 130, w: 370, h: 44, color: "orange", hidden: true },
+        { id: "ovr", kind: "box", label: "[[tool.mypy.overrides]] 모듈별", x: 410, y: 130, w: 360, h: 44, color: "green", hidden: true },
+        { id: "plug", kind: "box", label: "plugins: mypy_django_plugin", x: 20, y: 195, w: 370, h: 44, color: "blue", hidden: true },
+        { id: "ign", kind: "box", label: "# type: ignore[code] · reveal_type()", x: 410, y: 195, w: 360, h: 44, color: "red", hidden: true },
+        { id: "daemon", kind: "box", label: "dmypy · 캐시 · CI · pre-commit", x: 20, y: 260, w: 750, h: 44, color: "purple", hidden: true },
+      ],
+      links: [{ from: "cmd", to: "mypy" }, { from: "mypy", to: "out" }],
+    },
+    steps: [
+      { title: "실행", text: "<b>mypy src/</b>로 실행하면 파일·줄·<b>오류 코드</b>([arg-type] 등)와 함께 문제를 보고해요.",
+        do: [{ move: { path: "cmd mypy out", label: "검사", color: "purple" } }] },
+      { title: "설정", text: "<b>pyproject.toml의 [tool.mypy]</b>에 파이썬 버전과 엄격도를 적어요. <b>strict = true</b>는 여러 엄격 옵션 묶음이에요.",
+        do: [{ show: "cfg" }, { hl: "cfg" }] },
+      { title: "점진적 엄격", text: "<b>overrides</b>로 모듈마다 다르게 — 새 모듈은 strict, 레거시는 느슨하게, 타입 없는 서드파티는 ignore_missing_imports.",
+        do: [{ show: "ovr" }, { hl: "ovr" }] },
+      { title: "플러그인", text: "Django ORM처럼 동적인 코드는 <b>플러그인</b>(django-stubs, pydantic.mypy)이 의미를 알려 줘요.",
+        do: [{ show: "plug" }, { hl: "plug" }] },
+      { title: "도구들", text: "<b>reveal_type(x)</b>로 추론 타입 확인, 무시는 <b>코드 지정</b>해서 최소로, <b>dmypy</b>·캐시로 빠르게, CI에서 강제.",
+        do: [{ show: "ign daemon" }, { hl: "ign daemon" }] },
+    ],
+    explain: [
+      "<b>mypy란</b>: mypy는 Jukka Lehtosalo가 시작해 파이썬 창시자 귀도 반 로섬 등과 함께 발전시킨 <b>최초의 대표적 정적 타입 검사기</b>예요. 타입 힌트 표준(PEP 484)이 mypy의 경험에서 나왔고, 새로운 타입 기능도 보통 mypy와 함께 구현돼 <b>표준 준수의 기준점</b> 역할을 해요. 파이썬으로 작성되었고(mypyc로 컴파일되어 속도 개선), pip install mypy 후 mypy src/로 실행해요. 출력은 파일:줄: error: 메시지 [오류 코드] 형식이라 오류 코드로 무시·설정을 세밀하게 할 수 있어요. 디버깅엔 <b>reveal_type(expr)</b>을 코드에 넣으면 mypy가 추론한 타입을 알려 줘요(실행 시엔 3.11+ typing.reveal_type도 있음).",
+      "<b>설정과 엄격도</b>: pyproject.toml에 [tool.mypy] python_version = '3.12', files = ['src'], <b>strict = true</b> — strict는 disallow_untyped_defs(힌트 없는 함수 금지), disallow_any_generics, warn_return_any, no_implicit_optional, warn_unused_ignores 등의 묶음이에요. 기본 모드는 <b>힌트가 없는 함수의 본문은 검사하지 않아요</b>(점진적 타이핑) — 그래서 처음 돌려도 오류가 적고, check_untyped_defs = true로 넓힐 수 있어요. 모듈별 <b>[[tool.mypy.overrides]]</b>: module = ['app.legacy.*'], ignore_errors = true / module = ['some_untyped_lib.*'], ignore_missing_imports = true. 도입 순서 예: 기본 모드로 CI 통과 → check_untyped_defs → 새 패키지부터 strict → 전체 strict. <b># type: ignore[arg-type]</b>처럼 오류 코드를 지정해 무시하고, warn_unused_ignores로 불필요해진 무시를 정리해요.",
+      "<b>플러그인·스텁·운영</b>: 프레임워크의 '마법'(Django 모델의 objects 매니저, 필드 → 파이썬 타입, Pydantic 모델 생성자, SQLAlchemy 매핑)은 정적으로 알기 어려워 <b>플러그인</b>이 필요해요: plugins = ['mypy_django_plugin.main', 'pydantic.mypy'] + [tool.django-stubs] django_settings_module. 타입이 없는 라이브러리는 typeshed의 스텁(types-requests, types-PyYAML)이나 라이브러리별 스텁(boto3-stubs)을 설치해요 — mypy --install-types로 자동 설치도 가능. 속도: 증분 캐시(.mypy_cache), <b>dmypy</b>(데몬 — 재실행이 빠름). 운영: <b>pre-commit</b>의 mirrors-mypy 훅(가상 환경의 의존성을 알아야 해서 additional_dependencies 설정 주의) 또는 CI에서 uv run mypy. 단점은 대규모 코드베이스에서 pyright·pyrefly보다 느릴 수 있다는 점 — 그래서 에디터는 Pylance(pyright), CI는 mypy처럼 섞어 쓰기도 해요(두 검사기의 판정이 미세하게 다를 수 있음).",
+    ],
+    points: [
+      "원조 검사기, <b>PEP 484 표준</b>의 기준점, 오류 코드 [arg-type] 출력",
+      "<b>reveal_type()</b>으로 추론 확인",
+      "<b>[tool.mypy]</b> · <b>strict</b>, 기본은 힌트 없는 함수 본문 검사 X",
+      "<b>overrides</b>로 모듈별 엄격도 · ignore_missing_imports, ignore는 <b>코드 지정</b>",
+      "<b>플러그인</b>(django · pydantic) · 스텁 · dmypy · pre-commit · CI",
+    ],
+    practice: [
+      { tag: "Django", text: "Django 프로젝트에 mypy를 처음 넣을 땐 strict 없이 django-stubs 플러그인만 켜고 CI를 통과시킨 뒤, apps/payments 같은 핵심 앱부터 [[tool.mypy.overrides]]로 disallow_untyped_defs = true를 켜 나가세요. 한 번에 strict를 켜면 수천 개 오류에 팀이 포기하기 쉬워요." },
+      { tag: "실무", text: "추론된 타입이 이상하면 코드에 reveal_type(result)를 넣고 mypy를 돌려 보세요. 'Revealed type is \"builtins.list[Any]\"'처럼 Any가 섞인 지점을 찾으면 타입이 새는 곳을 고칠 수 있어요(확인 후 삭제)." },
+    ],
+    tables: [{
+      title: "mypy 주요 설정",
+      head: ["설정", "효과"],
+      rows: [
+        ["strict = true", "엄격 옵션 묶음 켜기"],
+        ["disallow_untyped_defs", "힌트 없는 함수 금지"],
+        ["check_untyped_defs", "힌트 없는 함수 본문도 검사"],
+        ["ignore_missing_imports", "타입 없는 라이브러리 무시 (모듈별 권장)"],
+        ["warn_unused_ignores", "불필요한 type: ignore 경고"],
+        ["plugins", "Django · Pydantic 등 동적 동작 해석"],
+      ],
+    }],
+    terms: [
+      ["mypy", "파이썬의 대표적 정적 타입 검사기"],
+      ["strict 모드", "엄격한 검사 옵션을 한꺼번에 켜는 설정"],
+      ["reveal_type", "검사기가 추론한 타입을 보여 주는 진단 함수"],
+      ["typeshed", "표준 라이브러리·서드파티 타입 스텁 저장소"],
+      ["dmypy", "mypy를 데몬으로 띄워 재검사를 빠르게 하는 도구"],
+    ],
+  },
+
+  /* ---------- 10-5 pyright · pyrefly ---------- */
+  {
+    id: "pyright-pyrefly", file: "ch10/05-pyright-pyrefly.html",
+    title: "pyright · pyrefly",
+    summary: "pyright는 Microsoft가 TypeScript로 만든 빠른 타입 검사기로, VS Code의 Pylance가 그 엔진이다. 추론이 적극적이고 basic·standard·strict 모드를 제공한다. pyrefly는 Meta가 Rust로 만든 차세대 검사기 겸 언어 서버로 대규모 코드베이스의 속도를 목표로 한다. 검사기마다 판정이 조금 다르므로 팀 기준을 하나로 정한다",
+    analogy: {
+      icon: "⚡", title: "빠른 신형 검수 기계",
+      text: [
+        "mypy가 꼼꼼한 원조 검수관이라면, pyright와 pyrefly는 <b>컨베이어 옆의 빠른 신형 기계</b>예요. 타자를 치는 동안 <b>실시간으로</b> 검사해요.",
+        "다만 기계마다 <b>판정 기준이 조금씩 달라서</b>, 한 공장에서는 어떤 기계를 기준으로 할지 정해야 해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "pr", kind: "box", label: "pyright (Microsoft · TypeScript)", x: 20, y: 30, w: 370, h: 50, color: "blue" },
+        { id: "pl", kind: "box", label: "VS Code Pylance 엔진", x: 20, y: 100, w: 370, h: 44, color: "green", hidden: true },
+        { id: "mode", kind: "box", label: "basic · standard · strict 모드", x: 20, y: 165, w: 370, h: 44, color: "orange", hidden: true },
+        { id: "rf", kind: "box", label: "pyrefly (Meta · Rust)", x: 410, y: 30, w: 360, h: 50, color: "purple", hidden: true },
+        { id: "rf2", kind: "box", label: "초고속 · 언어 서버 · 대규모", x: 410, y: 100, w: 360, h: 44, color: "purple", hidden: true },
+        { id: "rf3", kind: "box", label: "비교적 새 도구 (상태 확인)", x: 410, y: 165, w: 360, h: 44, color: "red", hidden: true },
+        { id: "diff", kind: "box", label: "검사기마다 판정 차이 → 팀 기준 1개 · CI에서 강제", x: 20, y: 250, w: 750, h: 44, color: "red", hidden: true },
+      ],
+      links: [{ id: "l1", from: "pr", to: "pl", hidden: true }, { id: "l2", from: "rf", to: "rf2", hidden: true }],
+    },
+    steps: [
+      { title: "pyright", text: "Microsoft가 만든 검사기로 <b>매우 빠르고</b>, 증분 분석으로 에디터에서 실시간 피드백을 줘요.",
+        do: [{ hl: "pr" }] },
+      { title: "Pylance", text: "VS Code의 파이썬 확장 <b>Pylance</b>가 pyright 엔진이에요. 이미 쓰고 있을 가능성이 높아요.",
+        do: [{ show: "pl l1" }, { hl: "pl" }] },
+      { title: "모드", text: "<b>typeCheckingMode</b>를 basic·standard·strict로 고르고, 규칙을 개별로 켜고 꺼요(pyrightconfig.json 또는 [tool.pyright]).",
+        do: [{ show: "mode" }, { hl: "mode" }] },
+      { title: "pyrefly", text: "Meta가 <b>Rust</b>로 만든 검사기 겸 언어 서버로, 수백만 줄 코드도 빠르게 검사하는 걸 목표로 해요.",
+        do: [{ show: "rf rf2 l2" }, { hl: "rf rf2" }] },
+      { title: "선택", text: "검사기마다 추론·판정이 조금 달라요. <b>팀 기준 하나</b>를 정해 CI에서 강제하고, 새 도구는 상태를 확인해요.",
+        do: [{ show: "rf3 diff" }, { hl: "diff" }] },
+    ],
+    explain: [
+      "<b>pyright</b>: Microsoft가 <b>TypeScript</b>로 작성한 정적 타입 검사기예요(Node.js로 실행, pip install pyright로 래퍼 설치 가능). 특징: (1) <b>속도</b> — 증분·지연 분석으로 큰 프로젝트도 빠르고, 에디터에서 키 입력마다 결과가 갱신돼요. (2) <b>적극적 추론</b> — 힌트가 없는 함수의 반환 타입도 본문에서 추론하고, 힌트 없는 코드도 기본적으로 검사해요(mypy 기본 모드와 다른 점). (3) 새 타입 기능을 빠르게 지원. VS Code의 <b>Pylance</b> 확장이 pyright를 엔진으로 써서(자동 완성·이동·리팩터링 등 추가 기능 포함) 많은 개발자가 이미 pyright의 판정을 보고 있어요. 설정: pyrightconfig.json 또는 pyproject.toml의 [tool.pyright] — <b>typeCheckingMode = 'basic' | 'standard' | 'strict'</b>, include·exclude, pythonVersion, venvPath·venv(가상 환경 위치), reportMissingImports 같은 규칙별 심각도. 파일 단위 # pyright: strict 주석도 가능해요.",
+      "<b>pyrefly</b>: Meta(페이스북)가 사내 검사기 Pyre의 후속으로 <b>Rust</b>로 새로 만든 타입 검사기 겸 <b>언어 서버(LSP)</b>로, 2025년에 공개됐어요. 목표는 Instagram 같은 <b>수백만 줄 규모</b>에서도 매우 빠른 검사와 에디터 경험, 그리고 적극적인 타입 추론이에요. pip install pyrefly 후 pyrefly init(기존 mypy·pyright 설정 이전 지원), pyrefly check로 실행하고, [tool.pyrefly] 또는 pyrefly.toml로 설정해요. 비슷한 흐름으로 Astral(uv·ruff 제작사)의 Rust 기반 검사기 <b>ty</b>도 개발되고 있어요. 이들은 <b>비교적 새 도구라 기능·안정성·표준 준수 범위가 빠르게 변하고 있으니</b> 도입 전 공식 문서와 릴리스 상태(베타 여부)를 확인하세요.",
+      "<b>검사기 선택과 운영</b>: 모든 검사기는 같은 PEP 표준을 따르지만 <b>추론 방식·기본 엄격도·에지 케이스 판정이 달라요</b> — 예를 들어 빈 리스트 x = []의 추론, 힌트 없는 함수 검사 여부, 플러그인 지원(mypy는 Django·Pydantic 플러그인, pyright는 플러그인 없이 스텁과 표준 기능에 의존). 실무 권장: (1) <b>팀 기준 검사기 하나</b>를 정해 CI에서 강제해요. (2) 에디터(Pylance)와 CI(mypy)가 다르면 '에디터에선 빨간데 CI는 통과' 같은 혼란이 생기니 가능하면 맞추거나 차이를 인지해요. (3) Django처럼 플러그인 의존도가 높으면 mypy + django-stubs가 여전히 무난하고, 플러그인이 덜 필요한 FastAPI·라이브러리 코드는 pyright strict가 인기예요. (4) 대규모 모노레포의 속도 문제가 크면 pyrefly·ty를 시험해 볼 만해요. 성숙도·인기는 계속 바뀌니 정기적으로 다시 평가하세요.",
+    ],
+    points: [
+      "<b>pyright</b>: Microsoft · TypeScript, <b>빠름 · 적극적 추론</b> · 힌트 없는 코드도 검사",
+      "VS Code <b>Pylance</b>의 엔진, <b>basic · standard · strict</b> 모드",
+      "설정 <b>[tool.pyright]</b> · pyrightconfig.json · # pyright: strict",
+      "<b>pyrefly</b>: Meta · <b>Rust</b> · 검사기 + 언어 서버 · 대규모 속도, Astral의 ty도 등장",
+      "판정 차이 → <b>팀 기준 1개를 CI에서</b>, 새 도구는 성숙도 확인",
+    ],
+    practice: [
+      { tag: "Django", text: "VS Code에서 Pylance가 Django 모델 필드를 'Any'나 오류로 표시하면 django-types(pyright용 스텁)나 django-stubs를 설치하고 python.analysis.typeCheckingMode를 팀의 CI 설정과 맞추세요. 에디터와 CI의 기준이 다르면 팀원마다 다른 경고를 보게 돼요." },
+      { tag: "React", text: "TypeScript의 tsc --strict처럼 pyright에도 strict 모드가 있어요. 프런트엔드 팀이 TypeScript strict에 익숙하다면 새로 만드는 FastAPI·라이브러리 코드는 처음부터 pyright strict로 시작하는 게 가장 수월해요." },
+    ],
+    tables: [{
+      title: "검사기 비교",
+      head: ["항목", "mypy", "pyright", "pyrefly"],
+      rows: [
+        ["제작 · 언어", "커뮤니티 · Python", "Microsoft · TypeScript", "Meta · Rust"],
+        ["속도", "보통", "빠름", "매우 빠름 (목표)"],
+        ["힌트 없는 코드", "기본 검사 안 함", "기본 검사", "추론 · 검사"],
+        ["플러그인", "있음 (Django 등)", "없음 (스텁 의존)", "제한적"],
+        ["에디터", "별도 연동", "Pylance", "자체 언어 서버"],
+      ],
+    }],
+    terms: [
+      ["pyright", "Microsoft가 만든 빠른 파이썬 정적 타입 검사기"],
+      ["Pylance", "pyright 엔진 기반의 VS Code 파이썬 확장"],
+      ["pyrefly", "Meta가 Rust로 만든 타입 검사기 겸 언어 서버"],
+      ["언어 서버(LSP)", "에디터에 자동 완성·오류 표시를 제공하는 서버"],
+      ["typeCheckingMode", "pyright의 검사 엄격도 설정"],
+    ],
+  },
+
+  /* ---------- 10-6 Pydantic ---------- */
+  {
+    id: "pydantic", file: "ch10/06-pydantic.html",
+    title: "Pydantic — 런타임 데이터 검증",
+    summary: "Pydantic은 타입 힌트로 정의한 모델로 외부 데이터를 런타임에 검증·변환·직렬화하는 라이브러리다. BaseModel의 필드 타입과 Field 제약으로 잘못된 입력을 ValidationError로 막고, model_validate·model_dump로 JSON과 오간다. v2는 Rust 코어로 빠르고, FastAPI와 pydantic-settings의 기반이다",
+    analogy: {
+      icon: "🛂", title: "공항 입국 심사대",
+      text: [
+        "정적 타입 검사는 <b>국내선</b>(내 코드끼리)만 확인해요. 외부에서 들어오는 데이터는 <b>입국 심사대</b>에서 따로 검사해야 해요.",
+        "Pydantic은 서류(JSON)를 보고 <b>형식이 맞으면 통과시키며 표준 양식으로 바꿔 주고</b>, 틀리면 어디가 틀렸는지 적어 돌려보내요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "in", kind: "box", label: "{\"id\": \"42\", \"email\": \"a@b.c\", \"qty\": 0}", x: 20, y: 30, w: 400, h: 50, color: "orange" },
+        { id: "model", kind: "box", label: "class Order(BaseModel)", x: 470, y: 30, w: 300, h: 50, color: "purple" },
+        { id: "ok", kind: "box", label: "id=42 (str → int 변환)", x: 470, y: 110, w: 300, h: 44, color: "green", hidden: true },
+        { id: "err", kind: "box", label: "ValidationError: qty ≥ 1", x: 470, y: 175, w: 300, h: 44, color: "red", hidden: true },
+        { id: "fld", kind: "box", label: "qty: int = Field(ge=1) · EmailStr", x: 20, y: 110, w: 400, h: 44, color: "blue", hidden: true },
+        { id: "io", kind: "box", label: "model_validate · model_dump(_json)", x: 20, y: 175, w: 400, h: 44, color: "green", hidden: true },
+        { id: "eco", kind: "box", label: "v2 Rust 코어 · FastAPI · pydantic-settings", x: 20, y: 255, w: 750, h: 44, color: "blue", hidden: true },
+      ],
+      links: [{ from: "in", to: "model" }, { id: "lo", from: "model", to: "ok", hidden: true }],
+    },
+    steps: [
+      { title: "모델 정의", text: "<b>BaseModel</b>을 상속하고 <b>타입 힌트</b>로 필드를 선언해요. 이 정의가 곧 검증 규칙이에요.",
+        do: [{ move: { path: "in model", label: "입력", color: "orange" } }] },
+      { title: "변환", text: "\"42\" 같은 문자열을 int로 <b>안전하게 변환</b>해요(lax 모드). strict 모드로 변환을 막을 수도 있어요.",
+        do: [{ show: "ok lo" }, { hl: "ok" }] },
+      { title: "제약", text: "<b>Field(ge=1, max_length=…)</b>, EmailStr 같은 타입으로 값의 범위·형식을 정해요.",
+        do: [{ show: "fld" }, { hl: "fld" }] },
+      { title: "실패 보고", text: "틀리면 <b>ValidationError</b>가 <b>어느 필드가 왜 틀렸는지</b> 모두 모아서 알려 줘요.",
+        do: [{ show: "err" }, { hl: "err" }] },
+      { title: "직렬화 · 생태계", text: "<b>model_validate</b>로 받고 <b>model_dump</b>로 내보내요. v2는 Rust 코어로 빠르고 <b>FastAPI</b>의 기반이에요.",
+        do: [{ show: "io eco" }, { hl: "io eco" }] },
+    ],
+    explain: [
+      "<b>왜 런타임 검증인가</b>: 타입 힌트와 정적 검사(10-1~10-5)는 '<b>내 코드끼리</b>' 타입이 맞는지 확인할 뿐, 실행 중에 들어오는 <b>외부 데이터</b> — HTTP 요청 본문, 쿼리 문자열, 환경 변수, 외부 API 응답, CSV, 메시지 큐 — 가 맞는지는 보장하지 못해요(json.loads 결과는 그냥 dict[str, Any]). <b>Pydantic</b>은 타입 힌트로 정의한 모델로 이런 데이터를 <b>실행 시점에 검증하고, 알맞은 타입으로 변환하고, 다시 직렬화</b>해요. 핵심 아이디어는 '스키마를 따로 쓰지 않고 <b>타입 힌트 자체가 스키마</b>' — 같은 정의로 정적 검사, IDE 자동 완성, 런타임 검증, JSON 스키마 생성까지 해요. 경계에서 한 번 검증하면 그 안쪽 코드는 '이미 올바른 객체'를 믿고 쓸 수 있어요(Parse, don't validate).",
+      "<b>사용법(v2)</b>: class Order(BaseModel): id: int; email: EmailStr; qty: int = Field(ge=1, le=100); note: str | None = None; items: list[Item](중첩 모델). 생성 — <b>Order(**data)</b> 또는 <b>Order.model_validate(data)</b>, JSON 문자열은 model_validate_json(빠름). 변환 — 기본(lax) 모드는 '42' → 42, 'true' → True처럼 안전한 변환을 해 주고, <b>strict 모드</b>(ConfigDict(strict=True) 또는 필드별)는 타입이 정확히 맞아야 해요. 실패 시 <b>ValidationError</b> — e.errors()에 필드 경로(loc)·타입·메시지가 모두 담겨 API 오류 응답으로 바로 쓸 수 있어요. 출력 — <b>model_dump()</b>(dict), model_dump_json(), exclude·include·by_alias. 커스텀 규칙 — @field_validator('email'), @model_validator(mode='after')(필드 간 관계 검증), Annotated[int, Field(gt=0)]로 재사용 타입. 설정 — model_config = ConfigDict(frozen=True, extra='forbid'(모르는 필드 거부), str_strip_whitespace=True). JSON 스키마 — Order.model_json_schema().",
+      "<b>생태계와 선택</b>: Pydantic v2는 검증 엔진을 <b>Rust(pydantic-core)</b>로 다시 작성해 v1보다 크게 빨라졌어요(v1 → v2는 API가 바뀌어 마이그레이션 필요 — parse_obj → model_validate, dict() → model_dump 등). 쓰임: <b>FastAPI</b>(요청 본문·쿼리·응답 모델 검증과 OpenAPI 문서 자동 생성 — 12장), <b>pydantic-settings</b>(BaseSettings — 환경 변수·.env를 타입 있는 설정 객체로, 필수 값 누락 시 시작 단계에서 실패), LLM 구조화 출력(도구 호출 스키마), 외부 API 클라이언트의 응답 파싱, ETL 데이터 검증. 비교: <b>dataclass</b>(6-3)는 검증 없이 가볍고 내부 데이터용, <b>TypedDict</b>는 정적 검사 전용, <b>Pydantic</b>은 경계의 외부 데이터용, Django·DRF는 자체 Form·Serializer로 같은 역할(Django Ninja는 Pydantic 사용), 대안으로 attrs+cattrs, msgspec(매우 빠름). 원칙: <b>시스템 경계에서 검증</b>하고, 내부에선 검증된 객체를 전달해요.",
+    ],
+    points: [
+      "정적 검사는 내부만 → <b>외부 데이터는 런타임 검증</b>",
+      "<b>BaseModel</b> + 타입 힌트 = 스키마, <b>Field(ge · max_length)</b> · EmailStr",
+      "lax 변환('42' → 42) vs <b>strict</b>, 실패는 <b>ValidationError</b>(필드별 상세)",
+      "<b>model_validate(_json)</b> · <b>model_dump(_json)</b> · field/model_validator · extra='forbid'",
+      "v2 <b>Rust 코어</b>, <b>FastAPI</b> · <b>pydantic-settings</b>, 경계에서 검증 · 내부는 dataclass",
+    ],
+    practice: [
+      { tag: "AWS", text: "Lambda 핸들러가 받는 SQS·API Gateway 이벤트를 dict로 꺼내 쓰지 말고 Pydantic 모델로 model_validate하면, 형식이 틀린 메시지를 처리 초기에 ValidationError로 걸러 DLQ로 보낼 수 있어요. 환경 변수는 pydantic-settings로 읽으면 설정 누락이 콜드 스타트에서 바로 드러나요." },
+      { tag: "Django", text: "Django에서 외부 결제 API의 웹훅을 받을 때 request.body를 json.loads 후 dict로 다루는 대신 PaymentEvent.model_validate_json(request.body)로 파싱하면, 필수 필드 누락·타입 오류를 한곳에서 처리하고 이후 코드는 event.amount처럼 타입 있는 속성으로 안전하게 써요." },
+    ],
+    tables: [{
+      title: "데이터 모델 도구 비교",
+      head: ["도구", "런타임 검증", "주 용도"],
+      rows: [
+        ["dataclass", "없음", "내부 데이터 묶음"],
+        ["TypedDict", "없음 (정적만)", "dict 모양 타입"],
+        ["Pydantic BaseModel", "있음 (변환 포함)", "외부 입력 · API · 설정"],
+        ["DRF Serializer", "있음", "Django REST API"],
+        ["msgspec", "있음 (매우 빠름)", "고성능 직렬화"],
+      ],
+    }],
+    terms: [
+      ["Pydantic", "타입 힌트 기반 런타임 데이터 검증 라이브러리"],
+      ["BaseModel", "Pydantic 모델의 기반 클래스"],
+      ["ValidationError", "검증 실패 시 필드별 오류를 담아 발생하는 예외"],
+      ["직렬화", "객체를 dict·JSON 같은 전송 형식으로 바꾸는 것"],
+      ["pydantic-settings", "환경 변수를 타입 있는 설정 객체로 읽는 패키지"],
+    ],
+  },
+];

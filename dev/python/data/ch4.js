@@ -1,0 +1,507 @@
+/* 챕터 4. 내장 자료 구조와 이터레이션 */
+window.BOOK.chapters.find((c) => c.id === "ch4").concepts = [
+  /* ---------- 4-1 리스트 ---------- */
+  {
+    id: "lists", file: "ch4/01-lists.html",
+    title: "리스트",
+    summary: "list는 순서가 있고 변경 가능한 동적 배열이다. 인덱스 접근과 끝에 추가·삭제는 빠르지만(O(1)), 앞쪽 삽입·삭제와 in 검색은 O(n)이다. append·extend·sort·슬라이싱을 주로 쓰고, 복사와 참조 공유에 주의한다",
+    analogy: {
+      icon: "🚃", title: "번호 붙은 기차 칸",
+      text: [
+        "리스트는 <b>번호가 붙은 기차 칸</b>이에요. 몇 번 칸인지 알면 바로 가고(인덱스), <b>맨 뒤에 칸을 붙이는 것</b>도 쉬워요.",
+        "하지만 <b>맨 앞에 칸을 끼우면</b> 뒤의 모든 칸 번호를 하나씩 밀어야 해서 오래 걸려요. 특정 승객 찾기도 처음부터 하나씩 봐야 해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "l0", kind: "box", label: "[0] 'a'", x: 20, y: 40, w: 120, h: 50, color: "blue" },
+        { id: "l1", kind: "box", label: "[1] 'b'", x: 150, y: 40, w: 120, h: 50, color: "blue" },
+        { id: "l2", kind: "box", label: "[2] 'c'", x: 280, y: 40, w: 120, h: 50, color: "blue" },
+        { id: "l3", kind: "box", label: "[3] 'd'", x: 410, y: 40, w: 120, h: 50, color: "green", hidden: true },
+        { id: "fast", kind: "box", label: "a[i] · append · pop() → O(1)", x: 20, y: 125, w: 370, h: 44, color: "green", hidden: true },
+        { id: "slow", kind: "box", label: "insert(0) · pop(0) · in → O(n)", x: 410, y: 125, w: 360, h: 44, color: "red", hidden: true },
+        { id: "meth", kind: "box", label: "append · extend · insert · remove · pop · sort · reverse", x: 20, y: 190, w: 750, h: 44, color: "orange", hidden: true },
+        { id: "sort", kind: "box", label: "a.sort() 제자리 · sorted(a) 새 리스트", x: 20, y: 255, w: 370, h: 44, color: "purple", hidden: true },
+        { id: "copy", kind: "box", label: "b = a 공유 · a.copy() 사본", x: 410, y: 255, w: 360, h: 44, color: "red", hidden: true },
+      ],
+      links: [{ from: "l0", to: "l1" }, { from: "l1", to: "l2" }, { id: "l23", from: "l2", to: "l3", hidden: true }],
+    },
+    steps: [
+      { title: "순서 · 가변", text: "리스트는 <b>순서가 있고</b> 원소를 <b>바꿀 수 있어요</b>. 타입을 섞을 수 있지만 보통 같은 종류를 담아요.",
+        do: [{ hl: "l0 l1 l2" }] },
+      { title: "끝은 빠르다", text: "<b>a[i]</b> 접근과 <b>append</b>(끝에 추가), <b>pop()</b>(끝에서 꺼내기)는 O(1)로 빨라요.",
+        do: [{ show: "l3 l23 fast" }, { hl: "l3 fast" }] },
+      { title: "앞은 느리다", text: "<b>insert(0, x)·pop(0)</b>은 모든 원소를 밀어야 해서 O(n), <b>x in a</b>도 처음부터 찾아 O(n)이에요.",
+        do: [{ show: "slow" }, { hl: "slow l0" }] },
+      { title: "주요 메서드", text: "<b>append</b>(하나), <b>extend</b>(여러 개), insert, remove(값), pop(인덱스), sort, reverse, index, count.",
+        do: [{ show: "meth" }, { hl: "meth" }] },
+      { title: "정렬과 복사", text: "<b>sort()</b>는 제자리·None 반환, <b>sorted()</b>는 새 리스트. <b>b = a</b>는 공유, <b>a.copy()</b>는 사본이에요.",
+        do: [{ show: "sort copy" }, { hl: "sort copy" }] },
+    ],
+    explain: [
+      "<b>리스트의 정체</b>: list는 객체 참조를 담는 <b>동적 배열</b>이에요(연결 리스트가 아님 — 7장). 만들기: [1, 2, 3], list(iterable), [0] * 5, 컴프리헨션(4-5). 순서가 있고, 중복을 허용하고, <b>가변</b>이에요. 인덱싱·슬라이싱은 문자열과 같고(3-1), 슬라이스 대입 a[1:3] = [x, y, z]·삭제 del a[::2]도 돼요. 언패킹: first, *rest = a, a, b = b, a. 비교는 원소 순서대로(사전식), 같은 값인지 ==, 같은 객체인지 is(1-3). 내장 함수 len, sum, min, max, any, all, sorted, reversed, enumerate, zip이 모두 리스트와 잘 맞아요. 리스트는 해시 불가능해 딕셔너리 키·세트 원소가 될 수 없어요(튜플로 변환).",
+      "<b>메서드와 성능</b>: 끝에서의 작업 — <b>append(x)</b>, <b>pop()</b> — 과 인덱스 접근 a[i], len은 <b>O(1)</b>(append는 여유 공간을 미리 잡아 평균 O(1)). 반대로 <b>insert(0, x)</b>, <b>pop(0)</b>, remove(x), <b>x in a</b>, index(x)는 <b>O(n)</b>이에요. 그래서 앞에서 꺼내는 큐는 <b>collections.deque</b>(popleft O(1)), 존재 여부를 자주 확인하면 <b>set</b>(4-3)을 써요. extend(iterable)는 여러 개를 붙이고(append([1, 2])는 리스트 하나를 원소로 넣음 — 흔한 실수), a + b는 새 리스트, a += b는 제자리 extend. 정렬: <b>a.sort(key=…, reverse=True)</b>는 제자리 정렬하고 <b>None을 반환</b>(a = a.sort()는 버그), <b>sorted(a)</b>는 새 리스트를 반환하며 어떤 이터러블이든 받아요. 파이썬 정렬(Timsort)은 <b>안정 정렬</b>이라 여러 기준으로 차례로 정렬할 수 있어요.",
+      "<b>복사와 함정</b>: b = a는 같은 리스트를 공유해요(1-3). 사본은 <b>a.copy()</b>, a[:], list(a) — 모두 <b>얕은 복사</b>라 원소가 리스트·딕셔너리면 안쪽은 공유돼요(copy.deepcopy로 깊은 복사). 2차원 리스트를 [[0] * 3] * 3으로 만들면 같은 행 하나를 세 번 참조해 한 칸을 바꾸면 세 행이 모두 바뀌어요 → [[0] * 3 for _ in range(3)]. 순회 중 수정 금지(2-2), 함수 기본값으로 [] 금지(2-3). 큰 수치 배열은 리스트 대신 <b>array</b> 모듈이나 <b>NumPy</b>를 써야 메모리·속도가 수십 배 좋아요. 정렬된 리스트에서의 검색·삽입은 <b>bisect</b> 모듈(O(log n) 검색)을 써요.",
+    ],
+    points: [
+      "<b>순서 있는 가변 동적 배열</b>, 중복 허용, 해시 불가",
+      "<b>a[i] · append · pop()</b> O(1) / <b>insert(0) · pop(0) · in</b> O(n)",
+      "앞에서 꺼내는 큐는 <b>deque</b>, 존재 확인은 <b>set</b>",
+      "<b>append vs extend</b>, <b>sort()는 None</b> · sorted()는 새 리스트, 안정 정렬",
+      "<b>b = a 공유</b> · copy()는 얕은 복사, [[0]*3]*3 함정",
+    ],
+    practice: [
+      { tag: "Django", text: "ids = list(qs.values_list('id', flat=True)) 후 if x in ids: 를 루프 안에서 반복하면 매번 O(n)이에요. id_set = set(ids)로 바꾸면 O(1)이 되고, 아예 DB 쿼리의 filter(id__in=…)로 처리하는 게 더 좋을 때가 많아요." },
+      { tag: "React", text: "React에서 state 배열을 push로 바꾸면 안 되고 [...arr, x]로 새 배열을 만들듯, 파이썬 함수도 인자로 받은 리스트를 append로 바꾸면 호출자에게 영향이 가요. 원본을 지키려면 result = items + [x]나 사본을 만들어 반환하세요." },
+    ],
+    tables: [{
+      title: "리스트 연산 시간 복잡도",
+      head: ["연산", "복잡도"],
+      rows: [
+        ["a[i] · a[i] = x · len(a)", "O(1)"],
+        ["append(x) · pop()", "O(1) (평균)"],
+        ["insert(0, x) · pop(0)", "O(n)"],
+        ["x in a · index · remove", "O(n)"],
+        ["sort() · sorted()", "O(n log n)"],
+      ],
+    }],
+    terms: [
+      ["동적 배열", "크기가 자동으로 늘어나는 연속 메모리 배열"],
+      ["extend", "이터러블의 원소들을 리스트 끝에 붙이는 메서드"],
+      ["안정 정렬", "같은 키의 원소가 원래 순서를 유지하는 정렬"],
+      ["얕은 복사", "바깥 컨테이너만 새로 만들고 원소는 공유하는 복사"],
+      ["deque", "양쪽 끝 추가·삭제가 O(1)인 collections의 자료형"],
+    ],
+  },
+
+  /* ---------- 4-2 튜플 ---------- */
+  {
+    id: "tuples", file: "ch4/02-tuples.html",
+    title: "튜플",
+    summary: "tuple은 순서가 있고 변경할 수 없는 시퀀스다. 고정된 묶음(좌표, 레코드, 여러 반환값)에 쓰고, 불변이라 딕셔너리 키가 될 수 있다. 언패킹이 핵심 기능이며, 필드 이름이 필요하면 namedtuple·NamedTuple·dataclass를 쓴다",
+    analogy: {
+      icon: "🎫", title: "인쇄된 영수증",
+      text: [
+        "리스트가 <b>장바구니</b>(넣고 빼기 자유)라면, 튜플은 <b>인쇄된 영수증</b>이에요. 날짜·금액·가게가 <b>정해진 자리</b>에 찍혀 있고 고칠 수 없어요.",
+        "고칠 수 없으니 <b>믿고 건네줄 수 있고</b>, 열쇠(딕셔너리 키)로도 쓸 수 있어요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "t", kind: "box", label: "point = (37.5, 127.0)", x: 20, y: 40, w: 260, h: 50, color: "blue" },
+        { id: "unp", kind: "box", label: "lat, lng = point", x: 330, y: 40, w: 220, h: 50, color: "green", hidden: true },
+        { id: "imm", kind: "box", label: "point[0] = 1 → TypeError", x: 20, y: 120, w: 360, h: 44, color: "red", hidden: true },
+        { id: "key", kind: "box", label: "dict 키 가능: {(37.5, 127.0): '서울'}", x: 400, y: 120, w: 370, h: 44, color: "orange", hidden: true },
+        { id: "one", kind: "box", label: "(1,) 원소 1개 · () 빈 튜플 · 쉼표가 튜플을 만듦", x: 20, y: 185, w: 750, h: 44, color: "purple", hidden: true },
+        { id: "nt", kind: "box", label: "NamedTuple: p.lat · p.lng (이름으로 접근)", x: 20, y: 250, w: 750, h: 44, color: "blue", hidden: true },
+      ],
+      links: [{ id: "lu", from: "t", to: "unp", hidden: true }],
+    },
+    steps: [
+      { title: "고정된 묶음", text: "튜플은 <b>쉼표</b>로 만든 순서 있는 묶음이에요. 위도·경도처럼 <b>자리마다 의미</b>가 정해진 데이터에 써요.",
+        do: [{ hl: "t" }] },
+      { title: "언패킹", text: "<b>lat, lng = point</b>처럼 한 번에 풀어요. 함수의 <b>여러 반환값</b>도 사실 튜플이에요.",
+        do: [{ show: "unp lu" }, { move: { path: "t unp", label: "풀기", color: "green" } }] },
+      { title: "불변", text: "만든 뒤 <b>원소를 바꿀 수 없어요</b>. 실수로 바뀔 걱정이 없고 리스트보다 조금 가벼워요.",
+        do: [{ show: "imm" }, { hl: "imm" }] },
+      { title: "해시 가능", text: "불변이라 <b>딕셔너리 키·세트 원소</b>가 될 수 있어요(안의 원소도 모두 불변일 때).",
+        do: [{ show: "key" }, { hl: "key" }] },
+      { title: "주의와 이름", text: "원소 1개는 <b>(1,)</b> — 괄호가 아니라 <b>쉼표</b>가 튜플을 만들어요. 필드 이름이 필요하면 <b>NamedTuple</b>을 써요.",
+        do: [{ show: "one nt" }, { hl: "one nt" }] },
+    ],
+    explain: [
+      "<b>튜플이란</b>: (1, 2, 3), 괄호 없이 1, 2, 3, tuple(iterable)로 만드는 <b>불변 시퀀스</b>예요. 튜플을 만드는 건 괄호가 아니라 <b>쉼표</b> — 원소 하나짜리는 <b>(1,)</b>이고 (1)은 그냥 정수 1이에요(x = 1,처럼 끝에 쉼표가 실수로 붙으면 튜플이 되는 버그도 흔해요). 빈 튜플은 (). 인덱싱·슬라이싱·in·len·count·index·순회·비교는 리스트와 같지만 append·sort 같은 변경 메서드가 없어요. 관례적 구분: <b>리스트는 같은 종류의 여러 개</b>(사용자 목록), <b>튜플은 서로 다른 의미의 고정된 자리</b>(이름, 나이, 이메일 한 건 — 레코드, 좌표, RGB). 메모리가 조금 적고 상수 튜플은 컴파일 시 미리 만들어져 약간 빨라요.",
+      "<b>언패킹과 해시</b>: 튜플의 가장 큰 힘은 <b>언패킹</b>이에요 — x, y = point, a, b = b, a(교환), for name, age in rows:, 함수의 return total, count(실제로 튜플 하나를 반환), 확장 언패킹 first, *middle, last = seq, 버릴 값은 _ (_, ext = os.path.splitext(p)), 중첩 (a, b), c = (1, 2), 3. 개수가 맞지 않으면 ValueError. 튜플은 <b>불변이라 해시 가능</b>해서 <b>딕셔너리 키·세트 원소</b>가 될 수 있어요 — 좌표별 값 {(x, y): 'wall'}, 복합 키 캐시 {(user_id, date): total}, 중복 쌍 제거 set of tuples. 단 '불변'은 얕은 의미라 ([1], 2)처럼 안에 리스트가 있으면 그 리스트는 바뀔 수 있고, 그런 튜플은 해시할 수 없어요(TypeError: unhashable type: 'list').",
+      "<b>이름 있는 튜플과 대안</b>: row[2]처럼 숫자 위치로 접근하면 읽기 어려워요. <b>collections.namedtuple('Point', 'lat lng')</b> 또는 타입 힌트가 있는 <b>typing.NamedTuple</b>(class Point(NamedTuple): lat: float; lng: float)을 쓰면 p.lat처럼 이름으로 접근하면서도 튜플의 성질(불변, 언패킹, 가벼움)을 유지해요 — _replace(lng=0)로 바뀐 사본, _asdict()로 딕셔너리 변환. 필드가 많거나 메서드·기본값·검증이 필요하면 <b>@dataclass</b>(frozen=True로 불변 가능, 6장), 외부 입력 검증이 필요하면 <b>Pydantic</b>(10장)을 써요. DB 드라이버(psycopg)의 결과 행, csv.reader의 행, os.stat 결과, sys.version_info도 튜플(또는 이름 있는 튜플)이에요.",
+    ],
+    points: [
+      "<b>불변 시퀀스</b>, 만드는 건 <b>쉼표</b> (원소 1개 = <b>(1,)</b>)",
+      "리스트 = 같은 종류 여러 개, <b>튜플 = 자리마다 의미</b>(레코드)",
+      "<b>언패킹</b>: x, y = p · a, b = b, a · first, *rest = seq · 여러 반환값",
+      "<b>해시 가능 → dict 키 · set 원소</b> (안에 가변 객체 없을 때)",
+      "이름이 필요하면 <b>NamedTuple</b> → 더 크면 dataclass · Pydantic",
+    ],
+    practice: [
+      { tag: "Django", text: "모델 필드 choices는 튜플의 리스트 [('draft', '임시'), ('published', '게시')] 형태예요. 요즘은 models.TextChoices 클래스로 정의하면 Status.DRAFT처럼 이름으로 쓰고 오타도 막을 수 있어요." },
+      { tag: "실무", text: "(user_id, date) 같은 복합 키로 집계할 때 totals = defaultdict(int); totals[(row.user_id, row.date)] += row.amount처럼 튜플 키를 쓰면 중첩 딕셔너리 없이 간단히 집계할 수 있어요." },
+    ],
+    tables: [{
+      title: "리스트 vs 튜플",
+      head: ["항목", "list", "tuple"],
+      rows: [
+        ["변경", "가능", "불가"],
+        ["용도", "같은 종류 여러 개", "자리마다 의미 있는 레코드"],
+        ["dict 키 · set 원소", "불가", "가능 (원소가 불변일 때)"],
+        ["메서드", "append · sort 등 많음", "count · index"],
+        ["리터럴", "[1]", "(1,)"],
+      ],
+    }],
+    terms: [
+      ["튜플", "순서가 있고 변경할 수 없는 시퀀스"],
+      ["언패킹", "시퀀스의 원소를 여러 변수에 나눠 담는 것"],
+      ["해시 가능", "고정된 해시값을 가져 dict 키·set 원소가 될 수 있는 성질"],
+      ["namedtuple", "필드 이름으로 접근 가능한 튜플"],
+      ["확장 언패킹", "*rest로 나머지 원소를 리스트로 받는 언패킹"],
+    ],
+  },
+
+  /* ---------- 4-3 세트 ---------- */
+  {
+    id: "sets", file: "ch4/03-sets.html",
+    title: "세트",
+    summary: "set은 순서 없는 중복 없는 해시 가능 원소의 모음이다. 해시 테이블이라 in 검사·추가·삭제가 평균 O(1)이고, 합집합·교집합·차집합 연산을 제공한다. 중복 제거와 빠른 존재 확인에 쓰고, 불변 버전은 frozenset이다",
+    analogy: {
+      icon: "🎟️", title: "출석 도장판",
+      text: [
+        "세트는 <b>출석 도장판</b>이에요. 이름마다 칸이 하나라 <b>두 번 찍어도 한 번</b>이고(중복 없음), 누가 왔는지 <b>바로</b> 확인돼요.",
+        "다만 도장판엔 <b>온 순서</b>가 남지 않아요. 두 반의 도장판을 겹쳐 보면 '둘 다 온 사람'(교집합)도 쉽게 알 수 있어요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "a", kind: "box", label: "A = {민지, 철수, 영희}", x: 20, y: 40, w: 260, h: 50, color: "blue" },
+        { id: "b", kind: "box", label: "B = {철수, 영희, 지훈}", x: 510, y: 40, w: 260, h: 50, color: "green" },
+        { id: "and", kind: "box", label: "A & B = {철수, 영희}", x: 300, y: 120, w: 200, h: 44, color: "orange", hidden: true },
+        { id: "ops", kind: "box", label: "| 합집합 · - 차집합 · ^ 대칭 차 · <= 부분집합", x: 20, y: 185, w: 750, h: 44, color: "purple", hidden: true },
+        { id: "fast", kind: "box", label: "x in s → 평균 O(1) (해시 테이블)", x: 20, y: 250, w: 370, h: 44, color: "green", hidden: true },
+        { id: "rule", kind: "box", label: "순서 없음 · 원소는 해시 가능 · {} 는 dict", x: 410, y: 250, w: 360, h: 44, color: "red", hidden: true },
+      ],
+      links: [{ id: "la", from: "a", to: "and", hidden: true }, { id: "lb", from: "b", to: "and", hidden: true }],
+    },
+    steps: [
+      { title: "중복 없음", text: "<b>set</b>은 같은 값을 한 번만 담아요. <b>set(리스트)</b>로 중복을 제거할 수 있어요(순서는 사라져요).",
+        do: [{ hl: "a b" }] },
+      { title: "빠른 존재 확인", text: "<b>x in s</b>는 해시로 바로 찾아 <b>평균 O(1)</b>이에요. 리스트의 O(n)과 비교하면 큰 데이터에서 차이가 커요.",
+        do: [{ show: "fast" }, { hl: "fast" }] },
+      { title: "교집합", text: "<b>A & B</b>는 둘 다 있는 원소, 이처럼 집합 연산을 연산자로 바로 써요.",
+        do: [{ show: "and la lb" }, { move: [{ path: "a and", label: "", color: "blue" }, { path: "b and", label: "", color: "green" }] }] },
+      { title: "집합 연산", text: "<b>|</b> 합집합, <b>-</b> 차집합, <b>^</b> 대칭 차, <b>&lt;=</b> 부분집합. 메서드(union, intersection)는 아무 이터러블이나 받아요.",
+        do: [{ show: "ops" }, { hl: "ops" }] },
+      { title: "규칙", text: "<b>순서가 없고</b> 인덱스가 없어요. 원소는 <b>해시 가능</b>해야 하고, 빈 세트는 <b>set()</b>이에요({}는 딕셔너리).",
+        do: [{ show: "rule" }, { hl: "rule" }] },
+    ],
+    explain: [
+      "<b>세트의 성질</b>: {1, 2, 3}, set(iterable), 세트 컴프리헨션 {x % 3 for x in xs}로 만들어요. <b>빈 세트는 set()</b> — {}는 빈 딕셔너리예요. 원소는 <b>중복 없이</b> 한 번만, <b>순서 없이</b> 저장되므로 인덱싱·슬라이싱이 없고 순회 순서도 보장되지 않아요(정렬된 결과가 필요하면 sorted(s)). 원소는 <b>해시 가능</b>해야 해서 숫자·문자열·튜플·frozenset은 되지만 리스트·딕셔너리·세트는 안 돼요. 메서드: <b>add(x)</b>, update(iterable), <b>remove(x)</b>(없으면 KeyError), <b>discard(x)</b>(없어도 조용히), pop(임의 원소), clear. <b>frozenset</b>은 불변 세트라 딕셔너리 키나 다른 세트의 원소가 될 수 있어요.",
+      "<b>해시 테이블과 성능</b>: 세트는 내부적으로 <b>해시 테이블</b>(7장)이라 원소의 해시값으로 위치를 바로 계산해요. 그래서 <b>x in s, add, remove가 평균 O(1)</b> — 리스트의 in(O(n))과 달리 원소가 백만 개여도 거의 즉시예요. 실전 규칙: '<b>이 값이 있나?</b>'를 반복해서 물을 땐 세트로 바꿔요(허용 확장자, 이미 처리한 ID, 금지어, 방문한 노드). <b>중복 제거</b>: set(items)는 순서를 잃으므로 순서를 유지하려면 <b>list(dict.fromkeys(items))</b>(딕셔너리는 삽입 순서 유지 — 4-4)를 써요. 세트 자체는 해시 테이블 때문에 리스트보다 메모리를 더 써요. 사용자 정의 객체를 세트에 넣으려면 __hash__와 __eq__를 함께 맞게 정의해야 해요(6장, dataclass(frozen=True)가 자동 생성).",
+      "<b>집합 연산</b>: <b>A | B</b>(합집합, union), <b>A & B</b>(교집합, intersection), <b>A - B</b>(차집합, difference — A에만 있는 것), <b>A ^ B</b>(대칭 차 — 한쪽에만 있는 것), <b>A &lt;= B</b>(부분집합, issubset), A &lt; B(진부분집합), A >= B, <b>A.isdisjoint(B)</b>(공통 원소 없음). 연산자는 양쪽이 세트여야 하고, 메서드 형태(A.union(list_b))는 아무 이터러블이나 받아요. 제자리 버전: |=, &=, -=, ^=. 실무 예: 권한 검사 required <= user_perms, 동기화 시 추가될 것 new - old·삭제될 것 old - new, 두 시스템 데이터 비교(DB의 ID 집합 vs CSV의 ID 집합에서 누락분 찾기), 태그 교집합 추천. 딕셔너리의 keys()·items() 뷰도 집합 연산을 지원해요(d1.keys() & d2.keys()).",
+    ],
+    points: [
+      "<b>중복 없음 · 순서 없음</b>, 빈 세트는 <b>set()</b> ({}는 dict)",
+      "원소는 <b>해시 가능</b>해야 함, 불변 버전 <b>frozenset</b>",
+      "해시 테이블 → <b>in · add · remove 평균 O(1)</b>",
+      "<b>| & - ^ &lt;=</b> 집합 연산, 메서드는 아무 이터러블 가능",
+      "순서 유지 중복 제거는 <b>list(dict.fromkeys(xs))</b>, remove vs <b>discard</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "외부 CSV와 DB를 동기화할 때 db_ids = set(Model.objects.values_list('ext_id', flat=True)), csv_ids = {row['id'] for row in rows}로 만들고 to_create = csv_ids - db_ids, to_delete = db_ids - csv_ids로 계산하면 한 번에 차이를 구해 bulk_create·filter(ext_id__in=…).delete()로 처리할 수 있어요." },
+      { tag: "AWS", text: "IAM 사용자 정리 작업에서 '필요한 그룹' 집합과 '현재 그룹' 집합을 만들어 missing = required - current, extra = current - required로 비교하면 어떤 그룹을 추가·제거할지 명확하게 보고서를 만들 수 있어요." },
+    ],
+    tables: [{
+      title: "집합 연산",
+      head: ["연산자", "메서드", "의미"],
+      rows: [
+        ["A | B", "union", "합집합"],
+        ["A & B", "intersection", "교집합"],
+        ["A - B", "difference", "A에만 있는 것"],
+        ["A ^ B", "symmetric_difference", "한쪽에만 있는 것"],
+        ["A <= B", "issubset", "부분집합 여부"],
+      ],
+    }],
+    terms: [
+      ["세트", "중복 없고 순서 없는 해시 가능 원소의 모음"],
+      ["해시 테이블", "해시값으로 위치를 계산해 빠르게 찾는 자료 구조"],
+      ["frozenset", "변경할 수 없는 세트"],
+      ["교집합", "두 집합에 모두 있는 원소"],
+      ["차집합", "한 집합에만 있고 다른 집합에 없는 원소"],
+    ],
+  },
+
+  /* ---------- 4-4 딕셔너리 ---------- */
+  {
+    id: "dicts", file: "ch4/04-dicts.html",
+    title: "딕셔너리",
+    summary: "dict는 해시 가능한 키를 값에 대응시키는 해시 테이블이다. 키 조회·추가·삭제가 평균 O(1)이고, 3.7부터 삽입 순서를 유지한다. get·setdefault·items와 defaultdict·Counter를 활용하고, JSON과 자연스럽게 대응한다",
+    analogy: {
+      icon: "📇", title: "전화번호부",
+      text: [
+        "딕셔너리는 <b>전화번호부</b>예요. 이름(<b>키</b>)을 알면 번호(<b>값</b>)를 처음부터 넘기지 않고 <b>바로</b> 찾아요.",
+        "같은 이름은 한 번만 올라가고, 다시 적으면 <b>번호가 덮어써져요</b>. 없는 이름을 찾으면 '없음'이라고 알려 줘요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "k", kind: "box", label: "\"minji\"", x: 20, y: 50, w: 130, h: 50, color: "orange" },
+        { id: "h", kind: "box", label: "hash() → 버킷 위치", x: 200, y: 50, w: 200, h: 50, color: "purple" },
+        { id: "v", kind: "box", label: "{\"age\": 31, \"city\": \"Fukuoka\"}", x: 450, y: 50, w: 320, h: 50, color: "green" },
+        { id: "get", kind: "box", label: "d[k] → KeyError · d.get(k, 기본값)", x: 20, y: 130, w: 750, h: 44, color: "red", hidden: true },
+        { id: "it", kind: "box", label: "keys() · values() · items() · 삽입 순서 유지", x: 20, y: 195, w: 750, h: 44, color: "blue", hidden: true },
+        { id: "dd", kind: "box", label: "defaultdict · Counter", x: 20, y: 260, w: 370, h: 44, color: "orange", hidden: true },
+        { id: "merge", kind: "box", label: "d1 | d2 병합 · {**d1, **d2}", x: 410, y: 260, w: 360, h: 44, color: "green", hidden: true },
+      ],
+      links: [{ from: "k", to: "h" }, { from: "h", to: "v" }],
+    },
+    steps: [
+      { title: "키 → 값", text: "딕셔너리는 <b>키</b>를 <b>해시</b>해 위치를 계산하고 <b>값</b>을 바로 찾아요. 조회·추가·삭제가 평균 O(1)이에요.",
+        do: [{ move: { path: "k h v", label: "조회", color: "orange" } }] },
+      { title: "안전한 조회", text: "<b>d[k]</b>는 없으면 <b>KeyError</b>, <b>d.get(k, 기본값)</b>은 없으면 기본값. 존재 확인은 <b>k in d</b>.",
+        do: [{ show: "get" }, { hl: "get" }] },
+      { title: "순회", text: "<b>items()</b>로 키·값을 함께 순회해요. 3.7부터 <b>넣은 순서</b>가 유지돼요.",
+        do: [{ show: "it" }, { hl: "it" }] },
+      { title: "편리한 변형", text: "<b>defaultdict(list)</b>는 없는 키에 기본값을 자동 생성, <b>Counter</b>는 개수 세기 전용이에요.",
+        do: [{ show: "dd" }, { hl: "dd" }] },
+      { title: "병합", text: "<b>d1 | d2</b>(3.9+)나 <b>{**d1, **d2}</b>로 합쳐요. 같은 키는 <b>뒤쪽</b> 값이 이겨요.",
+        do: [{ show: "merge" }, { hl: "merge" }] },
+    ],
+    explain: [
+      "<b>딕셔너리 기초</b>: {'name': 'minji', 'age': 31}, dict(name='minji'), dict(zip(keys, values)), dict.fromkeys(keys, 0), 컴프리헨션 {k: v for …}(4-5)로 만들어요. 키는 <b>해시 가능</b>해야 하고(str, int, tuple — 1.0과 1은 같은 키), 값은 무엇이든 돼요. 내부는 <b>해시 테이블</b>이라 <b>d[k] 조회·대입·del d[k]·k in d가 평균 O(1)</b>. 같은 키에 다시 대입하면 <b>덮어써요</b>. 3.7부터 언어 규칙으로 <b>삽입 순서를 유지</b>해요(정렬은 아님). 순회: for k in d(키), <b>for k, v in d.items()</b>, d.values(). keys()·items()는 <b>뷰</b>라 딕셔너리 변경을 실시간 반영하고 집합 연산도 돼요. 순회 중 키 추가·삭제는 RuntimeError — list(d)로 사본을 순회해요.",
+      "<b>조회와 수정 메서드</b>: <b>d[k]</b> — 없으면 KeyError(꼭 있어야 하는 키), <b>d.get(k, default)</b> — 없으면 기본값(None)(선택적 키), <b>d.setdefault(k, [])</b> — 없으면 넣고 그 값을 반환(d.setdefault(k, []).append(x)), <b>d.pop(k, default)</b> — 꺼내며 삭제, popitem() — 마지막 항목, <b>update(other)</b>·<b>d1 | d2</b>(3.9+, 새 딕셔너리)·d1 |= d2·<b>{**d1, **d2}</b> — 병합(같은 키는 뒤가 이김 → 기본 설정 위에 사용자 설정 덮기). collections의 변형: <b>defaultdict(list)</b> — 없는 키 접근 시 기본값을 자동 생성(그룹핑: groups[key].append(item)), <b>Counter</b> — 개수 세기(Counter(words).most_common(3), 덧셈·뺄셈), OrderedDict — move_to_end 등 순서 조작(LRU 구현), ChainMap — 여러 딕셔너리를 겹쳐 조회(설정 계층).",
+      "<b>실무 활용</b>: 딕셔너리는 파이썬의 <b>만능 자료 구조</b>예요 — 객체의 속성(__dict__), 모듈 네임스페이스, 키워드 인자(**kwargs)가 모두 딕셔너리예요. <b>JSON</b>과 1:1로 대응해 API 요청·응답, 설정을 다루기 좋아요(json.loads → dict, 키는 항상 문자열). 패턴: 조회 테이블(코드 → 이름), 캐시(메모이제이션), 인덱스 만들기({u.id: u for u in users} — 리스트에서 반복 검색 대신), 그룹핑(defaultdict), 카운팅(Counter), 디스패치({'create': handle_create}[action], 2-1). 주의: 중첩 딕셔너리 d['a']['b']['c']는 KeyError가 쉬워 .get 연쇄나 구조화가 필요하고, '정해진 필드를 가진 데이터'를 딕셔너리로 계속 넘기면 오타·누락을 잡지 못하니 <b>TypedDict·dataclass·Pydantic</b>(6장, 10장)으로 모양을 고정해요.",
+    ],
+    points: [
+      "<b>해시 가능 키 → 값</b>, 조회 · 대입 · 삭제 · in <b>평균 O(1)</b>",
+      "<b>3.7+ 삽입 순서 유지</b>, items() · keys() 뷰",
+      "<b>d[k]</b>(KeyError) vs <b>get(k, 기본)</b> · setdefault · pop",
+      "<b>defaultdict · Counter</b> · OrderedDict · ChainMap",
+      "병합 <b>d1 | d2 · {**a, **b}</b>(뒤가 이김), JSON 대응, 모양은 TypedDict · dataclass",
+    ],
+    practice: [
+      { tag: "Django", text: "for item in items: product = Product.objects.get(id=item.pid) 대신 products = Product.objects.in_bulk(ids) — {id: 객체} 딕셔너리 — 로 한 번에 가져와 products[item.pid]로 조회하면 쿼리가 1번으로 줄어요." },
+      { tag: "React", text: "React의 객체 스프레드 {...defaults, ...props}와 파이썬의 {**defaults, **options}(또는 defaults | options)는 같은 개념이에요. 둘 다 뒤쪽 값이 이기고, 둘 다 얕은 병합이라 중첩 객체는 통째로 교체돼요." },
+    ],
+    tables: [{
+      title: "딕셔너리 조회 방법",
+      head: ["코드", "키가 없을 때"],
+      rows: [
+        ["d[k]", "KeyError"],
+        ["d.get(k)", "None"],
+        ["d.get(k, 0)", "0"],
+        ["d.setdefault(k, [])", "[] 를 넣고 반환"],
+        ["defaultdict(list)[k]", "[] 자동 생성"],
+        ["k in d", "False (존재 확인)"],
+      ],
+    }],
+    terms: [
+      ["딕셔너리", "해시 가능한 키를 값에 대응시키는 자료형"],
+      ["뷰 객체", "딕셔너리의 키·값·항목을 실시간으로 보여 주는 객체"],
+      ["defaultdict", "없는 키에 기본값을 자동 생성하는 딕셔너리"],
+      ["Counter", "원소의 개수를 세는 딕셔너리"],
+      ["삽입 순서", "키를 넣은 순서대로 순회되는 성질 (3.7+)"],
+    ],
+  },
+
+  /* ---------- 4-5 리스트 컴프리헨션 ---------- */
+  {
+    id: "comprehensions", file: "ch4/05-comprehensions.html",
+    title: "컴프리헨션",
+    summary: "컴프리헨션은 [식 for 변수 in 이터러블 if 조건] 형태로 리스트·딕셔너리·세트를 한 줄로 만드는 문법이다. map·filter와 append 루프보다 짧고 빠르다. 중첩은 for 순서대로 읽고, 두 단계를 넘거나 부수 효과가 있으면 일반 루프를 쓴다",
+    analogy: {
+      icon: "🏭", title: "공장 컨베이어 라인",
+      text: [
+        "컴프리헨션은 <b>공장 라인</b>이에요. 원재료가 벨트로 들어오면(for), <b>불량품은 걸러내고</b>(if), 남은 것을 <b>가공</b>해서(식) 상자에 담아요.",
+        "'<b>무엇을 담을지</b>'를 맨 앞에 쓰기 때문에 결과가 어떤 모양인지 한눈에 보여요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "src", kind: "box", label: "nums = [1, 2, 3, 4, 5, 6]", x: 20, y: 40, w: 250, h: 50, color: "blue" },
+        { id: "flt", kind: "box", label: "if n % 2 == 0", x: 310, y: 40, w: 160, h: 50, color: "orange" },
+        { id: "exp", kind: "box", label: "n * n", x: 510, y: 40, w: 100, h: 50, color: "purple" },
+        { id: "out", kind: "box", label: "[4, 16, 36]", x: 650, y: 40, w: 120, h: 50, color: "green" },
+        { id: "code", kind: "box", label: "[n * n for n in nums if n % 2 == 0]", x: 20, y: 125, w: 750, h: 44, color: "blue", hidden: true },
+        { id: "kinds", kind: "box", label: "{k: v for …} 딕셔너리 · {x for …} 세트", x: 20, y: 190, w: 750, h: 44, color: "orange", hidden: true },
+        { id: "nest", kind: "box", label: "중첩: [x for row in m for x in row]", x: 20, y: 255, w: 370, h: 44, color: "purple", hidden: true },
+        { id: "rule", kind: "box", label: "복잡하면 일반 루프", x: 410, y: 255, w: 360, h: 44, color: "red", hidden: true },
+      ],
+      links: [{ from: "src", to: "flt" }, { from: "flt", to: "exp" }, { from: "exp", to: "out" }],
+    },
+    steps: [
+      { title: "라인 흐름", text: "원소를 하나씩 꺼내(<b>for</b>), 조건으로 거르고(<b>if</b>), 식으로 가공해(<b>n * n</b>) 새 리스트에 담아요.",
+        do: [{ move: [{ path: "src flt exp out", label: "2", color: "green" }, { path: "src flt", label: "3 ✗", color: "red", delay: 900 }] }] },
+      { title: "문법", text: "<b>[식 for 변수 in 이터러블 if 조건]</b> — 결과의 모양(식)을 맨 앞에 써요. append 루프 3~4줄이 한 줄이 돼요.",
+        do: [{ show: "code" }, { hl: "code" }] },
+      { title: "딕셔너리 · 세트", text: "중괄호로 <b>{k: v for …}</b> 딕셔너리, <b>{x for …}</b> 세트 컴프리헨션도 돼요.",
+        do: [{ show: "kinds" }, { hl: "kinds" }] },
+      { title: "중첩", text: "for를 여러 개 쓰면 <b>바깥 루프부터 왼쪽→오른쪽</b> 순서로 읽어요. 2차원을 평탄화할 때 써요.",
+        do: [{ show: "nest" }, { hl: "nest" }] },
+      { title: "언제 쓰지 말까", text: "조건·중첩이 많아 읽기 어렵거나, 출력·저장 같은 <b>부수 효과</b>가 목적이면 <b>일반 for 루프</b>가 나아요.",
+        do: [{ show: "rule" }, { hl: "rule" }] },
+    ],
+    explain: [
+      "<b>문법</b>: <b>[expression for item in iterable if condition]</b> — 이터러블에서 원소를 꺼내, 조건이 참인 것만, 식을 계산해 새 리스트로 모아요. result = []; for n in nums: if n % 2 == 0: result.append(n * n)과 같지만 더 짧고, append 메서드 조회가 없어 <b>보통 더 빨라요</b>. 조건으로 '거르기'가 아니라 '값 바꾸기'를 하려면 조건 표현식을 <b>앞</b>에 써요: ['짝' if n % 2 == 0 else '홀' for n in nums](if-else는 앞, 필터용 if는 뒤). 변수는 컴프리헨션 안에서만 보이는 별도 스코프라 바깥 변수를 덮지 않아요(파이썬 3). 바다코끼리 연산자로 계산값을 재사용: [y for x in xs if (y := f(x)) is not None].",
+      "<b>종류와 중첩</b>: <b>딕셔너리 컴프리헨션</b> {u.id: u for u in users}(인덱스 만들기), {k: v for k, v in d.items() if v is not None}(필터), {v: k for k, v in d.items()}(키·값 뒤집기); <b>세트 컴프리헨션</b> {email.lower() for email in emails}(정규화 + 중복 제거); 괄호로 쓰면 리스트가 아니라 <b>제너레이터 표현식</b>(4-6)이에요(튜플 컴프리헨션은 없음 — tuple(x for …)). <b>중첩 for</b>는 일반 루프를 쓴 순서 그대로 왼쪽에서 오른쪽으로 읽어요: [x for row in matrix for x in row](평탄화 — for row 먼저), [(a, b) for a in A for b in B](곱집합 — itertools.product도 가능). 2차원 생성은 컴프리헨션 안에 컴프리헨션: [[0] * cols for _ in range(rows)](4-1 함정 회피).",
+      "<b>좋은 사용법</b>: 컴프리헨션은 '<b>무엇을 만드는지</b>'가 보이는 선언적 문법이라, 한 줄에 읽히는 정도 — for 하나 + if 하나, 많아야 for 둘 — 까지만 써요. 그 이상이거나 조건이 복잡하면 일반 루프나 헬퍼 함수로 분리(def is_valid(x): …; [x for x in xs if is_valid(x)]). <b>부수 효과</b>를 위해 쓰지 않아요 — [print(x) for x in xs]는 쓸데없는 None 리스트를 만들어요. 결과를 한 번 순회하고 버리거나 sum·any·max에 넘길 거면 리스트를 만들지 말고 <b>제너레이터 표현식</b>을 써서 메모리를 아껴요: sum(x * x for x in xs). map·filter와 비교하면 람다가 필요한 경우엔 컴프리헨션이 더 읽기 쉽고, 이미 있는 함수를 적용할 땐 map(str, nums)도 간결해요.",
+    ],
+    points: [
+      "<b>[식 for x in it if 조건]</b> — 결과 모양을 맨 앞에",
+      "append 루프보다 <b>짧고 빠름</b>, 값 바꾸기는 <b>a if c else b를 앞</b>에",
+      "<b>{k: v for …}</b> 딕셔너리 · <b>{x for …}</b> 세트 · ( )는 제너레이터",
+      "중첩 for는 <b>바깥부터 왼→오</b>: [x for row in m for x in row]",
+      "복잡하거나 <b>부수 효과</b>면 일반 루프, 한 번 쓰면 제너레이터",
+    ],
+    practice: [
+      { tag: "Django", text: "템플릿에 넘길 선택지를 [{'value': c.id, 'label': c.name} for c in categories]로 만들기 전에, 같은 일을 Category.objects.values('id', 'name')가 DB에서 바로 해 줄 수 있는지 확인하세요. 컴프리헨션은 DB에서 못 하는 가공에 써요." },
+      { tag: "React", text: "React의 items.filter(x => x.active).map(x => x.name)은 파이썬에서 [x.name for x in items if x.active] 한 줄이에요. 필터와 변환을 한 번의 순회로 처리해요." },
+    ],
+    tables: [{
+      title: "컴프리헨션 형태",
+      head: ["형태", "결과", "예"],
+      rows: [
+        ["[식 for x in it]", "list", "[x * 2 for x in xs]"],
+        ["[x for x in it if c]", "list (필터)", "[x for x in xs if x > 0]"],
+        ["{k: v for …}", "dict", "{u.id: u for u in users}"],
+        ["{x for …}", "set", "{e.lower() for e in emails}"],
+        ["(x for …)", "제너레이터", "sum(x for x in xs)"],
+      ],
+    }],
+    terms: [
+      ["컴프리헨션", "이터러블로부터 컬렉션을 한 줄로 만드는 문법"],
+      ["필터 조건", "컴프리헨션 끝의 if로 원소를 거르는 조건"],
+      ["평탄화", "중첩 리스트를 한 단계 리스트로 펼치는 것"],
+      ["선언적", "어떻게보다 무엇을 만드는지 기술하는 방식"],
+      ["부수 효과", "값 계산 외에 출력·저장 등 바깥 상태를 바꾸는 동작"],
+    ],
+  },
+
+  /* ---------- 4-6 제너레이터 표현식 ---------- */
+  {
+    id: "genexp", file: "ch4/06-generators.html",
+    title: "제너레이터",
+    summary: "제너레이터는 값을 미리 모두 만들지 않고 요청될 때 하나씩 만드는 지연 이터레이터다. (식 for …) 표현식과 yield를 쓰는 제너레이터 함수로 만들며, 메모리를 거의 쓰지 않고 무한 스트림도 표현할 수 있다. 단 한 번만 순회할 수 있다",
+    analogy: {
+      icon: "🍣", title: "주문하면 바로 쥐는 초밥",
+      text: [
+        "리스트 컴프리헨션은 초밥 <b>100접시를 미리 다 만들어</b> 테이블에 깔아 두는 거예요. 자리가 많이 필요해요.",
+        "제너레이터는 '<b>다음!</b>' 할 때마다 <b>한 접시씩 쥐어 주는</b> 셰프예요. 자리는 한 접시면 충분하지만, 이미 먹은 접시를 다시 받을 순 없어요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "lc", kind: "box", label: "[x*x for x in range(10**7)]", x: 20, y: 30, w: 330, h: 50, color: "red" },
+        { id: "mem", kind: "box", label: "1천만 개 전부 메모리 (수백 MB)", x: 420, y: 30, w: 350, h: 50, color: "red" },
+        { id: "ge", kind: "box", label: "(x*x for x in range(10**7))", x: 20, y: 110, w: 330, h: 50, color: "green", hidden: true },
+        { id: "one", kind: "box", label: "next() 때마다 1개 (수백 바이트)", x: 420, y: 110, w: 350, h: 50, color: "green", hidden: true },
+        { id: "yld", kind: "box", label: "def read_rows(): … yield row (일시 정지 · 재개)", x: 20, y: 190, w: 750, h: 44, color: "purple", hidden: true },
+        { id: "once", kind: "box", label: "한 번만 순회 가능", x: 20, y: 255, w: 370, h: 44, color: "orange", hidden: true },
+        { id: "pipe", kind: "box", label: "sum · any · max에 바로 · 파이프라인", x: 410, y: 255, w: 360, h: 44, color: "blue", hidden: true },
+      ],
+      links: [{ from: "lc", to: "mem" }, { id: "lg", from: "ge", to: "one", hidden: true }],
+    },
+    steps: [
+      { title: "다 만들기", text: "리스트 컴프리헨션은 결과를 <b>한꺼번에</b> 만들어 메모리에 올려요. 1천만 개면 수백 MB예요.",
+        do: [{ hl: "lc mem" }] },
+      { title: "하나씩 만들기", text: "괄호 <b>( )</b>로 쓰면 <b>제너레이터 표현식</b> — 값이 <b>요청될 때마다 하나씩</b> 계산돼 메모리를 거의 안 써요.",
+        do: [{ show: "ge one lg" }, { move: { path: "ge one", label: "next()", color: "green" } }] },
+      { title: "yield 함수", text: "함수 안에 <b>yield</b>가 있으면 제너레이터 함수예요. yield에서 <b>멈췄다가</b> 다음 요청 때 그 자리부터 이어서 실행해요.",
+        do: [{ show: "yld" }, { hl: "yld" }] },
+      { title: "한 번만", text: "제너레이터는 <b>소진</b>되면 끝이에요. 두 번 순회하면 두 번째는 비어 있어요. 여러 번 필요하면 리스트로.",
+        do: [{ show: "once" }, { hl: "once" }] },
+      { title: "파이프라인", text: "<b>sum(x for x in …)</b>처럼 함수에 바로 넘기고, 제너레이터를 이어 붙여 <b>파일 → 필터 → 변환</b> 파이프라인을 만들어요.",
+        do: [{ show: "pipe" }, { hl: "pipe" }] },
+    ],
+    explain: [
+      "<b>지연 평가</b>: 리스트 컴프리헨션 [f(x) for x in xs]는 즉시 모든 결과를 계산해 리스트에 담지만, <b>제너레이터 표현식 (f(x) for x in xs)</b>는 '나중에 하나씩 계산할 약속'만 만들어요. next()가 호출될 때(for 루프가 내부적으로 호출) 다음 값 하나를 계산해 돌려주고, 끝나면 StopIteration을 일으켜요(4-7). 그래서 원소가 아무리 많아도 메모리는 일정하고, 첫 결과가 바로 나오며, 중간에 멈추면(any가 True를 찾음, break) 나머지는 계산조차 하지 않아요. 함수에 유일한 인자로 넘길 땐 괄호를 생략해요: <b>sum(x * x for x in nums)</b>, any(u.is_admin for u in users), max(len(l) for l in lines), ','.join(str(n) for n in nums), set(…), dict((k, v) for …).",
+      "<b>제너레이터 함수와 yield</b>: 함수 본문에 <b>yield</b>가 하나라도 있으면 호출해도 본문이 실행되지 않고 <b>제너레이터 객체</b>가 반환돼요. next()를 부르면 다음 yield까지 실행해 그 값을 내보내고 <b>지역 변수·실행 위치를 보존한 채 멈춰요</b>. 다시 next()하면 그 자리부터 이어 가요. 예: def read_large(path): with open(path) as f: for line in f: if line.strip(): yield parse(line). <b>yield from 다른_이터러블</b>은 하위 제너레이터의 값을 그대로 위임해요(재귀 트리 순회에 유용). 무한 시퀀스도 가능: def ids(): n = 0; while True: n += 1; yield n — 필요한 만큼만 꺼내요(itertools.islice). return 값은 StopIteration.value로 전달되고, send()·throw()는 코루틴 역사의 흔적이에요(지금은 async/await, 9장).",
+      "<b>쓰임과 주의</b>: <b>대용량 처리</b> — 수 GB 파일·DB 커서·API 페이지를 한 덩어리씩 읽어 처리(Django queryset.iterator(), boto3 paginator), <b>파이프라인</b> — lines = read(f) → rows = (parse(l) for l in lines) → valid = (r for r in rows if r.ok) → 각 단계가 한 건씩 흘러가는 스트림, <b>무한·생성 시퀀스</b>, <b>itertools</b>(chain, islice, groupby, batched(3.12+) 등)와 조합. 주의: (1) <b>한 번만 순회</b> 가능 — 소진 후 다시 돌면 빈 결과(여러 번 쓰면 list()로 구체화하거나 다시 생성), (2) len()·인덱싱 불가, (3) 디버깅 시 print(gen)은 &lt;generator object&gt;만 보임, (4) 제너레이터 안에서 연 파일·연결은 끝까지 소비해야 닫히므로 중간에 버리면 정리가 늦어질 수 있어요(with와 함께, 또는 close()). 작은 데이터를 여러 번 쓸 땐 그냥 리스트가 더 단순해요.",
+    ],
+    points: [
+      "<b>(식 for …)</b> = 지연 평가, 요청 시 <b>하나씩</b>, 메모리 일정",
+      "함수 인자면 괄호 생략: <b>sum(x for x in xs)</b> · any · max · join",
+      "<b>yield</b> 있는 함수 = 제너레이터 함수, <b>멈췄다 재개</b>",
+      "<b>yield from</b> 위임, 무한 시퀀스 + <b>islice</b>",
+      "<b>한 번만 순회</b> · len 없음, 대용량 · 파이프라인 · itertools",
+    ],
+    practice: [
+      { tag: "Django", text: "수십만 건을 CSV로 내보낼 때 Order.objects.all()을 그냥 순회하면 결과 캐시에 전부 올라가요. .iterator(chunk_size=2000)로 스트리밍하고, StreamingHttpResponse(행을 yield하는 제너레이터)로 응답하면 메모리를 일정하게 유지할 수 있어요." },
+      { tag: "AWS", text: "def iter_objects(bucket, prefix): for page in paginator.paginate(Bucket=bucket, Prefix=prefix): yield from page.get('Contents', []) 처럼 제너레이터로 감싸면, 호출하는 쪽은 페이지 처리를 몰라도 for obj in iter_objects(...)로 끝까지 순회할 수 있어요." },
+    ],
+    tables: [{
+      title: "리스트 vs 제너레이터",
+      head: ["항목", "리스트 컴프리헨션", "제너레이터"],
+      rows: [
+        ["계산 시점", "즉시 전부", "요청될 때 하나씩"],
+        ["메모리", "원소 수에 비례", "거의 일정"],
+        ["순회 횟수", "여러 번", "한 번"],
+        ["len · 인덱스", "가능", "불가"],
+        ["적합", "작고 여러 번 쓰는 데이터", "대용량 · 스트림 · 한 번 소비"],
+      ],
+    }],
+    terms: [
+      ["제너레이터", "값을 요청될 때마다 하나씩 만드는 이터레이터"],
+      ["지연 평가", "값이 실제로 필요할 때까지 계산을 미루는 방식"],
+      ["yield", "값을 내보내고 실행을 일시 정지하는 키워드"],
+      ["yield from", "다른 이터러블의 값을 그대로 위임하는 문법"],
+      ["소진", "이터레이터가 더 이상 값을 내지 않는 상태"],
+    ],
+  },
+
+  /* ---------- 4-7 이터레이터 ---------- */
+  {
+    id: "iterators", file: "ch4/07-iterators.html",
+    title: "이터레이터 프로토콜",
+    summary: "이터러블은 iter()로 이터레이터를 내주는 객체이고, 이터레이터는 next()로 다음 값을 주다 끝나면 StopIteration을 일으키는 객체다. for 문·언패킹·컴프리헨션이 모두 이 프로토콜 위에서 동작하며, __iter__·__next__를 구현하거나 제너레이터로 직접 만들 수 있다",
+    analogy: {
+      icon: "📚", title: "책과 책갈피",
+      text: [
+        "<b>책(이터러블)</b>은 내용을 담고 있고, <b>책갈피(이터레이터)</b>는 '지금 어디까지 읽었는지'를 기억해요.",
+        "같은 책에 책갈피를 여러 개 꽂으면 각자 따로 읽을 수 있어요. 책갈피가 마지막 페이지를 지나면 '<b>끝(StopIteration)</b>'이에요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "able", kind: "box", label: "이터러블 [10, 20, 30]", x: 20, y: 50, w: 220, h: 50, color: "blue" },
+        { id: "tor", kind: "box", label: "이터레이터 (위치 기억)", x: 300, y: 50, w: 220, h: 50, color: "orange" },
+        { id: "val", kind: "box", label: "10 → 20 → 30", x: 580, y: 50, w: 190, h: 50, color: "green" },
+        { id: "stop", kind: "box", label: "StopIteration → for 종료", x: 580, y: 130, w: 190, h: 44, color: "red", hidden: true },
+        { id: "for", kind: "box", label: "for x in it: = iter() + next() 반복 + StopIteration 처리", x: 20, y: 200, w: 750, h: 44, color: "purple", hidden: true },
+        { id: "impl", kind: "box", label: "__iter__ · __next__ 구현", x: 20, y: 265, w: 370, h: 44, color: "blue", hidden: true },
+        { id: "itools", kind: "box", label: "itertools: chain · islice · groupby", x: 410, y: 265, w: 360, h: 44, color: "green", hidden: true },
+      ],
+      links: [{ from: "able", to: "tor" }, { from: "tor", to: "val" }, { id: "ls", from: "tor", to: "stop", hidden: true }],
+    },
+    steps: [
+      { title: "iter()", text: "<b>iter(이터러블)</b>은 '현재 위치'를 기억하는 <b>이터레이터</b>를 만들어요. 리스트 자체는 위치를 모르는 이터러블이에요.",
+        do: [{ move: { path: "able tor", label: "iter()", color: "blue" } }] },
+      { title: "next()", text: "<b>next(이터레이터)</b>를 부를 때마다 다음 값을 하나씩 줘요.",
+        do: [{ move: { path: "tor val", label: "next()", color: "green" } }] },
+      { title: "StopIteration", text: "더 줄 값이 없으면 <b>StopIteration</b> 예외를 일으켜 '끝'을 알려요. next(it, 기본값)은 예외 대신 기본값을 줘요.",
+        do: [{ show: "stop ls" }, { hl: "stop" }] },
+      { title: "for의 정체", text: "<b>for 문</b>은 iter()로 이터레이터를 얻고 next()를 반복하다 StopIteration에서 멈추는 문법이에요. 언패킹·컴프리헨션도 같아요.",
+        do: [{ show: "for" }, { hl: "for" }] },
+      { title: "직접 만들기", text: "<b>__iter__·__next__</b>를 구현하거나 제너레이터(4-6)로 만들어요. 조합 도구는 <b>itertools</b>에 있어요.",
+        do: [{ show: "impl itools" }, { hl: "impl itools" }] },
+    ],
+    explain: [
+      "<b>두 개념의 구분</b>: <b>이터러블(iterable)</b>은 '순회할 수 있는 것' — __iter__()를 구현해 iter(obj)가 이터레이터를 돌려주는 객체예요(list, tuple, str, dict, set, range, 파일, 제너레이터 등). <b>이터레이터(iterator)</b>는 '순회 중인 상태' — <b>__next__()</b>로 다음 값을 주고, 값이 없으면 <b>StopIteration</b>을 일으키며, 자기 자신을 반환하는 __iter__()도 가져요. 리스트는 이터러블이지만 이터레이터가 아니라서 next([1, 2])는 TypeError이고, iter()를 부를 때마다 <b>새로운 독립 이터레이터</b>가 생겨 여러 번 순회할 수 있어요. 반면 이터레이터(파일 객체, 제너레이터, map·zip·filter 결과)는 자기 자신이 상태라서 <b>한 번 소진되면 끝</b>이에요 — zip 결과를 두 번 쓰려다 두 번째가 빈 것도 이 이유예요.",
+      "<b>for 문의 정체</b>: for x in obj: body는 대략 it = iter(obj); while True: try: x = next(it) except StopIteration: break; body 와 같아요. <b>for, 언패킹(a, b = obj), 컴프리헨션, in 연산자, list()·tuple()·sum()·sorted()·max()·join()·dict()·zip()·enumerate()</b> 같은 수많은 곳이 이 같은 <b>이터레이터 프로토콜</b>을 써요. 그래서 내가 만든 클래스에 __iter__만 구현하면 이 모든 기능과 자동으로 호환돼요(덕 타이핑, 6장). next(it, default)는 끝일 때 예외 대신 기본값을 주므로 '첫 번째로 조건에 맞는 것 찾기'에 편해요: first_admin = next((u for u in users if u.is_admin), None). 주의: map·filter·zip·dict.items() 같은 것들이 리스트가 아니라 지연 이터레이터·뷰를 반환한다는 걸 기억하세요(파이썬 2와의 차이).",
+      "<b>직접 구현과 itertools</b>: 클래스로 — class Countdown: def __init__(self, n): self.n = n / def __iter__(self): return self / def __next__(self): if self.n <= 0: raise StopIteration; self.n -= 1; return self.n + 1. 하지만 대부분 <b>제너레이터 함수</b>(4-6)가 같은 일을 훨씬 짧게 해 줘요(__iter__에서 yield하면 컬렉션 클래스가 매번 새 이터레이터를 주는 이터러블이 됨). 표준 라이브러리 <b>itertools</b>는 이터레이터 조합 도구 모음이에요: <b>chain</b>(이어 붙이기), <b>islice</b>(이터레이터 슬라이스), count·cycle·repeat(무한), <b>groupby</b>(연속된 같은 키 묶기 — 먼저 정렬 필요), product·permutations·combinations, accumulate(누적합), pairwise(3.10+), <b>batched</b>(3.12+, n개씩 묶기 — 벌크 처리), tee(복제), zip_longest. 모두 지연 평가라 대용량 스트림에도 안전해요.",
+    ],
+    points: [
+      "<b>이터러블</b>: iter()로 이터레이터 제공 (여러 번 순회)",
+      "<b>이터레이터</b>: next()로 다음 값, 끝이면 <b>StopIteration</b>, 한 번 소진",
+      "<b>for · 언패킹 · 컴프리헨션 · sum · join</b> 모두 이 프로토콜",
+      "<b>next(gen, None)</b>으로 첫 일치 찾기, map · zip · filter는 지연 이터레이터",
+      "직접 구현은 <b>__iter__ · __next__</b> 또는 제너레이터, <b>itertools</b>(chain · islice · groupby · batched)",
+    ],
+    practice: [
+      { tag: "Django", text: "대량 생성 시 for batch in itertools.batched(rows, 1000): Model.objects.bulk_create([Model(**r) for r in batch]) 처럼 1000건씩 묶으면 메모리와 쿼리 크기를 함께 조절할 수 있어요(batched는 3.12+, 이전 버전은 islice로 구현)." },
+      { tag: "실무", text: "zip(a, b)의 결과를 변수에 담아 한 번 for로 돌린 뒤 다시 list()로 만들면 빈 리스트가 나와요. map·filter·zip·제너레이터는 한 번 쓰면 소진되니, 여러 번 쓸 거면 처음부터 list()로 구체화하세요." },
+    ],
+    tables: [{
+      title: "이터러블 vs 이터레이터",
+      head: ["항목", "이터러블", "이터레이터"],
+      rows: [
+        ["필수 메서드", "__iter__", "__iter__ + __next__"],
+        ["예", "list · str · dict · range", "파일 · 제너레이터 · map · zip"],
+        ["next() 호출", "불가 (TypeError)", "가능"],
+        ["여러 번 순회", "가능 (매번 새 이터레이터)", "한 번 (소진)"],
+      ],
+    }],
+    terms: [
+      ["이터러블", "iter()로 이터레이터를 만들 수 있는 객체"],
+      ["이터레이터", "next()로 값을 하나씩 내주고 위치를 기억하는 객체"],
+      ["StopIteration", "이터레이터에 더 이상 값이 없음을 알리는 예외"],
+      ["이터레이터 프로토콜", "__iter__·__next__로 순회를 정의하는 규약"],
+      ["itertools", "이터레이터 조합 도구를 모은 표준 모듈"],
+    ],
+  },
+];

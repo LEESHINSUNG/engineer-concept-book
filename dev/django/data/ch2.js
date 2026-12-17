@@ -1,0 +1,506 @@
+/* 챕터 2. 프로젝트 구조와 URL */
+window.BOOK.chapters.find((c) => c.id === "ch2").concepts = [
+  /* ---------- 2-1 manage.py ---------- */
+  {
+    id: "manage-py", file: "ch2/01-manage-py.html",
+    title: "manage.py와 관리 명령",
+    summary: "manage.py는 프로젝트의 설정 모듈(DJANGO_SETTINGS_MODULE)을 지정해 django-admin을 실행하는 진입점이다. runserver·migrate·makemigrations·createsuperuser·shell·test·collectstatic 같은 관리 명령을 제공하고, 앱의 management/commands/에 직접 명령을 만들어 배치 작업에 쓴다",
+    analogy: {
+      icon: "🎛️", title: "건물 관리실 조작판",
+      text: [
+        "manage.py는 건물(프로젝트)의 <b>관리실 조작판</b>이에요. 버튼마다 '<b>엘리베이터 점검(migrate)</b>', '<b>출입증 발급(createsuperuser)</b>' 같은 일이 붙어 있어요.",
+        "이 조작판은 <b>이 건물의 설정</b>을 알고 있어서, 어느 건물인지 따로 말하지 않아도 돼요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "mp", kind: "box", label: "python manage.py <명령>", x: 20, y: 120, w: 250, h: 50, color: "blue" },
+        { id: "env", kind: "box", label: "DJANGO_SETTINGS_MODULE = config.settings", x: 320, y: 40, w: 450, h: 44, color: "purple" },
+        { id: "core", kind: "box", label: "django-admin 실행 → django.setup()", x: 320, y: 120, w: 450, h: 50, color: "green", hidden: true },
+        { id: "cmds", kind: "box", label: "runserver · migrate · makemigrations · shell · test", x: 20, y: 205, w: 750, h: 40, color: "orange", hidden: true },
+        { id: "more", kind: "box", label: "createsuperuser · collectstatic · check · dbshell", x: 20, y: 250, w: 370, h: 40, color: "orange", hidden: true },
+        { id: "own", kind: "box", label: "앱/management/commands/*.py", x: 410, y: 250, w: 360, h: 40, color: "red", hidden: true },
+      ],
+      links: [{ from: "mp", to: "env" }, { id: "lc", from: "mp", to: "core", hidden: true }],
+    },
+    steps: [
+      { title: "설정 지정", text: "manage.py는 먼저 <b>DJANGO_SETTINGS_MODULE</b>을 이 프로젝트의 settings로 지정해요.",
+        do: [{ move: { path: "mp env", label: "설정", color: "purple" } }] },
+      { title: "django-admin 실행", text: "그다음 <b>django-admin과 같은 명령 실행기</b>를 호출해 Django를 초기화하고 명령을 실행해요.",
+        do: [{ show: "core lc" }, { hl: "core" }] },
+      { title: "자주 쓰는 명령", text: "<b>runserver, makemigrations, migrate, shell, test</b>가 일상적으로 가장 많이 써요.",
+        do: [{ show: "cmds" }, { hl: "cmds" }] },
+      { title: "운영 명령", text: "<b>createsuperuser, collectstatic, check --deploy, dbshell, showmigrations</b> 등도 있어요. python manage.py help로 전체를 봐요.",
+        do: [{ show: "more" }, { hl: "more" }] },
+      { title: "직접 만들기", text: "앱의 <b>management/commands/</b>에 BaseCommand를 만들면 python manage.py 내명령으로 배치 작업을 실행해요.",
+        do: [{ show: "own" }, { hl: "own" }] },
+    ],
+    explain: [
+      "<b>manage.py의 정체</b>: startproject가 만든 manage.py는 몇 줄짜리 스크립트예요 — os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')로 <b>이 프로젝트의 설정 모듈</b>을 지정한 뒤 django.core.management.execute_from_command_line(sys.argv)를 호출해요. 즉 <b>django-admin과 같은 명령 실행기</b>인데 설정이 미리 지정돼 있어서 편해요(django-admin을 쓰려면 --settings나 환경 변수가 필요). 명령이 실행되면 django.setup()으로 설정을 읽고 INSTALLED_APPS의 앱들을 로드(AppConfig.ready 실행)해요. 그래서 settings에 오류가 있으면 어떤 명령이든 같은 오류로 실패해요. 환경별 설정을 쓰면 DJANGO_SETTINGS_MODULE=config.settings.prod python manage.py migrate처럼 바꿔 실행해요.",
+      "<b>자주 쓰는 관리 명령</b>: 개발 — <b>runserver</b>(1-7), <b>shell</b>(2-3), <b>makemigrations</b>(모델 변경을 마이그레이션 파일로), <b>migrate</b>(DB에 적용), showmigrations(적용 상태), sqlmigrate app 0001(실행될 SQL 보기), <b>test</b>(14장), startapp. 운영 — <b>createsuperuser</b>, <b>collectstatic</b>(정적 파일 수집, 4장), <b>check</b>(설정·모델 점검 — --deploy로 운영 보안 점검, 16장), dbshell(DB 클라이언트 접속), changepassword, clearsessions(만료 세션 정리), dumpdata·loaddata(픽스처, 14장), diffsettings(기본값과 다른 설정만 출력), sendtestemail. python manage.py help로 앱별 명령 전체를, help 명령명으로 옵션을 봐요. 설치한 앱도 명령을 추가해요(예: debug toolbar, celery, django-extensions의 shell_plus·show_urls).",
+      "<b>커스텀 관리 명령</b>: 정기 배치·데이터 이전·운영 스크립트는 독립 파이썬 스크립트 대신 <b>관리 명령</b>으로 만들면 Django 설정·ORM·로깅을 그대로 쓸 수 있어요. 앱 안에 management/commands/close_expired_orders.py를 만들고 class Command(BaseCommand): help = '…'; def add_arguments(self, parser): parser.add_argument('--days', type=int, default=7); parser.add_argument('--dry-run', action='store_true'); def handle(self, *args, **options): …. 실행은 python manage.py close_expired_orders --days 3. 팁: (1) 출력은 self.stdout.write(self.style.SUCCESS('완료'))(테스트에서 캡처 가능), (2) 실패는 CommandError를 raise해 0이 아닌 종료 코드로, (3) --dry-run 옵션으로 실제 변경 없이 확인, (4) 대량 처리는 iterator()·bulk_update(8장), (5) cron·systemd timer·ECS 예약 작업·Celery beat(12장)에서 호출, (6) 코드에서 호출은 call_command('migrate').",
+    ],
+    points: [
+      "manage.py = <b>DJANGO_SETTINGS_MODULE 지정 + django-admin 실행기</b>",
+      "명령 실행 시 <b>django.setup()</b> → 설정 · 앱 로드 (settings 오류면 전부 실패)",
+      "개발: <b>runserver · shell · makemigrations · migrate · test</b> · sqlmigrate",
+      "운영: <b>createsuperuser · collectstatic · check --deploy</b> · dbshell · help",
+      "커스텀: <b>management/commands/</b> + BaseCommand · add_arguments · handle · CommandError",
+    ],
+    practice: [
+      { tag: "Django", text: "매일 밤 미결제 주문을 정리하는 작업을 cron에서 독립 스크립트로 돌리면 Django 설정 로딩을 직접 챙겨야 해요. orders/management/commands/close_unpaid.py로 만들면 python manage.py close_unpaid --dry-run으로 먼저 확인하고, 테스트에선 call_command로 검증할 수 있어요." },
+      { tag: "AWS", text: "ECS에 배포할 때 마이그레이션은 웹 컨테이너 시작 명령에 넣지 말고, 같은 이미지로 python manage.py migrate만 실행하는 일회성 태스크(run-task)를 배포 파이프라인에서 먼저 돌리세요. 여러 컨테이너가 동시에 migrate하는 충돌을 피할 수 있어요." },
+    ],
+    tables: [{
+      title: "자주 쓰는 관리 명령",
+      head: ["명령", "용도"],
+      rows: [
+        ["makemigrations · migrate", "모델 변경 기록 · DB 적용"],
+        ["showmigrations · sqlmigrate", "적용 상태 · 실행될 SQL"],
+        ["shell · dbshell", "파이썬 셸 · DB 클라이언트"],
+        ["createsuperuser · changepassword", "관리자 계정"],
+        ["collectstatic", "정적 파일 수집"],
+        ["check --deploy", "운영 보안 설정 점검"],
+      ],
+    }],
+    terms: [
+      ["manage.py", "프로젝트 설정을 지정해 관리 명령을 실행하는 스크립트"],
+      ["django-admin", "Django의 명령줄 관리 도구"],
+      ["DJANGO_SETTINGS_MODULE", "사용할 설정 모듈을 지정하는 환경 변수"],
+      ["관리 명령", "manage.py로 실행하는 Django 명령"],
+      ["BaseCommand", "커스텀 관리 명령의 기반 클래스"],
+    ],
+  },
+
+  /* ---------- 2-2 settings.py ---------- */
+  {
+    id: "settings", file: "ch2/02-settings.html",
+    title: "settings.py",
+    summary: "settings.py는 프로젝트의 모든 설정을 담은 파이썬 모듈이다. DEBUG·SECRET_KEY·ALLOWED_HOSTS·INSTALLED_APPS·MIDDLEWARE·DATABASES·TEMPLATES·STATIC 같은 핵심 항목이 있고, 비밀 값은 환경 변수로 주입한다. 환경(개발·테스트·운영)별로 설정을 나누고 django.conf.settings로 읽는다",
+    analogy: {
+      icon: "🗂️", title: "건물 운영 매뉴얼",
+      text: [
+        "settings.py는 건물의 <b>운영 매뉴얼</b>이에요. 어떤 매장이 입점했는지(INSTALLED_APPS), 출입 검사 순서(MIDDLEWARE), 창고 위치(DATABASES)가 적혀 있어요.",
+        "단, <b>금고 비밀번호(SECRET_KEY)</b>는 매뉴얼에 적지 않고 따로 보관(환경 변수)해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "sec", kind: "box", label: "DEBUG · SECRET_KEY · ALLOWED_HOSTS", x: 20, y: 25, w: 370, h: 44, color: "red" },
+        { id: "apps", kind: "box", label: "INSTALLED_APPS · MIDDLEWARE", x: 410, y: 25, w: 360, h: 44, color: "green" },
+        { id: "db", kind: "box", label: "DATABASES · CACHES", x: 20, y: 90, w: 370, h: 44, color: "blue", hidden: true },
+        { id: "tpl", kind: "box", label: "TEMPLATES · STATIC_* · MEDIA_*", x: 410, y: 90, w: 360, h: 44, color: "orange", hidden: true },
+        { id: "env", kind: "box", label: "비밀은 환경 변수 (django-environ · .env)", x: 20, y: 160, w: 750, h: 44, color: "purple", hidden: true },
+        { id: "split", kind: "box", label: "settings/base.py · dev.py · prod.py", x: 20, y: 225, w: 370, h: 44, color: "green", hidden: true },
+        { id: "read", kind: "box", label: "from django.conf import settings", x: 410, y: 225, w: 360, h: 44, color: "blue", hidden: true },
+      ],
+      links: [],
+    },
+    steps: [
+      { title: "보안 핵심", text: "<b>DEBUG</b>(운영은 False), <b>SECRET_KEY</b>(서명 키, 비밀), <b>ALLOWED_HOSTS</b>(허용 도메인)가 가장 중요해요.",
+        do: [{ hl: "sec" }] },
+      { title: "구성", text: "<b>INSTALLED_APPS</b>(사용할 앱)와 <b>MIDDLEWARE</b>(요청이 거치는 순서)가 프로젝트의 뼈대예요.",
+        do: [{ hl: "apps" }] },
+      { title: "자원", text: "<b>DATABASES, CACHES, TEMPLATES, STATIC·MEDIA</b> 경로처럼 외부 자원과 파일 위치를 정해요.",
+        do: [{ show: "db tpl" }, { hl: "db tpl" }] },
+      { title: "비밀 분리", text: "비밀번호·키는 코드에 쓰지 않고 <b>환경 변수</b>(.env, Secrets Manager)로 주입해요.",
+        do: [{ show: "env" }, { hl: "env" }] },
+      { title: "환경별 · 읽기", text: "<b>base·dev·prod</b>로 나누고, 코드에선 settings.py를 import하지 말고 <b>django.conf.settings</b>로 읽어요.",
+        do: [{ show: "split read" }, { hl: "split read" }] },
+    ],
+    explain: [
+      "<b>핵심 설정</b>: settings.py는 <b>평범한 파이썬 모듈</b>이고, 대문자 이름의 변수가 설정이에요. 보안 — <b>DEBUG</b>(True면 상세 오류 페이지·정적 파일 자동 서빙 — 운영에선 반드시 False), <b>SECRET_KEY</b>(세션·CSRF·비밀번호 재설정 토큰·서명 쿠키에 쓰이는 비밀 — 유출되면 세션 위조 가능), <b>ALLOWED_HOSTS</b>(응답할 Host 헤더 목록 — DEBUG=False면 필수, 헤더 위조 공격 방지), CSRF_TRUSTED_ORIGINS(다른 출처 HTTPS 폼), SECURE_*·SESSION_COOKIE_SECURE(HTTPS 관련, 16장). 구성 — <b>INSTALLED_APPS</b>(1-6), <b>MIDDLEWARE</b>(위에서 아래로 요청, 아래에서 위로 응답 — 순서가 의미를 가짐, 11장), ROOT_URLCONF(2-5), WSGI_APPLICATION.",
+      "<b>자원과 기타 설정</b>: <b>DATABASES</b>(ENGINE·NAME·USER·HOST·CONN_MAX_AGE, 7장), CACHES(12장), <b>TEMPLATES</b>(DIRS·APP_DIRS·context_processors, 4장), <b>STATIC_URL·STATIC_ROOT·STATICFILES_DIRS</b>, MEDIA_URL·MEDIA_ROOT(업로드, 4장), STORAGES(5.x — 정적·미디어 저장 백엔드), AUTH_USER_MODEL(10장), AUTH_PASSWORD_VALIDATORS, LANGUAGE_CODE·TIME_ZONE·USE_TZ(USE_TZ=True로 DB에 UTC 저장, 11장), LOGGING(13장), DEFAULT_AUTO_FIELD(BigAutoField 권장), EMAIL_*. 설정하지 않은 항목은 django/conf/global_settings.py의 기본값이 쓰여요. python manage.py diffsettings로 기본값과 다른 것만 볼 수 있어요.",
+      "<b>비밀 분리와 환경별 설정</b>: (1) <b>비밀은 코드에 쓰지 않아요</b> — SECRET_KEY, DB 비밀번호, API 키는 환경 변수로: SECRET_KEY = os.environ['DJANGO_SECRET_KEY'](없으면 시작 실패 — 의도된 동작), 또는 <b>django-environ</b>(env = environ.Env(); DEBUG = env.bool('DEBUG', False); DATABASES = {'default': env.db()} — DATABASE_URL 한 줄), pydantic-settings. 로컬은 .env 파일(커밋 금지, .env.example만 커밋), 운영은 AWS Secrets Manager·SSM Parameter Store·ECS 태스크 정의로 주입. (2) <b>환경별 분리</b> — config/settings/base.py(공통), dev.py(from .base import *; DEBUG = True; debug toolbar), prod.py(보안 설정), test.py(빠른 비밀번호 해셔 등)로 나누고 DJANGO_SETTINGS_MODULE로 선택. 또는 단일 파일 + 환경 변수(12-factor 방식). (3) 코드에서 설정을 읽을 땐 <b>from django.conf import settings</b> — 지연 로딩되고 현재 활성 설정을 가리키며, 테스트에서 override_settings로 바꿀 수 있어요. config.settings를 직접 import하면 안 돼요.",
+    ],
+    points: [
+      "<b>DEBUG</b>(운영 False) · <b>SECRET_KEY</b>(비밀) · <b>ALLOWED_HOSTS</b>(필수)",
+      "<b>INSTALLED_APPS · MIDDLEWARE</b>(순서 중요) · ROOT_URLCONF",
+      "<b>DATABASES · CACHES · TEMPLATES · STATIC · MEDIA</b> · USE_TZ · AUTH_USER_MODEL",
+      "비밀은 <b>환경 변수</b>(django-environ · .env · Secrets Manager), .env 커밋 X",
+      "<b>base · dev · prod</b> 분리, 읽기는 <b>django.conf.settings</b>, diffsettings",
+    ],
+    practice: [
+      { tag: "Django", text: "SECRET_KEY = os.environ.get('SECRET_KEY', 'dev-key')처럼 기본값을 두면 운영에서 환경 변수를 빠뜨려도 조용히 dev-key로 뜨는 사고가 나요. 운영 설정에선 os.environ['SECRET_KEY']로 없으면 바로 실패하게 하고, 기본값은 dev.py에만 두세요." },
+      { tag: "AWS", text: "ECS 태스크 정의의 secrets 항목에 Secrets Manager ARN을 연결하면 컨테이너 시작 시 DB 비밀번호·SECRET_KEY가 환경 변수로 주입돼요. 이미지나 저장소에 비밀이 남지 않고, 교체도 Secrets Manager에서 할 수 있어요." },
+    ],
+    tables: [{
+      title: "핵심 설정",
+      head: ["설정", "의미", "운영 값"],
+      rows: [
+        ["DEBUG", "상세 오류 · 개발 기능", "False"],
+        ["SECRET_KEY", "서명 · 토큰 비밀 키", "환경 변수"],
+        ["ALLOWED_HOSTS", "허용 Host 헤더", "실제 도메인"],
+        ["DATABASES", "DB 연결", "환경 변수 (DATABASE_URL)"],
+        ["USE_TZ", "UTC 저장", "True"],
+        ["STATIC_ROOT", "collectstatic 대상", "배포 경로 · S3"],
+      ],
+    }],
+    terms: [
+      ["settings.py", "Django 프로젝트 설정을 담은 파이썬 모듈"],
+      ["SECRET_KEY", "서명·토큰 생성에 쓰이는 비밀 키"],
+      ["ALLOWED_HOSTS", "응답을 허용할 호스트 이름 목록"],
+      ["django-environ", "환경 변수로 설정을 읽는 패키지"],
+      ["django.conf.settings", "활성 설정을 읽는 Django의 지연 객체"],
+    ],
+  },
+
+  /* ---------- 2-3 Django 셸 ---------- */
+  {
+    id: "shell", file: "ch2/03-shell.html",
+    title: "Django 셸",
+    summary: "python manage.py shell은 프로젝트 설정이 로드된 대화형 파이썬 셸로, 모델 import·ORM 쿼리·함수 실험에 쓴다. 5.2부터 모델을 자동 import하고, IPython이 있으면 그걸 쓴다. shell -c로 한 줄 실행, connection.queries로 SQL 확인, 운영 셸에선 데이터 변경에 주의한다",
+    analogy: {
+      icon: "🔬", title: "실험실 현미경",
+      text: [
+        "Django 셸은 프로젝트 안을 직접 들여다보는 <b>현미경</b>이에요. 화면을 만들지 않고도 데이터를 <b>바로 꺼내 보고</b> 실험할 수 있어요.",
+        "하지만 운영 서버의 현미경으로 <b>표본을 지우면</b> 진짜로 지워져요. 조심해서 다뤄요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "cmd", kind: "box", label: "python manage.py shell", x: 20, y: 30, w: 300, h: 50, color: "blue" },
+        { id: "setup", kind: "box", label: "설정 · 앱 로드 완료된 REPL", x: 380, y: 30, w: 390, h: 50, color: "green" },
+        { id: "q", kind: "box", label: ">>> Order.objects.filter(status=\"paid\").count()", x: 20, y: 110, w: 750, h: 44, color: "purple", hidden: true },
+        { id: "sql", kind: "box", label: "connection.queries · print(qs.query)", x: 20, y: 175, w: 370, h: 44, color: "orange", hidden: true },
+        { id: "ipy", kind: "box", label: "IPython · shell_plus · 5.2+ 자동 import", x: 410, y: 175, w: 360, h: 44, color: "blue", hidden: true },
+        { id: "warn", kind: "box", label: "운영 셸: 읽기 위주 · 변경은 트랜잭션 · 기록", x: 20, y: 250, w: 750, h: 44, color: "red", hidden: true },
+      ],
+      links: [{ from: "cmd", to: "setup" }],
+    },
+    steps: [
+      { title: "프로젝트 셸", text: "<b>manage.py shell</b>은 그냥 python과 달리 <b>설정과 앱이 로드된</b> 상태로 시작해 모델을 바로 쓸 수 있어요.",
+        do: [{ move: { path: "cmd setup", label: "setup", color: "green" } }] },
+      { title: "ORM 실험", text: "모델을 import해 <b>쿼리를 바로 실행</b>하고 결과를 확인해요. 새 쿼리를 코드에 넣기 전 시험장이에요.",
+        do: [{ show: "q" }, { hl: "q" }] },
+      { title: "SQL 보기", text: "<b>print(qs.query)</b>로 생성될 SQL을, DEBUG일 때 <b>connection.queries</b>로 실행된 SQL을 봐요.",
+        do: [{ show: "sql" }, { hl: "sql" }] },
+      { title: "편의 기능", text: "IPython이 설치돼 있으면 자동 사용, <b>5.2+는 모델 자동 import</b>, django-extensions의 <b>shell_plus</b>도 있어요.",
+        do: [{ show: "ipy" }, { hl: "ipy" }] },
+      { title: "운영에서 주의", text: "운영 셸은 실제 데이터예요. <b>읽기 위주</b>로, 변경은 트랜잭션과 기록을 남기고 가능하면 관리 명령으로.",
+        do: [{ show: "warn" }, { hl: "warn" }] },
+    ],
+    explain: [
+      "<b>왜 Django 셸인가</b>: 그냥 python을 실행해 from orders.models import Order를 하면 'Apps aren't loaded yet'·'settings are not configured' 오류가 나요 — Django는 설정과 앱 레지스트리가 초기화(django.setup())돼야 모델을 쓸 수 있기 때문이에요. <b>python manage.py shell</b>은 manage.py가 DJANGO_SETTINGS_MODULE을 지정하고 setup까지 마친 <b>대화형 파이썬 셸</b>을 열어 줘요. 쓰임: ORM 쿼리를 코드에 넣기 전에 실험, 데이터 상태 확인(이 주문은 왜 이 상태인가?), 함수·서비스 호출 테스트, 일회성 데이터 수정, 이메일·캐시·외부 API 설정 확인. 독립 스크립트에서 같은 일을 하려면 import django; os.environ.setdefault(…); django.setup()을 먼저 호출해요(보통은 관리 명령이 더 좋아요).",
+      "<b>유용한 사용법</b>: (1) <b>IPython</b>이 설치돼 있으면 자동으로 사용돼요(탭 자동 완성, %timeit) — shell -i python으로 지정 가능. (2) <b>Django 5.2+</b>는 셸 시작 시 INSTALLED_APPS의 <b>모델을 자동 import</b>해요(-v 2로 목록 확인, get_auto_imports로 커스터마이즈). 이전 버전이나 더 많은 자동 import를 원하면 django-extensions의 <b>shell_plus</b>(--print-sql로 쿼리마다 SQL 출력). (3) <b>shell -c \"from orders.models import Order; print(Order.objects.count())\"</b>로 한 줄 실행 — 스크립트·CI에서 간단 확인. (4) SQL 확인: <b>print(qs.query)</b>(생성될 SQL — 파라미터가 단순 치환된 근사치), qs.explain()(실행 계획), DEBUG=True일 때 from django.db import connection; connection.queries(실행된 SQL과 시간), reset_queries(). (5) 셸 안에서 바꾼 코드는 반영되지 않아 셸을 다시 열어야 해요.",
+      "<b>운영 셸의 주의점</b>: 운영 서버(또는 운영 DB에 연결된 컨테이너)의 셸은 <b>실제 데이터</b>를 다뤄요. (1) 먼저 <b>읽기</b>로 대상과 개수를 확인(qs.count(), qs[:5])하고, (2) 변경은 <b>with transaction.atomic():</b> 안에서 하고 결과를 확인한 뒤 끝내며(문제가 있으면 예외로 롤백), (3) qs.update()·delete()는 한 번에 많은 행을 바꿀 수 있으니 filter 조건을 두 번 확인해요. (4) 반복되거나 기록이 필요한 작업은 셸 대신 <b>코드 리뷰를 거친 관리 명령</b>(2-1)이나 데이터 마이그레이션(7장)으로 만들어요 — 누가 언제 무엇을 바꿨는지 남아요. (5) 셸 접속 자체를 제한하고(ECS Exec·SSM 세션 로그), 개인정보 조회도 사내 규정을 따라요. 로컬에선 마음껏 실험하되 운영에선 '수술실'처럼 다뤄요.",
+    ],
+    points: [
+      "<b>manage.py shell</b> = 설정 · 앱 로드된 REPL (그냥 python은 Apps aren't loaded)",
+      "ORM 실험 · 데이터 확인 · 함수 호출, 독립 스크립트는 django.setup()",
+      "<b>IPython</b> 자동 · <b>5.2+ 모델 자동 import</b> · shell_plus · <b>shell -c</b>",
+      "SQL: <b>print(qs.query)</b> · qs.explain() · <b>connection.queries</b>(DEBUG)",
+      "운영 셸: <b>읽기 먼저 · atomic · 조건 재확인</b>, 반복 작업은 관리 명령",
+    ],
+    practice: [
+      { tag: "Django", text: "목록 페이지가 느리면 셸에서 qs = Order.objects.filter(...)를 만들고 print(qs.query)와 qs.explain()으로 SQL과 실행 계획을 먼저 보세요. Seq Scan이 보이면 인덱스가 필요한 신호이고, connection.queries 수가 많으면 N+1이에요(8장)." },
+      { tag: "AWS", text: "ECS Fargate에서 운영 셸이 필요하면 ECS Exec(aws ecs execute-command ... --command 'python manage.py shell')를 쓰고, 세션 로그를 CloudWatch·S3에 남기도록 설정하세요. 누가 운영 데이터에 접근했는지 감사 기록이 남아요." },
+    ],
+    tables: [{
+      title: "셸 활용",
+      head: ["작업", "방법"],
+      rows: [
+        ["대화형 셸", "python manage.py shell"],
+        ["한 줄 실행", "shell -c \"…\""],
+        ["생성 SQL 보기", "print(qs.query)"],
+        ["실행 계획", "qs.explain()"],
+        ["실행된 SQL", "connection.queries (DEBUG)"],
+        ["확장 셸", "shell_plus --print-sql"],
+      ],
+    }],
+    terms: [
+      ["Django 셸", "프로젝트 설정이 로드된 대화형 파이썬 환경"],
+      ["django.setup()", "설정을 읽고 앱 레지스트리를 초기화하는 함수"],
+      ["IPython", "자동 완성 등을 제공하는 향상된 파이썬 셸"],
+      ["shell_plus", "모델 자동 import 등을 제공하는 확장 셸"],
+      ["connection.queries", "실행된 SQL 목록 (DEBUG일 때)"],
+    ],
+  },
+
+  /* ---------- 2-4 요청-응답 흐름 ---------- */
+  {
+    id: "request-flow", file: "ch2/04-request-flow.html",
+    title: "요청-응답 흐름",
+    summary: "앱 서버가 받은 요청은 WSGI/ASGI 핸들러가 HttpRequest로 만들고, 미들웨어를 위에서 아래로 통과한 뒤 URL 리졸버가 뷰를 찾는다. 뷰는 모델·템플릿을 써서 HttpResponse를 반환하고, 응답은 미들웨어를 역순으로 거쳐 클라이언트로 간다. 예외는 미들웨어와 핸들러가 404·500 응답으로 바꾼다",
+    analogy: {
+      icon: "🏭", title: "검수 라인을 지나는 주문서",
+      text: [
+        "주문서(요청)가 공장에 들어오면 <b>보안 검사 → 신원 확인 → 위조 검사</b>(미들웨어)를 차례로 지나 <b>담당 부서</b>(뷰)에 도착해요.",
+        "완성된 물건(응답)은 같은 검사대를 <b>거꾸로</b> 지나며 포장(헤더)이 덧붙여져 나가요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "srv", kind: "box", label: "gunicorn · uvicorn", x: 20, y: 30, w: 170, h: 44, color: "blue" },
+        { id: "hr", kind: "box", label: "HttpRequest", x: 20, y: 110, w: 170, h: 44, color: "blue" },
+        { id: "mw", kind: "box", label: "미들웨어 ↓ (보안 · 세션 · CSRF · 인증)", x: 220, y: 30, w: 360, h: 44, color: "orange" },
+        { id: "url", kind: "box", label: "URL 리졸버 (ROOT_URLCONF)", x: 220, y: 110, w: 360, h: 44, color: "purple", hidden: true },
+        { id: "view", kind: "box", label: "View", x: 620, y: 110, w: 150, h: 44, color: "green", hidden: true },
+        { id: "mt", kind: "box", label: "Model · Template", x: 620, y: 190, w: 150, h: 44, color: "green", hidden: true },
+        { id: "resp", kind: "box", label: "HttpResponse → 미들웨어 ↑ 역순 → 클라이언트", x: 20, y: 190, w: 560, h: 44, color: "red", hidden: true },
+        { id: "exc", kind: "box", label: "예외 → Http404 · PermissionDenied · 500 응답", x: 20, y: 265, w: 750, h: 40, color: "red", hidden: true },
+      ],
+      links: [{ from: "srv", to: "hr" }, { from: "hr", to: "mw" }, { id: "l1", from: "mw", to: "url", hidden: true }, { id: "l2", from: "url", to: "view", hidden: true }, { id: "l3", from: "view", to: "mt", hidden: true }],
+    },
+    steps: [
+      { title: "요청 객체", text: "앱 서버가 받은 요청을 Django 핸들러가 <b>HttpRequest</b> 객체(method·GET·POST·headers·user…)로 만들어요.",
+        do: [{ move: { path: "srv hr", label: "요청", color: "blue" } }] },
+      { title: "미들웨어 ↓", text: "<b>MIDDLEWARE 순서대로</b> 보안 헤더·세션·CSRF·인증을 처리해요. 여기서 request.user가 붙어요.",
+        do: [{ move: { path: "hr mw", label: "↓", color: "orange" } }] },
+      { title: "URL → 뷰", text: "<b>URL 리졸버</b>가 경로에 맞는 패턴을 찾아 <b>뷰 함수</b>를 경로 인자와 함께 호출해요.",
+        do: [{ show: "url view l1 l2" }, { move: { path: "mw url view", label: "/orders/3/", color: "purple" } }] },
+      { title: "응답", text: "뷰가 모델·템플릿으로 <b>HttpResponse</b>를 만들면 미들웨어를 <b>역순</b>으로 지나며 헤더·쿠키가 붙어요.",
+        do: [{ show: "mt l3 resp" }, { hl: "view mt resp" }] },
+      { title: "예외 처리", text: "뷰에서 <b>Http404·PermissionDenied</b>나 처리 안 된 예외가 나면 Django가 404·403·500 응답으로 바꿔요.",
+        do: [{ show: "exc" }, { hl: "exc" }] },
+    ],
+    explain: [
+      "<b>요청이 뷰에 닿기까지</b>: (1) Nginx·ALB를 지난 요청을 <b>앱 서버</b>(gunicorn·uvicorn)가 받아 WSGI/ASGI 규약으로 Django 핸들러(WSGIHandler·ASGIHandler)를 호출해요. (2) 핸들러는 <b>HttpRequest</b> 객체를 만들어요 — request.method, request.path, request.GET(쿼리 문자열, QueryDict), request.POST(폼 본문), request.body(원시 바이트 — JSON), request.FILES, request.headers, request.COOKIES, request.META. (3) <b>request_started 시그널</b> 후 <b>미들웨어 체인</b>을 MIDDLEWARE의 <b>위에서 아래로</b> 통과해요 — SecurityMiddleware(HTTPS 리다이렉트·보안 헤더), SessionMiddleware(request.session), CommonMiddleware(슬래시 처리), CsrfViewMiddleware(POST의 CSRF 토큰 검사), AuthenticationMiddleware(request.user), MessageMiddleware, XFrameOptionsMiddleware. 어떤 미들웨어가 직접 응답을 반환하면 그 아래 단계와 뷰는 실행되지 않아요(예: CSRF 실패 403).",
+      "<b>URL 해석과 뷰</b>: (4) <b>URL 리졸버</b>가 ROOT_URLCONF(config/urls.py)부터 urlpatterns를 <b>위에서부터</b> 비교해 처음 맞는 패턴을 찾고, include()로 앱의 urls.py로 내려가요(2-5). 경로 변환기가 값을 변환해(int:pk → 3) 뷰에 키워드 인자로 넘겨요. 맞는 게 없으면 Resolver404 → 404 응답. 이 결과는 request.resolver_match에 담겨요. (5) process_view 미들웨어 훅 후 <b>뷰</b>가 호출돼요 — 뷰는 request를 받아 ORM으로 데이터를 조회·변경하고(6~8장), 템플릿을 렌더링하거나(render) JSON을 만들어 반드시 <b>HttpResponse</b>(또는 하위 클래스: JsonResponse, HttpResponseRedirect, StreamingHttpResponse, FileResponse)를 반환해요. None을 반환하면 'didn't return an HttpResponse object' 오류. TemplateResponse는 응답 직전에 렌더링돼 미들웨어가 컨텍스트를 바꿀 수 있어요.",
+      "<b>응답과 예외</b>: (6) 응답은 미들웨어를 <b>아래에서 위로(역순)</b> 지나며 처리돼요 — 세션 저장·Set-Cookie, CSRF 쿠키, 보안 헤더(X-Frame-Options, HSTS), GZip, 캐시 헤더. (7) 핸들러가 응답을 앱 서버에 넘기고 request_finished 시그널 후 DB 연결 정리(CONN_MAX_AGE에 따라). <b>예외 처리</b>: 뷰에서 <b>Http404</b>(get_object_or_404)는 404 페이지, <b>PermissionDenied</b>는 403, SuspiciousOperation은 400, 그 밖의 처리 안 된 예외는 500이 되고(DEBUG=True면 상세 디버그 페이지, False면 500.html + ADMINS 메일·로그), process_exception 미들웨어 훅이 기회를 가져요(Sentry 연동). 이 흐름을 알면 '로그인했는데 request.user가 익명' (미들웨어 순서), 'POST만 403'(CSRF), '슬래시 없는 URL이 리다이렉트'(APPEND_SLASH) 같은 문제를 바로 짚을 수 있어요. 미들웨어는 11장, 오류 페이지는 3-12에서 자세히 다뤄요.",
+    ],
+    points: [
+      "앱 서버 → 핸들러 → <b>HttpRequest</b>(method · GET · POST · body · headers)",
+      "<b>미들웨어 ↓</b>: Security · Session · CSRF · <b>Auth(request.user)</b> — 중간 반환 시 뷰 실행 X",
+      "<b>URL 리졸버</b>: 위에서부터 첫 일치 · include · 변환기 → <b>뷰 호출</b>",
+      "뷰는 반드시 <b>HttpResponse</b> 반환 → <b>미들웨어 ↑ 역순</b>(쿠키 · 헤더)",
+      "예외 → <b>Http404</b>(404) · <b>PermissionDenied</b>(403) · 처리 안 된 예외(500)",
+    ],
+    practice: [
+      { tag: "Django", text: "커스텀 미들웨어에서 request.user를 쓰는데 항상 AnonymousUser라면 MIDDLEWARE 목록에서 그 미들웨어가 AuthenticationMiddleware보다 위에 있는 경우예요. 요청은 위에서 아래로 흐르므로 인증 미들웨어 아래로 옮기세요." },
+      { tag: "React", text: "React에서 Django로 fetch POST를 보냈는데 403이면 뷰까지 가지도 못하고 CsrfViewMiddleware에서 막힌 거예요. csrftoken 쿠키 값을 X-CSRFToken 헤더로 보내거나, 토큰 인증 API(DRF)라면 세션 인증과 분리해 설계하세요." },
+    ],
+    tables: [{
+      title: "요청 처리 단계",
+      head: ["단계", "하는 일"],
+      rows: [
+        ["핸들러", "HttpRequest 생성"],
+        ["미들웨어 ↓", "보안 · 세션 · CSRF · 인증"],
+        ["URL 리졸버", "패턴 매칭 → 뷰 · 인자"],
+        ["뷰", "로직 · ORM · 템플릿 → HttpResponse"],
+        ["미들웨어 ↑", "쿠키 · 헤더 · 압축"],
+        ["예외", "404 · 403 · 400 · 500 응답"],
+      ],
+    }],
+    terms: [
+      ["HttpRequest", "요청 정보를 담은 Django 객체"],
+      ["HttpResponse", "뷰가 반환하는 응답 객체"],
+      ["미들웨어", "모든 요청·응답을 감싸 처리하는 계층"],
+      ["URL 리졸버", "요청 경로를 뷰로 연결하는 구성 요소"],
+      ["Http404", "404 응답을 일으키는 예외"],
+    ],
+  },
+
+  /* ---------- 2-5 URLconf ---------- */
+  {
+    id: "urlconf", file: "ch2/05-urlconf.html",
+    title: "URL 설정 (URLconf)",
+    summary: "URLconf는 urlpatterns 리스트에 path()로 URL 패턴과 뷰를 연결한다. 프로젝트의 루트 urls.py(ROOT_URLCONF)에서 include()로 각 앱의 urls.py를 접두사와 함께 연결하고, 패턴은 위에서부터 첫 일치를 사용한다. 쿼리 문자열은 매칭에 쓰이지 않고 끝 슬래시는 APPEND_SLASH가 처리한다",
+    analogy: {
+      icon: "🗺️", title: "백화점 층별 안내도",
+      text: [
+        "1층 안내 데스크(루트 urls.py)는 '<b>주문 관련은 3층(/orders/)</b>'까지만 알려 줘요.",
+        "3층에 가면 그 층의 <b>상세 안내도(앱 urls.py)</b>가 '상세 보기는 왼쪽 매장'처럼 정확한 위치(뷰)를 알려 줘요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "root", kind: "box", label: "config/urls.py (ROOT_URLCONF)", x: 20, y: 30, w: 330, h: 44, color: "purple" },
+        { id: "adm", kind: "box", label: "path(\"admin/\", admin.site.urls)", x: 20, y: 95, w: 330, h: 40, color: "blue" },
+        { id: "inc", kind: "box", label: "\"orders/\" → include(\"orders.urls\")", x: 20, y: 145, w: 330, h: 40, color: "orange" },
+        { id: "app", kind: "box", label: "orders/urls.py · app_name", x: 420, y: 143, w: 350, h: 44, color: "green", hidden: true },
+        { id: "p1", kind: "box", label: "path(\"\", views.order_list)", x: 420, y: 200, w: 350, h: 40, color: "green", hidden: true },
+        { id: "p2", kind: "box", label: "path(\"<int:pk>/\", views.detail)", x: 420, y: 250, w: 350, h: 40, color: "green", hidden: true },
+        { id: "rule", kind: "box", label: "첫 일치 · 쿼리 무시 · APPEND_SLASH", x: 20, y: 225, w: 370, h: 44, color: "red", hidden: true },
+      ],
+      links: [{ from: "root", to: "adm" }, { from: "adm", to: "inc" }, { id: "li", from: "inc", to: "app", hidden: true }, { id: "lp", from: "app", to: "p1", hidden: true }, { id: "lq", from: "p1", to: "p2", hidden: true }],
+    },
+    steps: [
+      { title: "루트 URLconf", text: "<b>ROOT_URLCONF</b>가 가리키는 config/urls.py의 <b>urlpatterns</b> 리스트부터 매칭을 시작해요.",
+        do: [{ hl: "root adm inc" }] },
+      { title: "include", text: "<b>include('orders.urls')</b>는 'orders/'로 시작하는 요청의 <b>나머지 경로</b>를 앱의 urls.py에 넘겨요.",
+        do: [{ show: "app li" }, { move: { path: "inc app", label: "3/", color: "orange" } }] },
+      { title: "앱 URLconf", text: "앱 urls.py에 <b>app_name</b>과 <b>path(경로, 뷰, name=…)</b>들을 두어 기능별로 관리해요.",
+        do: [{ show: "p1 p2 lp lq" }, { hl: "p1 p2" }] },
+      { title: "매칭", text: "'orders/3/'은 루트에서 'orders/'를 떼고 앱에서 <b>'&lt;int:pk&gt;/'</b>에 맞아 detail(request, pk=3)이 호출돼요.",
+        do: [{ move: { path: "root inc app p1 p2", label: "/orders/3/", color: "purple" } }] },
+      { title: "규칙", text: "<b>위에서부터 첫 일치</b>, 쿼리 문자열(?page=2)은 매칭에 안 쓰여요. 끝 슬래시는 <b>APPEND_SLASH</b>가 리다이렉트해요.",
+        do: [{ show: "rule" }, { hl: "rule" }] },
+    ],
+    explain: [
+      "<b>URLconf의 구조</b>: URLconf는 'URL 경로 → 뷰' 대응표를 담은 파이썬 모듈이에요. 반드시 <b>urlpatterns</b>라는 리스트를 가지고, 원소는 <b>path(route, view, kwargs=None, name=None)</b> 또는 re_path(2-6)예요. settings의 <b>ROOT_URLCONF</b>(보통 'config.urls')가 시작점이고, 미들웨어가 request.urlconf로 요청별로 바꿀 수도 있어요(멀티 테넌트). route는 도메인과 앞 슬래시를 뺀 경로(\"orders/\")이고, 뷰 자리엔 함수 뷰(views.order_list) 또는 클래스 뷰의 as_view()(views.OrderListView.as_view(), 3장)를 넣어요. 세 번째 인자 kwargs로 뷰에 고정 인자를 넘길 수 있고, name은 역참조용 이름(2-7)이에요.",
+      "<b>include로 앱별 분리</b>: 모든 URL을 루트에 쓰면 금방 거대해져요. 그래서 루트엔 <b>path('orders/', include('orders.urls'))</b>처럼 접두사와 include만 두고, 각 앱의 <b>urls.py</b>(startapp이 만들어 주지 않아 직접 생성)에 상세 패턴을 둬요. include는 일치한 앞부분('orders/')을 떼고 <b>나머지 문자열</b>을 앱 URLconf에 넘겨요 — 그래서 앱 urls.py는 자기 접두사를 몰라도 되고, 앱을 다른 접두사로 재사용할 수 있어요. 앱 urls.py에 <b>app_name = 'orders'</b>를 두면 URL 이름 공간이 생겨 reverse('orders:detail')처럼 다른 앱의 같은 이름과 충돌하지 않아요(2-7). include에 패턴 리스트를 직접 넘기거나(include([...])) DRF 라우터의 urls를 넘길 수도 있어요(15장). admin은 path('admin/', admin.site.urls)로 등록돼 있어요 — 운영에선 접두사를 추측하기 어렵게 바꾸는 팀도 있어요.",
+      "<b>매칭 규칙과 주의점</b>: (1) <b>위에서부터 순서대로</b> 비교해 <b>첫 번째로 일치</b>하는 패턴을 써요 — 'orders/new/'가 'orders/&lt;str:slug&gt;/'보다 아래에 있으면 영원히 도달하지 못해요. 구체적인 패턴을 위에. (2) <b>쿼리 문자열과 도메인은 매칭에 쓰이지 않아요</b> — /orders/?page=2도 'orders/'에 맞고, page는 뷰에서 request.GET.get('page')로 읽어요. (3) HTTP 메서드도 매칭에 쓰이지 않아요 — 같은 URL의 GET·POST는 같은 뷰에서 request.method로 구분(또는 클래스 뷰의 get·post 메서드). (4) <b>APPEND_SLASH</b>(기본 True)와 CommonMiddleware — 'orders'처럼 슬래시 없는 요청이 일치하지 않고 'orders/'가 있으면 301 리다이렉트해요(POST 본문은 리다이렉트로 유지되지 않아 DEBUG에서 오류를 냄). 관례적으로 Django URL은 끝 슬래시를 붙여요. (5) URLconf는 시작 시 import되므로 urls.py에서 무거운 작업·DB 조회를 하지 않아요. 전체 URL 목록은 django-extensions의 show_urls로 확인할 수 있어요.",
+    ],
+    points: [
+      "URLconf = <b>urlpatterns</b> 리스트 + <b>path(route, view, kwargs, name)</b>",
+      "시작점 <b>ROOT_URLCONF</b>, 클래스 뷰는 <b>as_view()</b>",
+      "<b>include('app.urls')</b>: 접두사 떼고 <b>나머지</b>를 앱 URLconf로, <b>app_name</b>",
+      "<b>위에서부터 첫 일치</b> → 구체적인 패턴을 위에",
+      "쿼리 문자열 · 메서드는 매칭 X, <b>APPEND_SLASH</b> 301, 끝 슬래시 관례",
+    ],
+    practice: [
+      { tag: "Django", text: "path('orders/<slug:slug>/', …) 아래에 path('orders/export/', …)를 추가했는데 export 뷰가 안 불린다면 순서 문제예요. 'export'가 slug 패턴에 먼저 매칭되기 때문에 고정 경로를 변수 경로보다 위에 두세요." },
+      { tag: "React", text: "React SPA를 Django가 서빙할 땐 API는 path('api/', include('api.urls'))로, 나머지 모든 경로는 마지막에 re_path(r'^(?!api/).*$', spa_index)처럼 index.html을 돌려주게 하면 브라우저 라우팅(새로고침)이 동작해요. 순서가 반대면 API가 index.html을 받아요." },
+    ],
+    tables: [{
+      title: "URL 매칭 예 (/orders/3/?tab=items)",
+      head: ["단계", "남은 경로", "결과"],
+      rows: [
+        ["루트 urlpatterns", "orders/3/", "'orders/' 일치 → include"],
+        ["앱 urlpatterns", "3/", "'<int:pk>/' 일치"],
+        ["뷰 호출", "-", "detail(request, pk=3)"],
+        ["쿼리 문자열", "-", "request.GET['tab'] = 'items'"],
+      ],
+    }],
+    terms: [
+      ["URLconf", "URL 패턴과 뷰의 대응을 정의한 모듈"],
+      ["urlpatterns", "URLconf의 패턴 리스트"],
+      ["path()", "경로 패턴과 뷰를 연결하는 함수"],
+      ["include()", "다른 URLconf를 접두사 아래에 연결하는 함수"],
+      ["APPEND_SLASH", "끝 슬래시가 없는 URL을 슬래시 있는 URL로 리다이렉트하는 설정"],
+    ],
+  },
+
+  /* ---------- 2-6 경로 변환기와 정규식 경로 ---------- */
+  {
+    id: "path-converters", file: "ch2/06-path-converters.html",
+    title: "경로 변환기와 정규식 경로",
+    summary: "path()의 <변환기:이름>은 URL 일부를 캡처해 타입 변환 후 뷰 인자로 넘긴다. 기본 변환기는 str·int·slug·uuid·path이고, register_converter로 직접 만들 수 있다. 복잡한 패턴은 re_path()와 이름 있는 정규식 그룹을 쓰지만 값은 문자열로 넘어오며, 가능하면 path()와 변환기를 쓴다",
+    analogy: {
+      icon: "🔢", title: "주소 칸의 형식 검사",
+      text: [
+        "택배 주소의 '<b>동·호수</b>' 칸에는 숫자만 쓰도록 정해 두면, '삼백일호'라고 적힌 건 <b>접수 단계에서 걸러져요</b>.",
+        "경로 변환기는 URL의 각 칸이 <b>숫자인지, 슬러그인지, UUID인지</b> 검사하고 알맞은 타입으로 바꿔 뷰에 건네줘요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "url", kind: "box", label: "/orders/42/", x: 20, y: 40, w: 150, h: 50, color: "blue" },
+        { id: "pat", kind: "box", label: "path(\"orders/<int:pk>/\", detail)", x: 200, y: 40, w: 320, h: 50, color: "purple" },
+        { id: "call", kind: "box", label: "detail(request, pk=42)", x: 550, y: 40, w: 220, h: 50, color: "green" },
+        { id: "conv", kind: "box", label: "str · int · slug · uuid · path", x: 20, y: 120, w: 370, h: 44, color: "orange", hidden: true },
+        { id: "bad", kind: "box", label: "/orders/abc/ → 일치 X → 404", x: 410, y: 120, w: 360, h: 44, color: "red", hidden: true },
+        { id: "custom", kind: "box", label: "register_converter(YearConverter, \"yyyy\")", x: 20, y: 190, w: 750, h: 44, color: "green", hidden: true },
+        { id: "re", kind: "box", label: "re_path(r\"^archive/(?P<year>[0-9]{4})/$\") → 문자열", x: 20, y: 260, w: 750, h: 44, color: "purple", hidden: true },
+      ],
+      links: [{ from: "url", to: "pat" }, { from: "pat", to: "call" }],
+    },
+    steps: [
+      { title: "캡처와 변환", text: "<b>&lt;int:pk&gt;</b>는 URL의 그 부분을 캡처해 <b>int로 변환</b>한 뒤 뷰에 pk=42로 넘겨요.",
+        do: [{ move: { path: "url pat call", label: "42", color: "green" } }] },
+      { title: "기본 변환기", text: "<b>str</b>(/ 제외 문자열, 기본), <b>int</b>(0 이상 정수), <b>slug</b>, <b>uuid</b>, <b>path</b>(/ 포함).",
+        do: [{ show: "conv" }, { hl: "conv" }] },
+      { title: "검증 효과", text: "형식이 맞지 않으면 <b>패턴이 일치하지 않아</b> 다음 패턴으로 가고, 끝까지 없으면 404예요.",
+        do: [{ show: "bad" }, { hl: "bad" }] },
+      { title: "커스텀 변환기", text: "regex·to_python·to_url을 가진 클래스를 <b>register_converter</b>로 등록하면 &lt;yyyy:year&gt;처럼 써요.",
+        do: [{ show: "custom" }, { hl: "custom" }] },
+      { title: "re_path", text: "복잡한 패턴은 <b>re_path</b>와 <b>(?P&lt;이름&gt;…)</b> 그룹을 써요. 값은 <b>문자열</b>로 넘어오니 가능하면 path를 써요.",
+        do: [{ show: "re" }, { hl: "re" }] },
+    ],
+    explain: [
+      "<b>경로 변환기</b>: path('orders/&lt;int:pk&gt;/', views.detail)에서 <b>&lt;변환기:이름&gt;</b>은 URL의 그 부분을 캡처해 변환기로 검증·변환한 뒤 뷰에 <b>키워드 인자</b>로 넘겨요 — def detail(request, pk):에서 pk는 이미 int예요. 변환기를 생략한 &lt;slug&gt;는 str 변환기예요. 기본 변환기: <b>str</b>(경로 구분자 /를 제외한 비어 있지 않은 문자열), <b>int</b>(0 이상의 정수 — 음수 불가), <b>slug</b>(영문자·숫자·하이픈·밑줄 — 'django-tips-2026'), <b>uuid</b>(하이픈 포함 소문자 UUID → uuid.UUID 객체), <b>path</b>(/를 포함한 문자열 — 파일 경로처럼 나머지 전부). 변환기가 맞지 않으면 그 패턴은 '불일치'로 처리돼 다음 패턴을 시도하고, 끝까지 없으면 404가 되므로 /orders/abc/가 뷰에서 int() 오류를 내는 일이 없어요.",
+      "<b>커스텀 변환기</b>: 반복되는 형식은 변환기로 만들어요 — class FourDigitYearConverter: regex = '[0-9]{4}'; def to_python(self, value): return int(value); def to_url(self, value): return '%04d' % value → urls.py에서 register_converter(FourDigitYearConverter, 'yyyy') 후 path('articles/&lt;yyyy:year&gt;/', …). <b>to_python</b>은 URL → 파이썬 값(뷰 인자), <b>to_url</b>은 파이썬 값 → URL 문자열(reverse 시, 2-7)이에요. to_python에서 ValueError를 일으키면 '불일치'로 처리돼요(5.x에서는 ValueError를 불일치로 해석 — 버전별 동작은 문서 확인). 예: 해시 ID 변환기(내부 정수 ID를 노출하지 않고 sqids·hashids 문자열로), 날짜 변환기(2026-11-12 → date), 대소문자 무시 코드. 변환기에서 DB를 조회하는 건 피하고(모든 매칭 시도에 쿼리 발생) 객체 조회는 뷰에서 해요.",
+      "<b>re_path와 선택 기준</b>: <b>re_path(r'^archive/(?P&lt;year&gt;[0-9]{4})/(?P&lt;slug&gt;[\\w-]+)/$', views.archive)</b>처럼 정규식(Python 책 3-2)으로 패턴을 쓸 수 있어요. <b>(?P&lt;이름&gt;패턴)</b> 이름 있는 그룹은 키워드 인자로, 이름 없는 그룹은 위치 인자로 넘어가는데 섞어 쓰면 안 되고, <b>값은 항상 문자열</b>이에요(변환은 뷰에서). 앞에 ^, 끝에 $를 붙여 전체 일치를 명시하는 게 좋아요(path()는 암묵적으로 전체 일치). re_path가 필요한 경우: 선택적 부분(r'^blog/(?:page-(?P&lt;page&gt;\\d+)/)?$'), 여러 형식 허용, 레거시 URL 호환, SPA 캐치올(2-5 실무 예). 하지만 읽기 어렵고 실수하기 쉬워서 Django 2.0 이후 권장은 <b>path() + 변환기</b>예요. 정규식이 길어지면 커스텀 변환기로 감싸 이름을 붙이면 읽기 쉬워져요.",
+    ],
+    points: [
+      "<b>&lt;변환기:이름&gt;</b> = 캡처 + 검증 + <b>타입 변환</b> → 뷰 키워드 인자",
+      "기본: <b>str</b>(기본 · / 제외) · <b>int</b> · <b>slug</b> · <b>uuid</b> · <b>path</b>(/ 포함)",
+      "형식 불일치 → 다음 패턴 → 없으면 <b>404</b> (뷰에서 변환 오류 X)",
+      "커스텀: <b>regex · to_python · to_url</b> + <b>register_converter</b>, DB 조회 X",
+      "<b>re_path</b> + (?P&lt;name&gt;…) — 값은 <b>문자열</b>, ^ $ 명시, 가능하면 path 우선",
+    ],
+    practice: [
+      { tag: "Django", text: "주문 상세 URL에 순차 정수 ID(/orders/1043/)를 그대로 쓰면 다른 주문 번호를 추측해 접근을 시도할 수 있어요. 권한 검사는 당연히 하고, 공개 링크라면 UUIDField 공개 ID와 <uuid:public_id> 변환기를 쓰면 열거 공격을 어렵게 만들 수 있어요." },
+      { tag: "실무", text: "구 사이트의 /board/view.php?no=123 같은 레거시 URL을 새 Django URL로 옮길 땐 re_path(r'^board/view\\.php$', legacy_redirect)로 받아 request.GET['no']로 새 주소를 찾아 301 리다이렉트하면 검색 엔진 순위와 외부 링크를 유지할 수 있어요." },
+    ],
+    tables: [{
+      title: "기본 경로 변환기",
+      head: ["변환기", "일치", "뷰에 넘어가는 값"],
+      rows: [
+        ["str", "/ 제외 문자열 (기본)", "str"],
+        ["int", "0 이상 정수", "int"],
+        ["slug", "영문 · 숫자 · - · _", "str"],
+        ["uuid", "UUID 형식", "uuid.UUID"],
+        ["path", "/ 포함 문자열", "str"],
+      ],
+    }],
+    terms: [
+      ["경로 변환기", "URL 일부를 검증·변환해 뷰 인자로 넘기는 구성 요소"],
+      ["slug", "영문·숫자·하이픈으로 된 URL용 식별 문자열"],
+      ["register_converter", "커스텀 경로 변환기를 등록하는 함수"],
+      ["re_path()", "정규식으로 URL 패턴을 정의하는 함수"],
+      ["이름 있는 그룹", "(?P<name>…) 형식으로 이름을 붙인 정규식 그룹"],
+    ],
+  },
+
+  /* ---------- 2-7 이름 있는 URL과 reverse ---------- */
+  {
+    id: "named-urls", file: "ch2/07-named-urls.html",
+    title: "이름 있는 URL과 reverse",
+    summary: "path()에 name을 붙이면 URL 문자열 대신 이름으로 주소를 만들 수 있다. 파이썬에선 reverse()·redirect(), 템플릿에선 {% url %}, 모델에선 get_absolute_url()로 URL을 역참조하며, app_name으로 이름 공간을 나눠 충돌을 막는다. URL 구조를 바꿔도 이름만 같으면 코드를 고치지 않아도 된다",
+    analogy: {
+      icon: "📇", title: "주소 대신 이름으로 부르기",
+      text: [
+        "친구가 이사할 때마다 모든 편지의 주소를 고치는 대신 <b>주소록에 이름으로</b> 저장해 두면, 주소록만 고치면 돼요.",
+        "URL에 이름을 붙이면 코드 곳곳에서 '<b>주문 상세로 가라</b>'고만 쓰고, 실제 주소는 urls.py 한 곳에서 관리해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "def", kind: "box", label: "path(\"<int:pk>/\", detail, name=\"detail\") · app_name=\"orders\"", x: 20, y: 30, w: 750, h: 44, color: "purple" },
+        { id: "py", kind: "box", label: "reverse(\"orders:detail\", args=[3])", x: 20, y: 110, w: 370, h: 44, color: "blue", hidden: true },
+        { id: "tpl", kind: "box", label: "{% url \"orders:detail\" order.pk %}", x: 410, y: 110, w: 360, h: 44, color: "orange", hidden: true },
+        { id: "out", kind: "box", label: "→ \"/orders/3/\"", x: 250, y: 180, w: 300, h: 44, color: "green", hidden: true },
+        { id: "redir", kind: "box", label: "redirect(\"orders:detail\", pk=3) · get_absolute_url()", x: 20, y: 250, w: 750, h: 44, color: "red", hidden: true },
+      ],
+      links: [{ id: "l1", from: "py", to: "out", hidden: true }, { id: "l2", from: "tpl", to: "out", hidden: true }],
+    },
+    steps: [
+      { title: "이름 붙이기", text: "path()에 <b>name=\"detail\"</b>을, 앱 urls.py에 <b>app_name=\"orders\"</b>를 두면 'orders:detail'이라는 이름이 생겨요.",
+        do: [{ hl: "def" }] },
+      { title: "파이썬에서", text: "<b>reverse(\"orders:detail\", args=[3])</b>가 패턴과 변환기의 to_url로 <b>\"/orders/3/\"</b>을 만들어요.",
+        do: [{ show: "py out l1" }, { move: { path: "py out", label: "역참조", color: "blue" } }] },
+      { title: "템플릿에서", text: "템플릿에선 <b>{% url \"orders:detail\" order.pk %}</b>로 같은 주소를 만들어요. 하드코딩한 href는 쓰지 않아요.",
+        do: [{ show: "tpl l2" }, { move: { path: "tpl out", label: "역참조", color: "orange" } }] },
+      { title: "redirect · 모델", text: "<b>redirect(\"orders:detail\", pk=3)</b>로 이동하고, 모델의 <b>get_absolute_url()</b>로 '이 객체의 주소'를 정의해요.",
+        do: [{ show: "redir" }, { hl: "redir" }] },
+      { title: "이점", text: "URL 구조를 /order/ → /orders/로 바꿔도 <b>이름이 같으면 코드는 그대로</b>예요. 오타는 NoReverseMatch로 바로 드러나요.",
+        do: [{ hl: "def out" }] },
+    ],
+    explain: [
+      "<b>이름 있는 URL</b>: path('&lt;int:pk&gt;/', views.detail, <b>name='detail'</b>)처럼 패턴에 이름을 붙이면 URL 문자열을 코드에 직접 쓰지 않고 <b>이름으로 주소를 계산</b>(역참조, reverse)할 수 있어요. 이것이 DRY 원칙의 URL 버전이에요 — '/orders/3/'을 템플릿·뷰·이메일·테스트 곳곳에 하드코딩하면 URL 구조를 바꿀 때 모두 찾아 고쳐야 하지만, 이름을 쓰면 urls.py 한 곳만 바꾸면 돼요. 또한 존재하지 않는 이름이나 맞지 않는 인자로 역참조하면 <b>NoReverseMatch</b> 예외가 즉시 나서 깨진 링크를 배포 전에 발견하기 쉬워요(템플릿 렌더링·테스트에서).",
+      "<b>역참조하는 방법들</b>: (1) 파이썬 — <b>from django.urls import reverse</b>; reverse('orders:detail', args=[3]) 또는 kwargs={'pk': 3} → '/orders/3/'(args와 kwargs를 함께 쓸 수 없음), 쿼리 문자열은 직접 붙이기(f\"{reverse('orders:list')}?page=2\" — urlencode 사용 권장). 모듈 수준 상수·클래스 속성(success_url)처럼 URLconf 로딩 전에 평가되는 곳에선 <b>reverse_lazy</b>를 써요. (2) <b>redirect('orders:detail', pk=3)</b> — 이름·모델 인스턴스(get_absolute_url 호출)·URL 문자열 모두 받아 302 응답. (3) 템플릿 — <b>{% url 'orders:detail' order.pk %}</b>, {% url 'orders:list' as list_url %}로 변수에 담기. (4) 모델 — def <b>get_absolute_url</b>(self): return reverse('orders:detail', args=[self.pk]) — Admin의 '사이트에서 보기' 버튼, redirect(obj), 제네릭 뷰의 기본 success_url, 템플릿의 {{ order.get_absolute_url }}가 이를 사용해요(6장). (5) 요청 객체의 request.build_absolute_uri(reverse(…))로 도메인 포함 전체 URL(이메일 링크).",
+      "<b>이름 공간</b>: 여러 앱이 'detail', 'list' 같은 흔한 이름을 쓰면 충돌해요(나중에 정의된 쪽이 이기는 혼란). 앱 urls.py에 <b>app_name = 'orders'</b>를 두면 <b>애플리케이션 이름 공간</b>이 생겨 'orders:detail', 'products:detail'로 구분돼요. 같은 앱을 두 번 include할 땐(예: 공개용·관리자용) include('orders.urls', namespace='staff-orders')로 <b>인스턴스 이름 공간</b>을 따로 주고, 현재 요청의 이름 공간은 request.resolver_match.namespace로 알 수 있어요. 관리자 URL도 이름 공간을 가져요 — reverse('admin:orders_order_change', args=[3])(9장). 관례: 이름은 '앱:동작'(orders:list, orders:create, orders:detail, orders:update, orders:delete)처럼 일관되게 짓고, 테스트에서도 URL 문자열 대신 reverse를 써서 URL 구조 변경에 강한 테스트를 만들어요(14장).",
+    ],
+    points: [
+      "<b>name='detail'</b> → URL 문자열 대신 <b>이름으로 역참조</b> (DRY)",
+      "잘못된 이름 · 인자는 <b>NoReverseMatch</b>로 즉시 발견",
+      "<b>reverse(args/kwargs)</b> · <b>reverse_lazy</b>(모듈 수준) · <b>redirect()</b> · build_absolute_uri",
+      "템플릿 <b>{% url %}</b>, 모델 <b>get_absolute_url()</b>(Admin · redirect · 제네릭 뷰)",
+      "<b>app_name</b>(앱 이름 공간) · namespace(인스턴스), '앱:동작' 이름 규칙",
+    ],
+    practice: [
+      { tag: "Django", text: "CreateView의 success_url = reverse('orders:list')를 클래스 속성에 쓰면 import 시점에 URLconf가 아직 로드되지 않아 순환 import 오류가 날 수 있어요. 클래스 속성엔 reverse_lazy('orders:list')를 쓰거나 get_success_url() 메서드에서 reverse를 호출하세요." },
+      { tag: "실무", text: "주문 완료 메일의 링크를 f'https://example.com/orders/{order.id}/'로 하드코딩하면 URL 구조나 도메인이 바뀔 때 깨져요. request.build_absolute_uri(order.get_absolute_url())나 settings의 사이트 기본 URL + reverse()로 만들면 한 곳에서 관리돼요." },
+    ],
+    tables: [{
+      title: "역참조 방법",
+      head: ["위치", "방법", "결과"],
+      rows: [
+        ["뷰 · 서비스", "reverse('orders:detail', args=[3])", "'/orders/3/'"],
+        ["클래스 속성", "reverse_lazy('orders:list')", "지연 평가"],
+        ["뷰 응답", "redirect('orders:detail', pk=3)", "302 리다이렉트"],
+        ["템플릿", "{% url 'orders:detail' order.pk %}", "'/orders/3/'"],
+        ["모델", "obj.get_absolute_url()", "객체의 대표 URL"],
+      ],
+    }],
+    terms: [
+      ["이름 있는 URL", "name 인자로 이름을 붙인 URL 패턴"],
+      ["reverse()", "URL 이름과 인자로 경로 문자열을 만드는 함수"],
+      ["reverse_lazy()", "실제로 쓰일 때까지 계산을 미루는 reverse"],
+      ["NoReverseMatch", "역참조할 URL을 찾지 못할 때 나는 예외"],
+      ["app_name", "앱 URL 이름 공간을 정의하는 변수"],
+    ],
+  },
+];

@@ -1,0 +1,435 @@
+/* 챕터 7. 프로세스 관리 */
+window.BOOK.chapters.find((c) => c.id === "ch7").concepts = [
+  /* ---------- 7-1 프로세스 ---------- */
+  {
+    id: "process", file: "ch7/01-process.html",
+    title: "프로세스란",
+    summary: "프로세스는 실행 중인 프로그램이다. 각자 PID·부모 PID·사용자·상태·메모리 공간·열린 파일을 가지며, 커널이 CPU 시간을 나눠 주고 상태(R·S·D·T·Z)를 관리한다",
+    analogy: {
+      icon: "🍳", title: "레시피와 요리 중인 요리사",
+      text: [
+        "<b>프로그램</b>은 책장에 꽂힌 <b>레시피</b>예요. <b>프로세스</b>는 그 레시피를 보고 <b>지금 요리하고 있는 요리사</b>예요.",
+        "같은 레시피로 요리사 여러 명이 동시에 요리할 수 있어요. 요리사마다 <b>번호표(PID)</b>, 자기 도마(메모리), 상태(요리 중·재료 대기·휴식)가 있어요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "prog", kind: "box", label: "프로그램 /usr/bin/python3 (디스크)", x: 20, y: 30, w: 330, h: 46, color: "blue" },
+        { id: "p1", kind: "box", label: "PID 1201 · PPID 1 · app", x: 420, y: 20, w: 350, h: 40, color: "green" },
+        { id: "p2", kind: "box", label: "PID 1202 · PPID 1201 · app", x: 420, y: 70, w: 350, h: 40, color: "green" },
+        { id: "attr", kind: "box", label: "메모리 공간 · 열린 파일(fd) · 환경 · cwd · UID", x: 20, y: 140, w: 750, h: 44, color: "purple", hidden: true },
+        { id: "st", kind: "box", label: "R 실행 · S 대기 · D I/O 대기 · T 정지 · Z 좀비", x: 20, y: 205, w: 750, h: 44, color: "orange", hidden: true },
+        { id: "proc", kind: "box", label: "/proc/1201/ (status · cmdline · fd)", x: 20, y: 270, w: 370, h: 44, color: "blue", hidden: true },
+        { id: "init", kind: "box", label: "PID 1 = systemd (모든 프로세스의 조상)", x: 410, y: 270, w: 360, h: 44, color: "red", hidden: true },
+      ],
+      links: [{ from: "prog", to: "p1" }, { from: "prog", to: "p2" }],
+    },
+    steps: [
+      { title: "프로그램 vs 프로세스", text: "디스크의 실행 파일이 <b>프로그램</b>, 그것을 메모리에 올려 <b>실행 중인 것</b>이 프로세스예요. 같은 프로그램으로 여러 프로세스가 돌 수 있어요.",
+        do: [{ move: [{ path: "prog p1", label: "실행", color: "green" }, { path: "prog p2", label: "실행", color: "green", delay: 300 }] }] },
+      { title: "PID와 PPID", text: "프로세스마다 고유 번호 <b>PID</b>와 자신을 만든 <b>부모의 PID(PPID)</b>가 있어요. 트리 구조예요.",
+        do: [{ hl: "p1 p2" }] },
+      { title: "프로세스가 가진 것", text: "자기만의 <b>메모리 공간</b>, 열린 파일(fd), 환경 변수, 현재 디렉터리, 실행 <b>사용자(UID)</b>를 가져요.",
+        do: [{ show: "attr" }, { hl: "attr" }] },
+      { title: "상태", text: "<b>R</b> 실행·실행 대기, <b>S</b> 이벤트 대기(대부분), <b>D</b> I/O 대기(중단 불가), <b>T</b> 정지, <b>Z</b> 좀비(종료됐지만 부모가 회수 안 함).",
+        do: [{ show: "st" }, { hl: "st" }] },
+      { title: "/proc와 PID 1", text: "<b>/proc/PID/</b>에서 프로세스 정보를 읽을 수 있어요. <b>PID 1</b>(보통 systemd)은 부팅 때 커널이 처음 실행한 프로세스로 모든 프로세스의 조상이에요.",
+        do: [{ show: "proc init" }, { hl: "proc init" }] },
+    ],
+    explain: [
+      "<b>프로세스</b>는 실행 중인 프로그램의 인스턴스예요. 커널은 프로세스마다 <b>PID</b>(프로세스 ID), <b>PPID</b>(부모 PID), 실행 사용자·그룹(UID·GID), 독립된 <b>가상 메모리 공간</b>(코드·데이터·힙·스택), <b>열린 파일 디스크립터</b>(0·1·2와 소켓·파일), 환경 변수, 현재 작업 디렉터리, 우선순위, 자원 제한 등을 관리해요. 한 프로세스 안에는 여러 <b>스레드</b>가 있을 수 있고(같은 메모리 공유), 리눅스는 스레드도 커널 수준에서 태스크로 다뤄요(ps -eLf, top -H). 모든 프로세스는 부모가 자식을 만드는 방식(7-6)으로 생겨나서 <b>트리</b>를 이루고, 그 뿌리는 부팅 시 커널이 실행하는 <b>PID 1</b>(대부분 systemd)이에요.",
+      "<b>프로세스 상태</b>: ps의 STAT 열 — <b>R</b>(Running/Runnable — CPU에서 실행 중이거나 차례 대기), <b>S</b>(Interruptible sleep — 입력·네트워크·타이머를 기다림, 대부분의 프로세스가 이 상태), <b>D</b>(Uninterruptible sleep — 주로 디스크·NFS I/O 대기, 시그널로도 깨울 수 없어 kill -9도 즉시 안 먹힘. 많으면 I/O 문제), <b>T</b>(Stopped — Ctrl+Z나 SIGSTOP으로 정지, 디버거), <b>Z</b>(Zombie — 종료했지만 부모가 종료 상태를 회수(wait)하지 않아 프로세스 표에 이름만 남은 것), I(커널 유휴 스레드). 추가 표시: s(세션 리더), +(포그라운드), <(높은 우선순위), N(낮은 우선순위), l(멀티스레드).",
+      "<b>/proc로 들여다보기</b>: 각 프로세스는 /proc/PID/ 디렉터리로 보여요 — status(상태·메모리·스레드 수), cmdline(실행 명령), environ(환경 변수, 권한 필요), <b>cwd</b>(현재 디렉터리 링크), <b>exe</b>(실행 파일 링크 — 삭제된 파일이면 (deleted) 표시, 악성 프로세스 조사에 유용), <b>fd/</b>(열린 파일 목록), limits(자원 제한), cgroup(소속 cgroup). ps, top, pgrep 같은 도구가 모두 /proc를 읽어서 정보를 보여 주는 거예요. 프로세스는 커널이 만든 '격리된 실행 단위'이고, 이 격리를 더 강하게 만든 것이 컨테이너(17장 — 네임스페이스·cgroups)예요.",
+    ],
+    points: [
+      "프로세스 = <b>실행 중인 프로그램</b>, PID · PPID · UID",
+      "자기 <b>메모리 공간 · 열린 파일 · 환경 · cwd</b>",
+      "상태 <b>R · S · D · T · Z</b>",
+      "<b>/proc/PID/</b> (status · cmdline · exe · fd)",
+      "<b>PID 1(systemd)</b>을 뿌리로 하는 트리, 스레드는 메모리 공유",
+    ],
+    practice: [
+      { tag: "Django", text: "gunicorn은 마스터 프로세스 하나가 워커 프로세스 여러 개를 fork해 요청을 나눠 처리해요. pstree -p $(pgrep -o gunicorn)으로 마스터-워커 트리를 보면 워커 수와 재시작 여부(PID가 바뀌었는지)를 확인할 수 있어요." },
+      { tag: "실무", text: "정체를 모르는 프로세스가 CPU를 잡아먹으면 ls -l /proc/PID/exe와 cat /proc/PID/cmdline | tr '\\0' ' '로 실행 파일 위치와 명령을 확인하세요. /tmp나 /dev/shm에서 실행 중이거나 (deleted)로 표시되면 침해를 의심해야 해요." },
+    ],
+    tables: [{
+      title: "프로세스 상태 (ps STAT)",
+      head: ["코드", "상태", "의미"],
+      rows: [
+        ["R", "Running", "실행 중 · 실행 대기"],
+        ["S", "Sleeping", "이벤트 대기 (대부분)"],
+        ["D", "Disk sleep", "I/O 대기, 시그널 불가"],
+        ["T", "Stopped", "Ctrl+Z · SIGSTOP"],
+        ["Z", "Zombie", "종료됐지만 부모가 회수 안 함"],
+      ],
+    }],
+    terms: [
+      ["프로세스", "실행 중인 프로그램의 인스턴스"],
+      ["PID", "프로세스를 구분하는 고유 번호"],
+      ["PPID", "부모 프로세스의 PID"],
+      ["좀비 프로세스", "종료했지만 부모가 상태를 회수하지 않아 남은 항목"],
+      ["/proc", "커널이 프로세스·시스템 정보를 파일로 보여 주는 가상 파일 시스템"],
+    ],
+  },
+
+  /* ---------- 7-2 조회와 검색 ---------- */
+  {
+    id: "list-find", file: "ch7/02-list-find.html",
+    title: "프로세스 조회와 검색",
+    summary: "ps aux·ps -ef는 프로세스 스냅숏을, top·htop은 실시간 목록을, pgrep·pidof는 이름으로 PID를, pstree는 부모-자식 관계를, lsof·fuser는 파일·포트를 쓰는 프로세스를 찾는다",
+    analogy: {
+      icon: "📋", title: "출근부와 실시간 CCTV",
+      text: [
+        "<b>ps</b>는 지금 이 순간 찍은 <b>출근부 사진</b>이에요. <b>top</b>은 계속 갱신되는 <b>CCTV 화면</b>이고요.",
+        "<b>pgrep</b>은 '김 대리 사번이 뭐였지?'를 바로 찾아 주는 사원 검색이에요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "ps", kind: "box", label: "ps aux · ps -ef (스냅숏)", x: 20, y: 30, w: 360, h: 44, color: "blue" },
+        { id: "cols", kind: "box", label: "USER PID %CPU %MEM RSS STAT START TIME COMMAND", x: 20, y: 90, w: 750, h: 40, color: "purple", hidden: true },
+        { id: "top", kind: "box", label: "top · htop (실시간, P·M 정렬)", x: 410, y: 30, w: 360, h: 44, color: "green" },
+        { id: "pg", kind: "box", label: "pgrep -a gunicorn · pidof nginx", x: 20, y: 160, w: 360, h: 44, color: "orange", hidden: true },
+        { id: "tree", kind: "box", label: "pstree -p · ps -ejH · ps --forest", x: 410, y: 160, w: 360, h: 44, color: "blue", hidden: true },
+        { id: "lsof", kind: "box", label: "lsof -i :8000 · fuser -v /data · lsof -p PID", x: 20, y: 230, w: 750, h: 44, color: "red", hidden: true },
+        { id: "warn", kind: "box", label: "ps aux | grep x 는 grep 자신도 잡힘", x: 20, y: 290, w: 750, h: 32, color: "orange", hidden: true },
+      ],
+      links: [],
+    },
+    steps: [
+      { title: "ps", text: "<b>ps aux</b>(BSD 형식)나 <b>ps -ef</b>(System V 형식)는 모든 프로세스를 한 번 찍어 보여 줘요.",
+        do: [{ show: "cols" }, { hl: "ps cols" }] },
+      { title: "top · htop", text: "<b>top</b>은 몇 초마다 갱신돼요. <b>P</b> CPU순, <b>M</b> 메모리순, <b>k</b> 종료, <b>1</b> 코어별. <b>htop</b>은 더 보기 쉬운 대화형 버전이에요.",
+        do: [{ hl: "top" }] },
+      { title: "이름으로 찾기", text: "<b>pgrep -a 이름</b>은 PID와 명령을, <b>pidof</b>는 PID만 돌려줘요. <b>ps aux | grep</b>은 grep 자신까지 잡혀요.",
+        do: [{ show: "pg warn" }, { hl: "pg warn" }] },
+      { title: "트리", text: "<b>pstree -p</b>나 <b>ps -ef --forest</b>로 누가 누구를 실행했는지 부모-자식 관계를 봐요.",
+        do: [{ show: "tree" }, { hl: "tree" }] },
+      { title: "자원으로 찾기", text: "<b>lsof -i :8000</b>은 그 포트를 쓰는 프로세스, <b>fuser -v /data</b>는 그 경로를 쓰는 프로세스(umount 실패 원인 찾기).",
+        do: [{ show: "lsof" }, { hl: "lsof" }] },
+    ],
+    explain: [
+      "<b>ps</b>: 실행 순간의 프로세스 <b>스냅숏</b>이에요. 역사적으로 두 문법이 섞여 있어요 — <b>ps aux</b>(BSD 스타일: a 모든 사용자, u 사용자 중심 형식, x 터미널 없는 프로세스 포함)는 USER, PID, %CPU, %MEM, VSZ(가상 메모리), <b>RSS</b>(실제 물리 메모리 KB), TTY, STAT, START, TIME(누적 CPU 시간), COMMAND를, <b>ps -ef</b>(System V 스타일)는 UID, PID, <b>PPID</b>, C, STIME, TTY, TIME, CMD를 보여 줘요. 원하는 열만: ps -eo pid,ppid,user,%cpu,%mem,etime,cmd --sort=-%cpu | head. 특정 프로세스: ps -p 1234 -o etime=(실행된 지 얼마나), ps -u www-data(사용자별), ps -C nginx(명령 이름). ps -eLf로 스레드까지.",
+      "<b>top과 htop</b>: <b>top</b>은 기본 3초마다 갱신되는 실시간 보기예요. 헤더 — 가동 시간·부하 평균, 태스크 수(실행·대기·정지·좀비), CPU 사용 분류(us·sy·ni·id·wa·hi·si·st), 메모리·스왑. 대화형 키 — <b>P</b>(CPU순), <b>M</b>(메모리순), <b>T</b>(누적 시간순), <b>1</b>(코어별 표시), <b>c</b>(전체 명령), <b>u</b>(사용자 필터), <b>k</b>(PID에 시그널), <b>r</b>(nice 변경), <b>H</b>(스레드), <b>q</b>(종료). top -b -n 1은 배치 모드로 스크립트·로그에 쓰기 좋아요. <b>htop</b>은 색상·막대 그래프·마우스·트리 보기(F5)·검색(F3)·필터(F4)가 있어 훨씬 편하고, btop·glances 같은 대안도 있어요.",
+      "<b>이름·자원으로 찾기</b>: <b>pgrep 패턴</b>(PID 목록), <b>pgrep -a</b>(PID + 전체 명령), -f(명령 줄 전체에서 검색), -u 사용자, -o·-n(가장 오래된·최신), -c(개수). <b>pidof 프로그램</b>은 정확한 실행 파일 이름으로 PID만. ps aux | grep nginx는 grep 자기 자신도 결과에 나오므로 grep '[n]ginx' 요령이나 pgrep을 써요. <b>pstree -p</b>(PID 포함 트리), -u(사용자 변경 표시). 자원 기준 — <b>lsof -i :포트</b>(포트를 쓰는 프로세스), lsof -p PID(프로세스가 연 파일), lsof /var/log/app.log(그 파일을 연 프로세스), <b>fuser -vm /mnt/data</b>(마운트를 쓰는 프로세스 — 'target is busy'로 umount가 안 될 때). 프로세스 하나의 상세 정보는 /proc/PID/status와 cat /proc/PID/limits로 봐요.",
+    ],
+    points: [
+      "<b>ps aux</b>(USER·%CPU·%MEM·RSS) · <b>ps -ef</b>(PPID)",
+      "<b>ps -eo 열 --sort=-%cpu</b>로 원하는 열·정렬",
+      "<b>top</b>: P · M · 1 · k · c, <b>htop</b> 대화형",
+      "<b>pgrep -a · pidof · pstree -p</b>, grep 자기 자신 주의",
+      "<b>lsof -i :포트 · lsof -p · fuser -vm</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "runserver가 'Address already in use'로 안 뜨면 sudo lsof -i :8000 또는 ss -tlnp 'sport = :8000'으로 이미 포트를 잡고 있는 프로세스를 찾으세요. 예전에 띄워 둔 runserver나 gunicorn이 남아 있는 경우가 대부분이에요." },
+      { tag: "AWS", text: "EBS 볼륨을 분리하려는데 umount가 'target is busy'로 실패하면 sudo fuser -vm /data로 그 마운트를 쓰는 프로세스를 찾아 정리하세요. 어떤 사용자의 쉘이 cd /data 상태로 남아 있는 경우도 흔해요." },
+    ],
+    tables: [{
+      title: "프로세스 찾기 명령",
+      head: ["명령", "용도"],
+      rows: [
+        ["ps aux · ps -ef", "전체 스냅숏"],
+        ["ps -eo pid,%cpu,cmd --sort=-%cpu", "원하는 열 · 정렬"],
+        ["top · htop", "실시간 보기"],
+        ["pgrep -a 이름 · pidof", "이름으로 PID"],
+        ["pstree -p", "부모-자식 트리"],
+        ["lsof -i :포트 · fuser -vm 경로", "포트·경로를 쓰는 프로세스"],
+      ],
+    }],
+    terms: [
+      ["ps", "프로세스 스냅숏을 보여 주는 명령"],
+      ["top", "프로세스를 실시간으로 보여 주는 명령"],
+      ["RSS", "프로세스가 실제로 쓰는 물리 메모리 크기"],
+      ["pgrep", "이름·조건으로 프로세스 PID를 찾는 명령"],
+      ["lsof", "프로세스가 연 파일·소켓을 보여 주는 명령"],
+    ],
+  },
+
+  /* ---------- 7-3 포그라운드와 백그라운드 ---------- */
+  {
+    id: "bg-fg", file: "ch7/03-bg-fg.html",
+    title: "포그라운드와 백그라운드",
+    summary: "포그라운드 작업은 터미널을 차지하고, &로 실행하거나 Ctrl+Z 후 bg로 보낸 작업은 백그라운드에서 돈다. jobs·fg·bg로 다루고, 로그아웃 후에도 살리려면 nohup·tmux·systemd를 쓴다",
+    analogy: {
+      icon: "🎛️", title: "무대와 무대 뒤",
+      text: [
+        "<b>포그라운드</b>는 무대 위예요. 관객(터미널)이 그 배우만 보고, 끝나야 다음 배우가 올라와요.",
+        "<b>백그라운드</b>는 무대 뒤에서 일하는 스태프예요. 무대는 비어 있어 다른 걸 할 수 있어요. 단, <b>극장 문을 닫으면(로그아웃)</b> 스태프도 같이 퇴근할 수 있어요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "fg", kind: "box", label: "포그라운드: ./backup.sh (터미널 점유)", x: 20, y: 40, w: 360, h: 50, color: "blue" },
+        { id: "bg", kind: "box", label: "백그라운드: ./backup.sh &  → [1] 4321", x: 410, y: 40, w: 360, h: 50, color: "green" },
+        { id: "z", kind: "box", label: "Ctrl+Z → 정지(T)", x: 20, y: 140, w: 200, h: 44, color: "orange", hidden: true },
+        { id: "cmds", kind: "box", label: "jobs · bg %1 · fg %1 · kill %1", x: 250, y: 140, w: 300, h: 44, color: "purple", hidden: true },
+        { id: "hup", kind: "box", label: "로그아웃 → SIGHUP → 종료될 수 있음", x: 20, y: 220, w: 360, h: 44, color: "red", hidden: true },
+        { id: "keep", kind: "box", label: "nohup · disown · tmux · systemd", x: 410, y: 220, w: 360, h: 44, color: "green", hidden: true },
+      ],
+      links: [{ id: "l1", from: "fg", to: "z", hidden: true }, { id: "l2", from: "z", to: "cmds", hidden: true }, { id: "l3", from: "hup", to: "keep", hidden: true }],
+    },
+    steps: [
+      { title: "포그라운드", text: "보통 명령은 <b>포그라운드</b>에서 실행돼 끝날 때까지 터미널을 차지해요. 키보드 입력과 Ctrl+C가 이 작업으로 가요.",
+        do: [{ hl: "fg" }] },
+      { title: "& 로 백그라운드", text: "명령 끝에 <b>&</b>를 붙이면 백그라운드로 실행되고 <b>작업 번호 [1]과 PID</b>가 출력돼요. 프롬프트가 바로 돌아와요.",
+        do: [{ hl: "bg" }] },
+      { title: "Ctrl+Z와 bg", text: "실행 중인 포그라운드 작업은 <b>Ctrl+Z</b>로 <b>정지</b>시킨 뒤 <b>bg</b>로 백그라운드에서 이어서 돌릴 수 있어요.",
+        do: [{ show: "z l1" }, { move: { path: "fg z", label: "Ctrl+Z", color: "orange" } }] },
+      { title: "작업 제어", text: "<b>jobs</b>로 목록, <b>fg %1</b>로 다시 앞으로, <b>bg %1</b>로 뒤로, <b>kill %1</b>로 종료해요.",
+        do: [{ show: "cmds l2" }, { hl: "cmds" }] },
+      { title: "로그아웃 후에도", text: "터미널을 닫으면 <b>SIGHUP</b>으로 작업이 죽을 수 있어요. <b>nohup · disown · tmux</b>로 살리고, 상시 서비스는 <b>systemd</b>로 돌려요.",
+        do: [{ show: "hup keep l3" }, { hl: "hup keep" }] },
+    ],
+    explain: [
+      "<b>작업 제어(job control)</b>: 대화형 쉘에서 실행한 명령은 <b>작업(job)</b>이 되고, 한 번에 하나의 작업만 <b>포그라운드</b>에 있어요 — 포그라운드 작업은 터미널의 입력을 받고, Ctrl+C(SIGINT)·Ctrl+Z(SIGTSTP) 같은 키가 이 작업에 전달돼요. 명령 끝에 <b>&</b>를 붙이면 <b>백그라운드</b>로 실행돼 쉘이 '[1] 4321'(작업 번호, PID)을 출력하고 바로 다음 명령을 받아요. 백그라운드 작업이 터미널에서 입력을 읽으려 하면 정지(T)되고, 출력은 여전히 화면에 섞여 나오므로 보통 > log 2>&1 &처럼 리다이렉트해요. $!는 마지막 백그라운드 작업의 PID, wait는 백그라운드 작업이 끝날 때까지 기다리는 명령이에요(스크립트에서 병렬 실행 후 모으기).",
+      "<b>jobs·fg·bg</b>: <b>Ctrl+Z</b>는 포그라운드 작업을 <b>정지</b>(종료가 아님!)시키고 프롬프트를 돌려줘요. <b>jobs -l</b>로 작업 목록(번호, 상태 Running/Stopped, PID), <b>bg %N</b>으로 정지된 작업을 백그라운드에서 재개, <b>fg %N</b>으로 포그라운드로 가져오기(인수 없으면 가장 최근 작업 %+), <b>kill %N</b>으로 작업에 시그널. 실수로 vim에서 Ctrl+Z를 눌렀다면 fg로 돌아오면 돼요. 정지된 작업이 남아 있으면 exit 시 'There are stopped jobs' 경고가 나와요. 작업 번호(%1)는 그 쉘 안에서만 의미가 있고, 다른 터미널에서는 PID를 써야 해요.",
+      "<b>로그아웃 후에도 살리기</b>: 터미널(SSH 세션)이 끊기면 쉘은 자식 작업들에 <b>SIGHUP</b>(hang up)을 보내 대부분 종료돼요. 방법 — (1) <b>nohup 명령 > out.log 2>&1 &</b>: SIGHUP을 무시하게 실행, (2) <b>disown -h %1</b>: 이미 실행 중인 작업을 쉘의 작업 목록에서 떼어 HUP을 보내지 않게, (3) setsid 명령: 새 세션으로 분리, (4) <b>tmux·screen</b>: 서버에서 도는 가상 터미널 세션이라 SSH가 끊겨도 그대로 유지되고 나중에 tmux attach로 다시 붙을 수 있어요 — 긴 마이그레이션·백업·빌드 작업에 가장 권장, (5) <b>systemd 서비스·타이머</b>: 상시 실행하는 서비스나 정기 작업은 nohup 대신 systemd로 등록해야 재부팅·장애 시 자동 재시작·로그 수집이 돼요(9장). systemd-run --user --unit=job 명령으로 일회성 작업을 맡길 수도 있어요.",
+    ],
+    points: [
+      "<b>포그라운드</b>는 터미널 점유, <b>&</b>로 백그라운드 ([1] PID)",
+      "<b>Ctrl+Z</b> = 정지(종료 아님), <b>bg · fg · jobs</b>",
+      "<b>kill %1 · $! · wait</b>",
+      "로그아웃 시 <b>SIGHUP</b> → <b>nohup · disown · setsid</b>",
+      "긴 작업은 <b>tmux</b>, 상시 서비스는 <b>systemd</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "운영 서버에서 오래 걸리는 데이터 마이그레이션이나 manage.py 일괄 작업은 반드시 tmux new -s migrate 안에서 실행하세요. 와이파이가 끊겨도 작업은 계속되고, tmux attach -t migrate로 다시 확인할 수 있어요." },
+      { tag: "실무", text: "nohup python manage.py runserver &로 서비스를 '운영'하는 건 피하세요. 서버가 재부팅되거나 프로세스가 죽으면 아무도 다시 띄우지 않아요. gunicorn을 systemd 서비스로 등록하는 게 정석이에요(9장)." },
+    ],
+    tables: [{
+      title: "작업 제어 명령",
+      head: ["명령·키", "동작"],
+      rows: [
+        ["명령 &", "백그라운드 실행"],
+        ["Ctrl+Z", "포그라운드 작업 정지"],
+        ["jobs -l", "작업 목록"],
+        ["bg %1 · fg %1", "백그라운드 재개 · 포그라운드로"],
+        ["nohup 명령 &", "로그아웃 후에도 유지"],
+        ["tmux · tmux attach", "끊겨도 유지되는 세션"],
+      ],
+    }],
+    terms: [
+      ["포그라운드 작업", "터미널 입력을 받으며 실행 중인 작업"],
+      ["백그라운드 작업", "터미널을 점유하지 않고 실행되는 작업"],
+      ["SIGHUP", "터미널이 끊겼을 때 보내지는 시그널"],
+      ["nohup", "SIGHUP을 무시하도록 명령을 실행하는 도구"],
+      ["tmux", "SSH가 끊겨도 유지되는 터미널 다중화 도구"],
+    ],
+  },
+
+  /* ---------- 7-4 시그널과 kill ---------- */
+  {
+    id: "signals-kill", file: "ch7/04-signals-kill.html",
+    title: "시그널과 프로세스 종료",
+    summary: "시그널은 프로세스에 보내는 짧은 알림이다. kill은 시그널을 보내는 명령으로, 먼저 SIGTERM(15)으로 정리할 기회를 주고 응답이 없을 때만 SIGKILL(9)을 쓴다. SIGHUP은 설정 재적재에도 쓴다",
+    analogy: {
+      icon: "📢", title: "퇴근 안내 방송",
+      text: [
+        "<b>SIGTERM</b>은 '<b>마감 정리하고 퇴근하세요</b>'라는 안내 방송이에요. 하던 일을 저장하고 나갈 수 있어요.",
+        "<b>SIGKILL</b>은 <b>전원을 내려 버리는 것</b>이에요. 확실히 멈추지만 저장 안 된 작업은 날아가요. 그래서 마지막 수단이에요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "k", kind: "box", label: "kill PID (기본 SIGTERM 15)", x: 20, y: 40, w: 300, h: 50, color: "blue" },
+        { id: "p", kind: "box", label: "프로세스", x: 400, y: 40, w: 160, h: 50, color: "green" },
+        { id: "clean", kind: "box", label: "정리 후 종료 (연결 닫기·저장)", x: 590, y: 40, w: 180, h: 50, color: "green", hidden: true },
+        { id: "k9", kind: "box", label: "응답 없으면 kill -9 (SIGKILL)", x: 20, y: 140, w: 300, h: 50, color: "red", hidden: true },
+        { id: "force", kind: "box", label: "커널이 즉시 제거 (가로챌 수 없음)", x: 400, y: 140, w: 370, h: 50, color: "red", hidden: true },
+        { id: "hup", kind: "box", label: "kill -HUP: 설정 다시 읽기 (nginx·gunicorn)", x: 20, y: 230, w: 400, h: 44, color: "orange", hidden: true },
+        { id: "name", kind: "box", label: "pkill -f · killall · kill -l", x: 450, y: 230, w: 320, h: 44, color: "purple", hidden: true },
+      ],
+      links: [{ from: "k", to: "p" }, { id: "l9", from: "k9", to: "force", hidden: true }],
+    },
+    steps: [
+      { title: "시그널", text: "시그널은 커널·사용자가 프로세스에 보내는 <b>번호 붙은 알림</b>이에요. Ctrl+C는 SIGINT(2), Ctrl+Z는 SIGTSTP예요. <b>kill -l</b>로 목록을 봐요.",
+        do: [{ hl: "k p" }] },
+      { title: "SIGTERM (15)", text: "<b>kill PID</b>는 기본으로 <b>SIGTERM</b>을 보내요. 프로세스가 받아서 <b>정리하고 종료</b>할 수 있는 '정중한 요청'이에요.",
+        do: [{ show: "clean" }, { move: { path: "k p clean", label: "SIGTERM", color: "blue" } }] },
+      { title: "SIGKILL (9)", text: "정해진 시간 안에 안 끝나면 <b>kill -9</b>. 프로세스가 <b>막거나 처리할 수 없고</b> 커널이 즉시 제거해요. 정리 작업이 생략돼요.",
+        do: [{ show: "k9 force l9" }, { move: { path: "k9 force", label: "SIGKILL", color: "red" } }] },
+      { title: "SIGHUP (1)", text: "많은 데몬(nginx, gunicorn 마스터)은 <b>SIGHUP</b>을 받으면 <b>설정을 다시 읽거나 워커를 교체</b>해요. 무중단 재적재에 써요.",
+        do: [{ show: "hup" }, { hl: "hup" }] },
+      { title: "이름으로 보내기", text: "<b>pkill 패턴</b>, <b>killall 이름</b>으로 여러 프로세스에 한 번에 보내요. 패턴이 넓으면 엉뚱한 것까지 죽이니 <b>pgrep으로 먼저 확인</b>해요.",
+        do: [{ show: "name" }, { hl: "name" }] },
+    ],
+    explain: [
+      "<b>시그널</b>은 프로세스에 비동기적으로 전달되는 짧은 알림으로, 번호와 이름이 있어요(kill -l로 목록, man 7 signal). 프로세스는 시그널마다 <b>기본 동작</b>(종료, 코어 덤프 후 종료, 정지, 무시)을 따르거나, <b>핸들러</b>를 등록해 직접 처리하거나, 무시할 수 있어요 — 단, <b>SIGKILL(9)과 SIGSTOP(19)은 가로채거나 무시할 수 없어요</b>. 주요 시그널: <b>SIGHUP(1)</b> 터미널 끊김 / 데몬은 관례상 설정 재적재, <b>SIGINT(2)</b> Ctrl+C, SIGQUIT(3) Ctrl+\\ 코어 덤프, <b>SIGKILL(9)</b> 강제 종료, <b>SIGTERM(15)</b> 정상 종료 요청(kill 기본값), SIGSTOP(19)·SIGTSTP(20, Ctrl+Z) 정지, <b>SIGCONT(18)</b> 재개, SIGCHLD 자식 종료 알림, SIGUSR1·SIGUSR2 프로그램 정의(로그 다시 열기 등), SIGSEGV 잘못된 메모리 접근, SIGPIPE 끊긴 파이프에 쓰기.",
+      "<b>kill과 종료 절차</b>: kill [-시그널] PID… — kill 1234(SIGTERM), kill -TERM·-15·-s TERM 1234(같은 뜻), kill -9 1234, kill -HUP $(cat /run/nginx.pid), kill -0 PID(시그널 없이 존재·권한만 확인). 자기 소유 프로세스만 보낼 수 있고, 다른 사용자 것은 sudo가 필요해요. <b>올바른 순서</b>: (1) SIGTERM으로 요청 → 프로세스가 진행 중인 요청 마무리, DB 연결 닫기, 임시 파일 삭제, 버퍼 기록 후 종료, (2) 몇 초~수십 초 기다림, (3) 그래도 남아 있으면 SIGKILL. 처음부터 kill -9를 쓰면 데이터 손상, 잠금 파일 잔존, 자식 프로세스 고아화가 생길 수 있어요. systemctl stop, docker stop도 내부적으로 SIGTERM → 제한 시간(기본 90초·10초) 후 SIGKILL 순서예요. D 상태 프로세스는 SIGKILL도 I/O가 풀릴 때까지 처리되지 않고, 좀비는 이미 죽은 것이라 kill이 의미 없어요(부모를 처리해야 함, 7-6).",
+      "<b>이름으로 보내기와 주의</b>: <b>pkill 패턴</b>(pgrep과 같은 패턴 규칙, -f 전체 명령 줄, -u 사용자, -signal 지정), <b>killall 이름</b>(정확한 프로세스 이름, -i 확인, -w 종료 대기 — 일부 유닉스에서는 '모두 죽이기'라 리눅스 외에선 주의). pkill python처럼 넓은 패턴은 다른 사용자의 파이썬, 모니터링 에이전트까지 죽일 수 있으니 <b>pgrep -a 패턴으로 대상부터 확인</b>하세요. 애플리케이션은 <b>SIGTERM을 받으면 우아하게 종료(graceful shutdown)</b>하도록 만드는 것이 중요해요 — 컨테이너 환경에서는 PID 1로 실행되는 프로세스가 시그널 처리를 직접 해야 하므로(셸 래퍼가 시그널을 전달하지 않는 문제) exec로 실행하거나 tini 같은 init을 써요. timeout 30 명령으로 제한 시간 후 시그널을 보내는 방법도 있어요.",
+    ],
+    points: [
+      "시그널 = 프로세스에 보내는 <b>번호 붙은 알림</b> (kill -l)",
+      "<b>SIGTERM 15</b>(기본, 정리 후 종료) → 안 되면 <b>SIGKILL 9</b>",
+      "<b>SIGKILL · SIGSTOP</b>은 가로챌 수 없음",
+      "<b>SIGHUP</b> 설정 재적재, <b>SIGINT</b> Ctrl+C, SIGCONT 재개",
+      "<b>pkill · killall</b> 전에 <b>pgrep -a</b>로 확인, 앱은 graceful shutdown",
+    ],
+    practice: [
+      { tag: "Django", text: "gunicorn 마스터에 kill -HUP을 보내면 새 코드로 워커를 하나씩 교체해 무중단으로 반영돼요(systemctl reload gunicorn이 이걸 하도록 ExecReload=/bin/kill -s HUP $MAINPID를 설정). 처음부터 kill -9로 죽이면 처리 중이던 요청이 끊겨요." },
+      { tag: "AWS", text: "ECS·쿠버네티스는 컨테이너를 내릴 때 SIGTERM을 보내고 유예 시간 후 SIGKILL해요. Dockerfile의 CMD를 sh -c 'gunicorn …'처럼 쉘로 감싸면 SIGTERM이 gunicorn까지 전달되지 않아 매번 강제 종료돼요. exec 형식(CMD [\"gunicorn\", …])을 쓰세요." },
+    ],
+    tables: [{
+      title: "주요 시그널",
+      head: ["번호", "이름", "기본 동작 · 용도"],
+      rows: [
+        ["1", "SIGHUP", "종료 · 데몬은 설정 재적재"],
+        ["2", "SIGINT", "종료 · Ctrl+C"],
+        ["9", "SIGKILL", "강제 종료 (가로챌 수 없음)"],
+        ["15", "SIGTERM", "정상 종료 요청 (kill 기본)"],
+        ["18 · 19", "SIGCONT · SIGSTOP", "재개 · 정지 (STOP은 가로챌 수 없음)"],
+        ["10 · 12", "SIGUSR1 · SIGUSR2", "프로그램 정의 (로그 다시 열기 등)"],
+      ],
+    }],
+    terms: [
+      ["시그널", "프로세스에 비동기로 전달되는 번호 붙은 알림"],
+      ["SIGTERM", "정리 후 종료를 요청하는 시그널 (15)"],
+      ["SIGKILL", "프로세스를 즉시 강제 종료하는 시그널 (9)"],
+      ["시그널 핸들러", "시그널을 받았을 때 실행할 프로그램의 함수"],
+      ["graceful shutdown", "진행 중인 작업을 마무리하고 종료하는 방식"],
+    ],
+  },
+
+  /* ---------- 7-5 우선순위 ---------- */
+  {
+    id: "priority", file: "ch7/05-priority.html",
+    title: "프로세스 우선순위 (nice)",
+    summary: "nice 값(-20~19)은 CPU를 나눌 때의 양보 정도다. 값이 클수록 '착하게' 양보해 CPU를 덜 받는다. nice로 시작하고 renice로 바꾸며, 디스크 I/O는 ionice로 조절한다",
+    analogy: {
+      icon: "🚑", title: "응급실 대기 순서",
+      text: [
+        "CPU 앞의 대기 줄에서 <b>nice 값이 큰 프로세스</b>는 '저는 급하지 않으니 먼저 하세요'라고 <b>양보하는 사람</b>이에요.",
+        "백업처럼 오래 걸리지만 급하지 않은 일은 nice를 높여서, 사용자 요청을 처리하는 웹 서버가 먼저 CPU를 쓰게 해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "bar", kind: "box", label: "-20 (높은 우선순위) ←  0 (기본)  → 19 (가장 양보)", x: 20, y: 30, w: 750, h: 46, color: "blue" },
+        { id: "web", kind: "box", label: "gunicorn  nice 0", x: 20, y: 95, w: 220, h: 44, color: "green" },
+        { id: "bk", kind: "box", label: "backup.sh  nice 19", x: 20, y: 150, w: 220, h: 44, color: "orange" },
+        { id: "cpu", kind: "box", label: "CPU 시간 배분", x: 400, y: 120, w: 210, h: 50, color: "purple" },
+        { id: "cmd", kind: "box", label: "nice -n 10 cmd · renice -n 5 -p PID", x: 20, y: 210, w: 480, h: 44, color: "red", hidden: true },
+        { id: "root", kind: "box", label: "음수(올리기)는 root만", x: 520, y: 210, w: 250, h: 44, color: "red", hidden: true },
+        { id: "io", kind: "box", label: "ionice -c3 (디스크 I/O 양보)", x: 20, y: 275, w: 480, h: 44, color: "blue", hidden: true },
+      ],
+      links: [{ from: "web", to: "cpu" }, { from: "bk", to: "cpu", dashed: true }],
+    },
+    steps: [
+      { title: "nice 값", text: "nice 값은 <b>-20(가장 높은 우선순위)부터 19(가장 낮음)</b>까지, 기본은 <b>0</b>이에요. 클수록 '착해서' CPU를 양보해요.",
+        do: [{ hl: "bar" }] },
+      { title: "경쟁할 때만", text: "CPU가 남을 땐 nice 19도 마음껏 써요. <b>여럿이 경쟁할 때</b> 낮은 값의 프로세스가 더 많은 몫을 받아요.",
+        do: [{ move: [{ path: "web cpu", label: "많이", color: "green" }, { path: "bk cpu", label: "조금", color: "orange", delay: 300 }] }] },
+      { title: "nice와 renice", text: "<b>nice -n 10 명령</b>으로 낮은 우선순위로 시작, <b>renice -n 5 -p PID</b>로 실행 중인 것을 바꿔요. top에서 <b>r</b>도 가능.",
+        do: [{ show: "cmd" }, { hl: "cmd" }] },
+      { title: "권한", text: "일반 사용자는 값을 <b>올려 양보</b>만 할 수 있어요. 음수로 <b>우선순위를 높이는 건 root만</b> 가능해요.",
+        do: [{ show: "root" }, { hl: "root" }] },
+      { title: "I/O 우선순위", text: "백업이 <b>디스크</b>를 독점하면 nice로는 부족해요. <b>ionice -c3</b>(idle)이나 -c2 -n7로 I/O도 양보시켜요.",
+        do: [{ show: "io" }, { hl: "io bk" }] },
+    ],
+    explain: [
+      "<b>스케줄링과 nice</b>: 리눅스 커널의 스케줄러(일반 프로세스는 CFS, 최근 커널은 EEVDF)는 실행 가능한 프로세스들에 CPU 시간을 공정하게 나누는데, <b>nice 값</b>이 그 '가중치'를 정해요. 범위는 <b>-20(가장 우선)~19(가장 양보)</b>, 기본 0이고, 한 단계 차이마다 대략 10% 정도의 CPU 몫 차이가 나요. 중요한 점은 nice가 '<b>경쟁할 때의 비율</b>'이라는 것 — CPU가 한가하면 nice 19 프로세스도 100%를 쓸 수 있고, 바쁠 때 nice 0 프로세스에게 밀려요. ps -o pid,ni,pri,cmd나 top의 <b>NI</b> 열로 확인하고, top의 PR은 커널 내부 우선순위(20+NI)예요. top 헤더의 <b>ni</b>는 nice가 양수인 프로세스가 쓴 CPU 비율이에요.",
+      "<b>nice와 renice 사용</b>: <b>nice -n 10 명령</b>(nice 10으로 시작, 그냥 nice 명령은 +10), <b>renice -n 15 -p PID</b>(실행 중인 프로세스 변경), renice -n 5 -u 사용자(사용자의 모든 프로세스), top에서 r 키. 권한 규칙 — 일반 사용자는 자기 프로세스의 nice를 <b>올리기(양보)만</b> 가능하고 내릴 수 없어요. <b>음수 값이나 값을 낮추는 것은 root</b>(또는 CAP_SYS_NICE, /etc/security/limits.conf의 nice 제한)만 가능해요. systemd 서비스는 유닛 파일의 Nice=, CPUWeight=(cgroup 기반 — 서비스 전체 단위로 더 확실함), 컨테이너는 --cpu-shares·--cpus로 비슷한 조절을 해요.",
+      "<b>I/O 우선순위와 실시간</b>: 백업·압축·대량 복사는 CPU보다 <b>디스크 I/O</b>로 다른 프로세스를 느리게 만드는 경우가 많아요. <b>ionice</b>로 I/O 스케줄링 클래스를 정해요 — -c1(실시간, root), -c2(best-effort, -n 0~7, 기본), <b>-c3(idle — 다른 프로세스가 디스크를 안 쓸 때만)</b>. 예: nice -n 19 ionice -c3 tar czf backup.tar.gz /data. ionice는 I/O 스케줄러(BFQ 등)에 따라 효과가 다를 수 있어요. 오디오·산업 제어처럼 지연이 중요한 경우를 위한 <b>실시간 스케줄링</b>(chrt -f 50, SCHED_FIFO/RR)도 있는데, 잘못 쓰면 시스템을 멈출 수 있어 일반 서버에서는 거의 쓰지 않아요. CPU 고정(taskset -c 0,1)으로 특정 코어에서만 돌게 할 수도 있어요.",
+    ],
+    points: [
+      "nice <b>-20(우선) ~ 19(양보)</b>, 기본 0, top의 <b>NI</b>",
+      "<b>경쟁할 때의 비율</b>, 한가하면 nice 19도 다 씀",
+      "<b>nice -n 10 명령 · renice -n 5 -p PID</b>",
+      "올리기(양보)는 누구나, <b>낮추기·음수는 root</b>",
+      "디스크는 <b>ionice -c3</b>, 서비스는 Nice= · CPUWeight=",
+    ],
+    practice: [
+      { tag: "Django", text: "웹 서버와 같은 머신에서 도는 야간 리포트 생성(manage.py 명령)이나 DB 덤프는 nice -n 19 ionice -c3 python manage.py build_report처럼 실행하세요. 사용자가 몰리는 시간대와 겹쳐도 웹 응답 속도에 주는 영향이 줄어요." },
+      { tag: "실무", text: "systemd 타이머로 도는 백업 서비스라면 유닛 파일에 Nice=19, IOSchedulingClass=idle, CPUWeight=20을 넣어 두면 매번 명령에 nice를 붙일 필요가 없어요." },
+    ],
+    tables: [{
+      title: "우선순위 조절 도구",
+      head: ["도구", "대상", "예"],
+      rows: [
+        ["nice", "새 프로세스의 CPU 우선순위", "nice -n 19 cmd"],
+        ["renice", "실행 중인 프로세스", "renice -n 10 -p 1234"],
+        ["ionice", "디스크 I/O 우선순위", "ionice -c3 cmd"],
+        ["Nice= · CPUWeight=", "systemd 서비스", "유닛 파일 [Service]"],
+        ["chrt · taskset", "실시간 스케줄 · CPU 고정", "taskset -c 0 cmd"],
+      ],
+    }],
+    terms: [
+      ["nice 값", "CPU 배분에서 양보 정도를 나타내는 값 (-20~19)"],
+      ["renice", "실행 중인 프로세스의 nice 값을 바꾸는 명령"],
+      ["ionice", "프로세스의 디스크 I/O 우선순위를 정하는 명령"],
+      ["스케줄러", "실행 가능한 프로세스에 CPU 시간을 나눠 주는 커널 구성 요소"],
+    ],
+  },
+
+  /* ---------- 7-6 프로세스 생성 (fork) ---------- */
+  {
+    id: "fork", file: "ch7/06-fork.html",
+    title: "프로세스 생성: fork와 exec",
+    summary: "새 프로세스는 부모가 fork()로 자신을 복제하고, 자식이 exec()로 다른 프로그램으로 바뀌어 만들어진다. 부모는 wait()로 자식의 종료를 회수하며, 회수하지 않으면 좀비, 부모가 먼저 죽으면 고아가 된다",
+    analogy: {
+      icon: "🧬", title: "세포 분열 후 변신",
+      text: [
+        "<b>fork</b>는 세포 분열이에요. 부모와 똑같은 자식이 하나 생겨요(같은 기억, 같은 소지품).",
+        "<b>exec</b>는 그 자식이 <b>전혀 다른 직업으로 변신</b>하는 거예요. 쉘이 ls를 실행할 때 매번 이 두 단계를 거쳐요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "sh", kind: "box", label: "bash (PID 100)", x: 20, y: 130, w: 170, h: 56, color: "blue" },
+        { id: "child", kind: "box", label: "bash 복제 (PID 101)", x: 260, y: 40, w: 200, h: 50, color: "green" },
+        { id: "ls", kind: "box", label: "ls (PID 101 그대로)", x: 540, y: 40, w: 230, h: 50, color: "orange", hidden: true },
+        { id: "wait", kind: "box", label: "부모 wait() → 종료 코드 회수", x: 260, y: 140, w: 280, h: 46, color: "purple", hidden: true },
+        { id: "zom", kind: "box", label: "회수 안 하면 → 좀비(Z)", x: 260, y: 220, w: 280, h: 44, color: "red", hidden: true },
+        { id: "orph", kind: "box", label: "부모가 먼저 죽으면 → 고아 → PID 1이 입양", x: 20, y: 285, w: 750, h: 36, color: "orange", hidden: true },
+        { id: "cow", kind: "box", label: "copy-on-write", x: 560, y: 140, w: 210, h: 70, color: "blue", hidden: true },
+      ],
+      links: [{ from: "sh", to: "child" }, { id: "le", from: "child", to: "ls", hidden: true }, { id: "lw", from: "sh", to: "wait", dashed: true, hidden: true }],
+    },
+    steps: [
+      { title: "fork()", text: "부모가 <b>fork()</b>를 호출하면 <b>자신의 복제본</b>인 자식이 생겨요. 새 PID를 받고, 메모리·열린 파일·환경을 물려받아요.",
+        do: [{ move: { path: "sh child", label: "fork", color: "green" } }] },
+      { title: "copy-on-write", text: "메모리를 진짜로 다 복사하지 않고 <b>둘 중 하나가 쓸 때만</b> 그 부분을 복사해요. 그래서 fork는 빨라요.",
+        do: [{ show: "cow" }, { hl: "cow" }] },
+      { title: "exec()", text: "자식이 <b>exec()</b>를 호출하면 PID는 그대로, <b>프로그램만 ls로 교체</b>돼요. 리다이렉트는 이 사이에 쉘이 설정해요.",
+        do: [{ show: "ls le" }, { move: { path: "child ls", label: "exec", color: "orange" } }] },
+      { title: "wait()", text: "자식이 끝나면 부모가 <b>wait()</b>로 <b>종료 코드를 회수</b>해요. 쉘의 $?가 이렇게 채워져요.",
+        do: [{ show: "wait lw" }, { hl: "wait" }] },
+      { title: "좀비와 고아", text: "부모가 회수하지 않으면 <b>좀비</b>, 부모가 먼저 죽으면 <b>고아</b>가 돼 <b>PID 1(또는 subreaper)</b>이 입양해 회수해요.",
+        do: [{ show: "zom orph" }, { hl: "zom orph" }] },
+    ],
+    explain: [
+      "<b>fork와 exec 모델</b>: 유닉스에서 새 프로세스를 만드는 기본 방식은 두 단계예요. (1) <b>fork()</b> — 호출한 프로세스를 복제해 자식을 만들어요. 자식은 새 PID를 받고, 부모의 메모리 내용·열린 파일 디스크립터·환경 변수·현재 디렉터리·시그널 설정을 물려받아요. fork()는 부모에게는 자식의 PID를, 자식에게는 0을 돌려줘 둘이 다른 길을 가게 해요. 메모리는 <b>copy-on-write</b>로 실제 쓰기가 일어날 때만 페이지를 복사하므로 빠르고 효율적이에요. (2) <b>exec()</b>(execve 계열) — 현재 프로세스의 프로그램을 새 프로그램으로 <b>교체</b>해요. PID와 열린 파일(리다이렉트된 fd 포함)은 유지되고 코드·데이터는 새 프로그램 것으로 바뀌어요. 쉘이 ls > out.txt를 실행하면: fork → 자식에서 fd 1을 out.txt로 바꿈 → exec ls → 부모는 wait.",
+      "<b>wait, 좀비, 고아</b>: 자식이 종료하면 커널은 종료 상태(코드·시그널)를 보관하고 부모에게 <b>SIGCHLD</b>를 보내요. 부모는 <b>wait()/waitpid()</b>로 이 상태를 <b>회수(reap)</b>해야 하고, 그래야 프로세스 표에서 완전히 사라져요. 회수되지 않은 종료 프로세스가 <b>좀비(Z, defunct)</b>예요 — 메모리·CPU는 쓰지 않지만 PID 자리를 차지해서 대량으로 쌓이면 PID가 고갈될 수 있어요. 좀비는 이미 죽었으니 kill이 듣지 않고, <b>부모를 고치거나 종료</b>해야 해요(ps -o ppid= -p 좀비PID로 부모 찾기). 반대로 <b>부모가 먼저 죽은 자식</b>은 <b>고아</b>가 되어 PID 1(systemd, 또는 prctl로 지정된 subreaper)에게 입양되고, PID 1이 나중에 회수해 줘요.",
+      "<b>실무에서의 의미</b>: (1) <b>프리포크 서버</b> — gunicorn, Apache prefork, PostgreSQL은 마스터가 워커·백엔드 프로세스를 미리 fork해 두고 요청을 나눠 처리해요. 마스터는 워커가 죽으면 다시 fork하고 종료한 워커를 회수해요. (2) <b>데몬화</b> — 예전 데몬은 fork 두 번 + setsid로 터미널에서 분리했지만, 요즘은 systemd가 관리하므로 포그라운드로 실행하는 게 권장돼요. (3) <b>컨테이너의 PID 1</b> — 컨테이너 안의 첫 프로세스가 PID 1이 되는데, 일반 앱은 고아 회수와 시그널 전달을 하지 않아 좀비가 쌓이거나 종료가 안 될 수 있어요 → docker run --init, tini, dumb-init. (4) fork 폭탄(:(){ :|:& };:)처럼 무한 fork는 시스템을 마비시키므로 ulimit -u(최대 프로세스 수, 17장)나 systemd TasksMax로 막아요. 스레드는 clone()으로 만들어지며 메모리를 공유한다는 점이 fork와 달라요.",
+    ],
+    points: [
+      "<b>fork()</b> 복제(새 PID, copy-on-write) → <b>exec()</b> 프로그램 교체",
+      "쉘은 fork와 exec 사이에 <b>리다이렉트 설정</b>",
+      "부모는 <b>wait()</b>로 종료 코드 회수 (SIGCHLD)",
+      "회수 안 되면 <b>좀비</b>(kill 불가, 부모 처리), 부모가 먼저 죽으면 <b>고아 → PID 1</b>",
+      "프리포크 서버 · 컨테이너 <b>--init · tini</b> · ulimit -u",
+    ],
+    practice: [
+      { tag: "Django", text: "gunicorn --preload를 쓰면 마스터가 Django 앱을 한 번 로드한 뒤 워커를 fork해서 copy-on-write 덕분에 메모리를 아낄 수 있어요. 단, fork 전에 만든 DB 연결을 워커들이 공유하면 문제가 생기니 연결은 fork 이후에 만들어지게 둬야 해요(Django 기본 동작은 요청 시 연결)." },
+      { tag: "AWS", text: "ECS 작업 정의나 docker run에 --init(initProcessEnabled: true)을 켜 두면 tini가 PID 1로 들어가 좀비 회수와 시그널 전달을 맡아요. 셀레니움·크롬처럼 자식 프로세스를 많이 만드는 컨테이너에서 좀비가 쌓이는 문제를 막을 수 있어요." },
+    ],
+    tables: [{
+      title: "프로세스 생명 주기",
+      head: ["단계", "시스템 호출", "결과"],
+      rows: [
+        ["복제", "fork()", "새 PID의 자식 (copy-on-write)"],
+        ["교체", "exec()", "같은 PID, 새 프로그램"],
+        ["종료", "exit()", "종료 코드 보관, SIGCHLD"],
+        ["회수", "wait()", "프로세스 표에서 제거"],
+        ["회수 안 됨", "-", "좀비 (Z)"],
+      ],
+    }],
+    terms: [
+      ["fork", "현재 프로세스를 복제해 자식 프로세스를 만드는 시스템 호출"],
+      ["exec", "현재 프로세스의 프로그램을 새 프로그램으로 교체하는 시스템 호출"],
+      ["copy-on-write", "쓰기가 일어날 때만 메모리를 실제로 복사하는 기법"],
+      ["고아 프로세스", "부모가 먼저 종료돼 PID 1에게 입양된 프로세스"],
+      ["프리포크", "워커 프로세스를 미리 fork해 두고 요청을 나누는 서버 방식"],
+    ],
+  },
+];

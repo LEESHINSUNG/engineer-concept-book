@@ -1,0 +1,437 @@
+/* 챕터 9. 동시성 */
+window.BOOK.chapters.find((c) => c.id === "ch9").concepts = [
+  /* ---------- 9-1 동시성 ---------- */
+  {
+    id: "concurrency", file: "ch9/01-concurrency.html",
+    title: "동시성과 병렬성",
+    summary: "동시성은 여러 작업을 번갈아 진행해 함께 다루는 것, 병렬성은 실제로 같은 순간에 여러 코어에서 실행하는 것이다. 기다림이 많은 I/O 바운드 작업은 스레드·asyncio로, 계산이 많은 CPU 바운드 작업은 멀티프로세싱으로 처리하는 것이 파이썬의 기본 선택이다",
+    analogy: {
+      icon: "👨‍🍳", title: "요리사 한 명 vs 여러 명",
+      text: [
+        "<b>동시성</b>은 요리사 <b>한 명</b>이 물이 끓는 동안 채소를 썰고, 오븐을 기다리는 동안 소스를 만드는 거예요. 기다리는 시간을 활용해요.",
+        "<b>병렬성</b>은 요리사가 <b>여러 명</b>이라 진짜로 동시에 각자 요리하는 거예요. 썰 재료가 산더미(계산 작업)라면 사람이 더 필요해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "conc", kind: "box", label: "동시성: 1코어에서 번갈아", x: 20, y: 30, w: 360, h: 44, color: "blue" },
+        { id: "c1", kind: "box", label: "A ▮▮ · · ▮▮", x: 20, y: 85, w: 360, h: 36, color: "blue" },
+        { id: "c2", kind: "box", label: "B · · ▮▮ · · ▮▮", x: 20, y: 130, w: 360, h: 36, color: "green" },
+        { id: "par", kind: "box", label: "병렬성: 여러 코어에서 동시에", x: 410, y: 30, w: 360, h: 44, color: "orange", hidden: true },
+        { id: "p1", kind: "box", label: "코어1 A ▮▮▮▮▮▮", x: 410, y: 85, w: 360, h: 36, color: "orange", hidden: true },
+        { id: "p2", kind: "box", label: "코어2 B ▮▮▮▮▮▮", x: 410, y: 130, w: 360, h: 36, color: "orange", hidden: true },
+        { id: "io", kind: "box", label: "I/O 바운드 → 스레드 · asyncio", x: 20, y: 200, w: 360, h: 44, color: "green", hidden: true },
+        { id: "cpu", kind: "box", label: "CPU 바운드 → 멀티프로세싱", x: 410, y: 200, w: 360, h: 44, color: "red", hidden: true },
+        { id: "risk", kind: "box", label: "경쟁 조건 · 데드락 · 공유 상태 주의", x: 20, y: 270, w: 750, h: 40, color: "purple", hidden: true },
+      ],
+      links: [],
+    },
+    steps: [
+      { title: "동시성", text: "한 작업이 <b>기다리는 동안</b> 다른 작업을 진행해요. 실제로 한순간엔 하나만 실행되지만 <b>함께 진행</b>돼요.",
+        do: [{ hl: "conc c1 c2" }] },
+      { title: "병렬성", text: "<b>여러 CPU 코어</b>에서 같은 순간에 실제로 동시에 실행해요.",
+        do: [{ show: "par p1 p2" }, { hl: "par p1 p2" }] },
+      { title: "I/O 바운드", text: "네트워크·DB·파일을 <b>기다리는 시간</b>이 대부분이면 동시성으로 충분해요 — <b>스레드, asyncio</b>.",
+        do: [{ show: "io" }, { hl: "io" }] },
+      { title: "CPU 바운드", text: "<b>계산</b>이 대부분이면 코어를 여러 개 써야 빨라져요 — 파이썬에선 <b>멀티프로세싱</b>(GIL 때문, 9-2).",
+        do: [{ show: "cpu" }, { hl: "cpu" }] },
+      { title: "위험", text: "여러 흐름이 같은 데이터를 건드리면 <b>경쟁 조건</b>, 서로 락을 기다리면 <b>데드락</b>. 공유 상태를 최소화해요.",
+        do: [{ show: "risk" }, { hl: "risk" }] },
+    ],
+    explain: [
+      "<b>동시성 vs 병렬성</b>: <b>동시성(concurrency)</b>은 여러 작업을 '겹치는 시간 동안' 진행하는 <b>구조</b>예요 — CPU 코어가 하나여도 작업 A가 네트워크 응답을 기다리는 사이 작업 B를 실행하며 번갈아 처리해요. <b>병렬성(parallelism)</b>은 여러 작업을 <b>같은 순간에 실제로</b> 실행하는 것으로 여러 코어(또는 여러 머신)가 필요해요. 롭 파이크의 표현으로 '동시성은 여러 일을 다루는 것(dealing), 병렬성은 여러 일을 하는 것(doing)'. 동시성은 병렬성 없이도 가능하고, 병렬 실행은 동시성 구조 위에서 이뤄져요. 웹 서버가 수천 명의 요청을 받는 것, 크롤러가 수백 페이지를 받는 것은 동시성, 이미지 수천 장을 리사이즈하거나 수치 시뮬레이션을 나눠 계산하는 건 병렬성이 필요해요.",
+      "<b>I/O 바운드 vs CPU 바운드</b>: 작업이 무엇을 기다리는지가 도구를 결정해요. <b>I/O 바운드</b> — 대부분의 시간을 네트워크·디스크·DB 응답을 <b>기다리는</b> 작업(API 호출, 크롤링, 파일 다운로드, DB 쿼리). CPU는 놀고 있으니 기다리는 동안 다른 작업을 하면 빨라져요 → <b>스레드</b>(9-3), <b>asyncio</b>(9-5), gevent(9-6). <b>CPU 바운드</b> — 대부분의 시간을 <b>계산</b>에 쓰는 작업(이미지 처리, 암호화, 수치 계산, 큰 JSON 파싱). CPython에선 GIL(9-2) 때문에 스레드로 나눠도 한 번에 한 스레드만 파이썬 코드를 실행하므로 → <b>멀티프로세싱</b>(9-4), 또는 GIL을 풀어 주는 C 확장(NumPy), 벡터화. 판단법: 작업 중 CPU 사용률을 보세요 — 100%에 붙어 있으면 CPU 바운드, 낮으면 I/O 바운드.",
+      "<b>동시성의 위험과 원칙</b>: (1) <b>경쟁 조건(race condition)</b> — 두 흐름이 같은 값을 읽고-수정하고-쓰는 사이에 끼어들어 결과가 실행 순서에 따라 달라짐(count += 1도 원자적이지 않음). 해결: 락, 원자적 연산, 또는 <b>공유하지 않기</b>. (2) <b>데드락</b> — A가 락1을 잡고 락2를, B가 락2를 잡고 락1을 기다려 영원히 멈춤 → 락을 항상 같은 순서로 획득, 타임아웃. (3) 기아·라이브락. (4) 디버깅이 어렵고 재현이 안 됨. 원칙: <b>공유 가변 상태를 최소화</b>하고, 작업을 독립적으로 나눠 결과만 모으고(map-reduce), 스레드 간엔 <b>큐로 메시지를 전달</b>해요. 고수준 도구 — <b>concurrent.futures</b>(ThreadPoolExecutor·ProcessPoolExecutor — 같은 인터페이스), asyncio.TaskGroup — 를 먼저 쓰고, 저수준 Thread·Lock은 필요할 때만. 그리고 '진짜 필요한가'를 먼저 측정해요 — 웹 서버·작업 큐(Celery)가 이미 동시성을 처리해 주는 경우가 많아요.",
+    ],
+    points: [
+      "<b>동시성</b> = 번갈아 함께 진행(구조), <b>병렬성</b> = 같은 순간 여러 코어",
+      "<b>I/O 바운드</b>(기다림) → <b>스레드 · asyncio</b> · gevent",
+      "<b>CPU 바운드</b>(계산) → <b>멀티프로세싱</b> · C 확장 (GIL)",
+      "위험: <b>경쟁 조건 · 데드락</b> → 공유 상태 최소화 · 큐로 전달",
+      "<b>concurrent.futures</b> · TaskGroup 같은 고수준 도구 먼저, 측정 후 도입",
+    ],
+    practice: [
+      { tag: "Django", text: "Django 뷰에서 외부 API 5개를 순서대로 호출해 3초씩 걸린다면, ThreadPoolExecutor로 동시에 호출하거나(I/O 바운드) 비동기 뷰 + httpx.AsyncClient로 바꾸면 응답 시간이 가장 느린 하나 수준으로 줄어요. 오래 걸리는 작업은 아예 Celery로 넘기는 것도 방법이에요." },
+      { tag: "AWS", text: "S3 객체 수천 개를 내려받는 스크립트는 I/O 바운드라 ThreadPoolExecutor(max_workers=16~32)로 boto3 호출을 동시에 하면 수 배 빨라져요. boto3 client는 스레드 간 공유가 가능하지만 resource·session은 스레드마다 따로 만드세요." },
+    ],
+    tables: [{
+      title: "작업 유형별 선택",
+      head: ["작업", "예", "파이썬 도구"],
+      rows: [
+        ["I/O 바운드 (소수 · 기존 코드)", "API 몇 개 호출", "ThreadPoolExecutor"],
+        ["I/O 바운드 (대량 연결)", "수천 개 소켓 · 크롤링", "asyncio · gevent"],
+        ["CPU 바운드", "이미지 처리 · 계산", "ProcessPoolExecutor · multiprocessing"],
+        ["수치 계산", "행렬 · 배열", "NumPy (GIL 해제 · 벡터화)"],
+        ["오래 걸리는 백그라운드", "메일 · 리포트", "Celery · 작업 큐"],
+      ],
+    }],
+    terms: [
+      ["동시성", "여러 작업을 번갈아 함께 진행하는 구조"],
+      ["병렬성", "여러 작업을 같은 순간 여러 코어에서 실행하는 것"],
+      ["I/O 바운드", "대부분의 시간을 입출력 대기에 쓰는 작업"],
+      ["CPU 바운드", "대부분의 시간을 계산에 쓰는 작업"],
+      ["경쟁 조건", "실행 순서에 따라 결과가 달라지는 동시성 버그"],
+    ],
+  },
+
+  /* ---------- 9-2 GIL ---------- */
+  {
+    id: "gil", file: "ch9/02-gil.html",
+    title: "GIL (전역 인터프리터 락)",
+    summary: "GIL은 CPython에서 한 번에 하나의 스레드만 파이썬 바이트코드를 실행하게 하는 락이다. 참조 카운트 기반 메모리 관리를 단순하고 빠르게 하지만, CPU 바운드 작업은 스레드로 병렬화되지 않는다. I/O 대기와 많은 C 확장은 GIL을 놓으므로 I/O 바운드엔 스레드가 유효하며, 3.13부터 실험적 free-threaded 빌드가 있다",
+    analogy: {
+      icon: "🎤", title: "마이크가 하나뿐인 회의",
+      text: [
+        "회의실에 <b>마이크가 하나</b>뿐이라 아무리 사람이 많아도 <b>한 번에 한 명</b>만 말할 수 있어요. 이 마이크가 GIL이에요.",
+        "단, 누군가 '<b>자료 찾아올게요</b>'(I/O 대기) 하고 자리를 비우면 마이크를 내려놓아서 다른 사람이 말할 수 있어요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "gil", kind: "box", label: "🔒 GIL", x: 330, y: 20, w: 140, h: 44, color: "red" },
+        { id: "t1", kind: "box", label: "스레드 1", x: 60, y: 110, w: 160, h: 44, color: "blue" },
+        { id: "t2", kind: "box", label: "스레드 2", x: 320, y: 110, w: 160, h: 44, color: "blue" },
+        { id: "t3", kind: "box", label: "스레드 3", x: 580, y: 110, w: 160, h: 44, color: "blue" },
+        { id: "cpu", kind: "box", label: "CPU 바운드: 번갈아 실행 → 병렬 X", x: 20, y: 190, w: 370, h: 44, color: "red", hidden: true },
+        { id: "io", kind: "box", label: "I/O 대기 · C 확장은 GIL 해제 → 동시 O", x: 410, y: 190, w: 360, h: 44, color: "green", hidden: true },
+        { id: "why", kind: "box", label: "이유: 참조 카운트 보호 · 단순 · 단일 스레드 빠름", x: 20, y: 255, w: 480, h: 44, color: "purple", hidden: true },
+        { id: "ft", kind: "box", label: "3.13+ free-threaded (실험)", x: 520, y: 255, w: 250, h: 44, color: "orange", hidden: true },
+      ],
+      links: [{ from: "gil", to: "t1" }, { from: "gil", to: "t2", dashed: true }, { from: "gil", to: "t3", dashed: true }],
+    },
+    steps: [
+      { title: "한 번에 하나", text: "CPython에서 파이썬 바이트코드를 실행하려면 <b>GIL을 쥐어야</b> 해요. 그래서 한순간엔 한 스레드만 실행돼요.",
+        do: [{ move: { path: "gil t1", label: "보유", color: "red" } }] },
+      { title: "CPU 바운드", text: "계산만 하는 스레드 여러 개는 GIL을 <b>번갈아</b> 잡을 뿐이라 코어가 많아도 <b>빨라지지 않아요</b>(오히려 느려질 수도).",
+        do: [{ show: "cpu" }, { hl: "cpu t1 t2 t3" }] },
+      { title: "I/O는 괜찮다", text: "<b>소켓·파일 대기, time.sleep</b>, 그리고 NumPy·hashlib 같은 <b>C 확장의 무거운 연산</b>은 GIL을 놓아요. 그래서 I/O 바운드엔 스레드가 효과적이에요.",
+        do: [{ show: "io" }, { hl: "io" }] },
+      { title: "왜 있나", text: "<b>참조 카운트</b>(메모리 관리)를 락 하나로 보호해 구현이 단순하고 <b>단일 스레드가 빨라요</b>. C 확장 작성도 쉬워요.",
+        do: [{ show: "why" }, { hl: "why gil" }] },
+      { title: "미래", text: "PEP 703으로 <b>GIL 없는 free-threaded 빌드</b>(python3.13t)가 실험적으로 제공돼요. 생태계 지원은 아직 진행 중이에요.",
+        do: [{ show: "ft" }, { hl: "ft" }] },
+    ],
+    explain: [
+      "<b>GIL이란</b>: GIL(Global Interpreter Lock)은 <b>CPython</b> 인터프리터 전체에 걸린 하나의 뮤텍스로, 파이썬 바이트코드를 실행하려는 스레드는 반드시 GIL을 가져야 해요. 그래서 한 프로세스 안에서 여러 스레드를 만들어도 <b>한순간엔 하나의 스레드만</b> 파이썬 코드를 실행해요. 실행 중인 스레드는 일정 시간(기본 5ms, sys.getswitchinterval)마다 또는 블로킹 I/O를 할 때 GIL을 내려놓고 다른 스레드에게 기회를 줘요. GIL은 '파이썬 언어'의 규칙이 아니라 CPython 구현의 특징이에요 — Jython·IronPython에는 없고 PyPy에는 있어요. 또 GIL은 파이썬 내부 상태를 보호할 뿐, 내 코드의 경쟁 조건(count += 1 같은 복합 연산)을 막아 주지는 않아요 — 스레드 사이 공유 데이터엔 여전히 락이 필요해요(9-3).",
+      "<b>왜 존재하고 무엇에 영향을 주나</b>: CPython은 객체마다 <b>참조 카운트</b>로 메모리를 관리하는데(1-3), 여러 스레드가 동시에 카운트를 바꾸면 메모리가 망가져요. 객체마다 락을 거는 대신 <b>전역 락 하나</b>를 두면 구현이 단순하고, 락 오버헤드가 없어 <b>단일 스레드 성능이 좋고</b>, C 확장을 스레드 안전하게 작성하기 쉬워요 — 파이썬이 C 라이브러리 '접착제'로 성공한 이유 중 하나예요. 영향: (1) <b>CPU 바운드</b> 순수 파이썬 코드는 스레드로 나눠도 빨라지지 않고, GIL 경쟁으로 오히려 느려질 수 있어요 → 멀티프로세싱(9-4). (2) <b>I/O 바운드</b>는 대기하는 동안 GIL을 놓으므로 스레드로 동시 처리가 잘 돼요. (3) NumPy·pandas·hashlib·zlib·이미지 라이브러리 등 많은 C 확장은 무거운 연산 중 GIL을 해제하므로 스레드로도 병렬 효과가 날 수 있어요.",
+      "<b>우회 방법과 GIL 없는 미래</b>: CPU 바운드 병렬화 방법 — (1) <b>multiprocessing·ProcessPoolExecutor</b>: 프로세스마다 별도 인터프리터·GIL(9-4), (2) <b>C 확장·NumPy 벡터화·Cython·Rust(PyO3)</b>로 무거운 부분을 GIL 밖에서, (3) <b>하위 인터프리터</b>(PEP 734, 3.14의 concurrent.interpreters — 인터프리터마다 별도 GIL, 버전별 상태는 공식 문서 확인), (4) 작업을 여러 서버·컨테이너로 분산(Celery 워커, 웹 서버의 워커 프로세스). <b>PEP 703</b>(free-threaded CPython): 3.13부터 GIL을 끈 빌드(python3.13t)가 <b>실험적으로</b> 제공되고, 3.14에서 공식 지원 단계로 넘어가는 중이에요. 다만 단일 스레드 성능 저하, C 확장 호환성(확장이 free-threading을 선언해야 함) 문제가 있어 생태계가 따라오는 데 시간이 걸려요. 현재 상태와 일정은 공식 문서·PEP를 확인하세요.",
+    ],
+    points: [
+      "GIL = CPython에서 <b>한 번에 한 스레드만</b> 바이트코드 실행",
+      "<b>참조 카운트 보호</b> · 단순 구현 · 단일 스레드 빠름 · C 확장 쉬움",
+      "<b>CPU 바운드</b>는 스레드로 빨라지지 않음 → <b>멀티프로세싱</b>",
+      "<b>I/O 대기 · C 확장</b>(NumPy · hashlib)은 GIL 해제 → 스레드 유효",
+      "GIL이 내 코드의 경쟁 조건을 막진 않음, <b>3.13+ free-threaded</b>(실험 · 진행 중)",
+    ],
+    practice: [
+      { tag: "Django", text: "gunicorn으로 Django를 띄울 때 워커 프로세스 수(-w)를 CPU 코어 수에 맞춰(흔히 2 × 코어 + 1에서 시작해 측정) 늘리는 이유가 GIL이에요. 한 프로세스의 스레드만 늘리면 CPU 바운드 요청은 병렬로 처리되지 않아요." },
+      { tag: "실무", text: "'스레드 8개로 나눴는데 오히려 느려졌다'면 순수 파이썬 계산(CPU 바운드)일 가능성이 높아요. ThreadPoolExecutor를 ProcessPoolExecutor로 바꿔 보거나, 그 계산을 NumPy 벡터 연산으로 옮겨 보세요." },
+    ],
+    tables: [{
+      title: "GIL의 영향",
+      head: ["작업", "스레드로 빨라지나?", "이유"],
+      rows: [
+        ["순수 파이썬 계산", "아니오", "GIL을 번갈아 보유"],
+        ["네트워크 · 파일 I/O", "예", "대기 중 GIL 해제"],
+        ["NumPy · hashlib 큰 연산", "대체로 예", "C 코드에서 GIL 해제"],
+        ["멀티프로세싱", "예 (CPU 바운드)", "프로세스마다 별도 GIL"],
+      ],
+    }],
+    terms: [
+      ["GIL", "CPython에서 한 번에 한 스레드만 실행하게 하는 전역 락"],
+      ["참조 카운트", "객체를 가리키는 참조 수로 메모리를 관리하는 방식"],
+      ["free-threaded", "GIL 없이 실행되는 CPython 빌드 (PEP 703)"],
+      ["switch interval", "실행 중인 스레드가 GIL을 넘기는 주기"],
+      ["하위 인터프리터", "한 프로세스 안의 독립된 파이썬 인터프리터"],
+    ],
+  },
+
+  /* ---------- 9-3 스레딩 ---------- */
+  {
+    id: "threading", file: "ch9/03-threading.html",
+    title: "스레딩",
+    summary: "threading 모듈과 concurrent.futures.ThreadPoolExecutor로 한 프로세스 안에서 여러 스레드를 실행한다. 스레드는 메모리를 공유해 데이터 전달이 쉽지만 경쟁 조건이 생기므로 Lock·queue.Queue로 보호한다. I/O 바운드 작업과 기존 동기 라이브러리를 동시에 돌릴 때 적합하다",
+    analogy: {
+      icon: "🧑‍💼", title: "한 사무실의 직원들",
+      text: [
+        "스레드는 <b>같은 사무실</b>에서 일하는 직원들이에요. 같은 서류함(메모리)을 쓰니 자료 공유가 쉬워요.",
+        "하지만 두 사람이 <b>같은 서류를 동시에 고치면</b> 엉망이 돼요. 그래서 '<b>사용 중</b>' 팻말(Lock)을 걸고 한 명씩 고쳐요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "proc", kind: "zone", label: "프로세스 (공유 메모리)", x: 20, y: 20, w: 500, h: 200, color: "blue" },
+        { id: "pool", kind: "box", label: "ThreadPoolExecutor(8)", x: 45, y: 60, w: 450, h: 40, color: "purple" },
+        { id: "t1", kind: "box", label: "스레드 1: GET /a", x: 45, y: 115, w: 140, h: 40, color: "green" },
+        { id: "t2", kind: "box", label: "스레드 2: GET /b", x: 200, y: 115, w: 140, h: 40, color: "green" },
+        { id: "t3", kind: "box", label: "스레드 3: GET /c", x: 355, y: 115, w: 140, h: 40, color: "green" },
+        { id: "shared", kind: "box", label: "공유 counter", x: 200, y: 170, w: 140, h: 36, color: "red", hidden: true },
+        { id: "lock", kind: "box", label: "with lock: counter += 1", x: 550, y: 160, w: 220, h: 44, color: "orange", hidden: true },
+        { id: "q", kind: "box", label: "queue.Queue로 작업 전달", x: 550, y: 60, w: 220, h: 44, color: "blue", hidden: true },
+        { id: "res", kind: "box", label: "as_completed · map으로 결과 수집", x: 20, y: 250, w: 750, h: 44, color: "green", hidden: true },
+      ],
+      links: [{ id: "ls", from: "shared", to: "lock", hidden: true }],
+    },
+    steps: [
+      { title: "스레드 풀", text: "<b>ThreadPoolExecutor</b>로 정해진 수의 스레드를 만들어 작업을 나눠 줘요. I/O 대기 중에 다른 스레드가 일해요.",
+        do: [{ hl: "pool t1 t2 t3" }] },
+      { title: "결과 수집", text: "<b>executor.map</b>이나 <b>submit + as_completed</b>로 결과를 모아요. 예외도 future.result()에서 다시 올라와요.",
+        do: [{ show: "res" }, { hl: "res" }] },
+      { title: "공유 메모리", text: "스레드는 같은 메모리를 써서 데이터 공유가 쉽지만, <b>counter += 1</b> 같은 복합 연산은 경쟁 조건이 생겨요.",
+        do: [{ show: "shared" }, { hl: "shared" }] },
+      { title: "Lock", text: "<b>with lock:</b>으로 한 번에 한 스레드만 임계 구역을 실행하게 해요. 락은 짧게, 같은 순서로.",
+        do: [{ show: "lock ls" }, { hl: "lock" }] },
+      { title: "Queue", text: "공유 대신 <b>queue.Queue</b>로 작업·결과를 주고받으면 스레드 안전하고 단순해요(생산자-소비자).",
+        do: [{ show: "q" }, { hl: "q" }] },
+    ],
+    explain: [
+      "<b>스레드 만들기</b>: 저수준 — t = threading.Thread(target=fetch, args=(url,)); t.start(); t.join()(끝날 때까지 대기). daemon=True면 메인 스레드가 끝날 때 함께 종료돼요(정리 없이 끊기니 주의). 고수준(권장) — <b>concurrent.futures.ThreadPoolExecutor</b>: with ThreadPoolExecutor(max_workers=8) as ex: results = list(ex.map(fetch, urls)) — 입력 순서대로 결과. 또는 futures = [ex.submit(fetch, u) for u in urls]; for f in as_completed(futures): f.result() — 끝나는 순서대로 처리, <b>예외는 f.result()에서 다시 발생</b>해요(그냥 두면 조용히 묻힐 수 있음). with 블록이 끝나면 모든 작업 완료를 기다려요. max_workers 기본값은 min(32, CPU 수 + 4)이고, I/O 바운드는 대상 서버 부하·연결 제한을 고려해 정해요. ProcessPoolExecutor와 인터페이스가 같아 바꿔 끼우기 쉬워요.",
+      "<b>공유 상태와 동기화</b>: 스레드는 같은 프로세스 메모리를 공유해서 전역 변수·객체를 그대로 볼 수 있어요(편하지만 위험). counter += 1은 '읽기 → 더하기 → 쓰기' 여러 바이트코드라 GIL이 있어도 중간에 다른 스레드가 끼어들어 값이 유실돼요. 도구: <b>threading.Lock</b>(with lock: — 임계 구역을 한 스레드만), RLock(같은 스레드가 재진입 가능), Semaphore(동시 접근 수 제한 — 외부 API 동시 호출 5개로), Event(신호 대기), Condition, Barrier. 원칙: 락은 짧게 잡고, 여러 락은 <b>항상 같은 순서</b>로 획득(데드락 방지), 락 안에서 I/O 하지 않기. 더 좋은 건 <b>공유하지 않기</b> — 각 스레드가 독립적으로 계산하고 결과만 반환(map), 또는 <b>queue.Queue</b>(스레드 안전한 FIFO — put/get, task_done/join)로 생산자-소비자 패턴. 스레드별 데이터는 threading.local().",
+      "<b>언제 쓰고 주의할 점</b>: 적합 — <b>I/O 바운드</b> 작업을 기존 동기 라이브러리(requests, boto3, DB 드라이버)로 동시에 처리할 때(코드 변경이 적음), 백그라운드 작업(GUI 응답성 유지), 블로킹 호출을 asyncio에서 돌릴 때(asyncio.to_thread). 부적합 — CPU 바운드(GIL), 수천~수만 개의 동시 연결(스레드마다 메모리·전환 비용 → asyncio). 주의: (1) 라이브러리의 스레드 안전성 확인(requests.Session은 대체로 괜찮지만 공식 보장은 아님, boto3 client는 안전·session은 아님, SQLite 연결은 스레드 간 공유 X). (2) 스레드는 바깥에서 강제 종료할 수 없어요 — 종료 플래그(Event)를 확인하게 만들어요. (3) 처리 안 된 예외는 스레드만 죽고 메인은 모를 수 있어요 — future.result()로 확인. (4) Django ORM은 스레드마다 DB 연결을 따로 열므로 스레드에서 쿼리 후 connection.close()로 정리해요.",
+    ],
+    points: [
+      "<b>ThreadPoolExecutor</b>: map(순서대로) · submit + <b>as_completed</b>",
+      "예외는 <b>future.result()</b>에서 다시 발생 — 꼭 확인",
+      "공유 메모리 → <b>counter += 1도 경쟁 조건</b> (GIL과 무관)",
+      "<b>Lock · Semaphore · Event</b>, 락은 짧게 · 같은 순서",
+      "<b>queue.Queue</b> 생산자-소비자, I/O 바운드 · 기존 동기 라이브러리에 적합",
+    ],
+    practice: [
+      { tag: "Django", text: "관리 명령에서 외부 API로 수천 건을 동기화할 때 ThreadPoolExecutor(max_workers=10)와 threading.Semaphore로 동시 호출 수를 제한하면 상대 API의 속도 제한에 걸리지 않으면서 빨라져요. 스레드 안에서 ORM을 썼다면 작업 끝에 django.db.connection.close()를 호출하세요." },
+      { tag: "AWS", text: "boto3로 여러 리전의 EC2 목록을 모을 때 with ThreadPoolExecutor() as ex: results = dict(zip(regions, ex.map(list_instances, regions)))처럼 리전별로 동시에 호출하면 리전 수만큼 걸리던 시간이 가장 느린 리전 하나 수준으로 줄어요." },
+    ],
+    tables: [{
+      title: "threading 동기화 도구",
+      head: ["도구", "용도"],
+      rows: [
+        ["Lock", "임계 구역을 한 스레드만"],
+        ["RLock", "같은 스레드의 재진입 허용"],
+        ["Semaphore", "동시 접근 수 제한"],
+        ["Event", "신호 대기 · 종료 플래그"],
+        ["queue.Queue", "스레드 안전한 작업 전달"],
+      ],
+    }],
+    terms: [
+      ["스레드", "한 프로세스 안에서 메모리를 공유하며 실행되는 흐름"],
+      ["ThreadPoolExecutor", "스레드 풀로 작업을 실행하는 고수준 도구"],
+      ["임계 구역", "한 번에 하나의 스레드만 실행해야 하는 코드 영역"],
+      ["Lock", "임계 구역을 보호하는 상호 배제 도구"],
+      ["생산자-소비자", "큐를 사이에 두고 작업을 넣고 꺼내는 패턴"],
+    ],
+  },
+
+  /* ---------- 9-4 멀티프로세싱 ---------- */
+  {
+    id: "multiprocessing", file: "ch9/04-multiprocessing.html",
+    title: "멀티프로세싱",
+    summary: "multiprocessing과 ProcessPoolExecutor는 별도의 파이썬 프로세스를 여러 개 띄워 각자 GIL을 가지므로 CPU 바운드 작업을 여러 코어에서 병렬 실행한다. 메모리를 공유하지 않아 데이터는 pickle로 직렬화해 주고받으며, 프로세스 생성·전달 비용이 있다. 시작 방식(spawn·fork)과 __main__ 가드에 주의한다",
+    analogy: {
+      icon: "🏢", title: "각자 사무실을 가진 팀",
+      text: [
+        "멀티프로세싱은 팀원마다 <b>독립된 사무실</b>을 주는 거예요. 각자 마이크(GIL)가 있으니 <b>진짜로 동시에</b> 일해요.",
+        "대신 서류를 주고받으려면 <b>복사해서 우편으로</b>(직렬화) 보내야 하고, 사무실을 여는 데도 비용이 들어요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "main", kind: "box", label: "메인 프로세스", x: 300, y: 20, w: 200, h: 44, color: "blue" },
+        { id: "g1", kind: "box", label: "프로세스 1 · GIL · 코어 1", x: 20, y: 120, w: 240, h: 50, color: "green" },
+        { id: "g2", kind: "box", label: "프로세스 2 · GIL · 코어 2", x: 280, y: 120, w: 240, h: 50, color: "green" },
+        { id: "g3", kind: "box", label: "프로세스 3 · GIL · 코어 3", x: 540, y: 120, w: 230, h: 50, color: "green" },
+        { id: "pk", kind: "box", label: "인자 · 결과는 pickle 직렬화로 전달", x: 20, y: 225, w: 750, h: 40, color: "orange", hidden: true },
+        { id: "guard", kind: "box", label: "if __name__ == \"__main__\": · spawn / fork", x: 20, y: 280, w: 750, h: 36, color: "red", hidden: true },
+      ],
+      links: [{ from: "main", to: "g1" }, { from: "main", to: "g2" }, { from: "main", to: "g3" }],
+    },
+    steps: [
+      { title: "프로세스 여러 개", text: "<b>ProcessPoolExecutor</b>는 파이썬 프로세스를 여러 개 띄워요. 각자 <b>자기 GIL</b>을 가져요.",
+        do: [{ hl: "main" }] },
+      { title: "진짜 병렬", text: "각 프로세스가 <b>다른 코어</b>에서 동시에 계산해요. CPU 바운드 작업이 코어 수에 가깝게 빨라져요.",
+        do: [{ move: [{ path: "main g1", label: "작업", color: "green" }, { path: "main g2", label: "작업", color: "green" }, { path: "main g3", label: "작업", color: "green" }] }] },
+      { title: "직렬화 전달", text: "메모리를 공유하지 않아 인자와 결과를 <b>pickle</b>로 복사해 보내요. 큰 데이터를 자주 주고받으면 오히려 느려요.",
+        do: [{ show: "pk" }, { hl: "pk" }] },
+      { title: "__main__ 가드", text: "spawn 방식은 자식이 모듈을 다시 import하므로 실행 코드를 <b>if __name__ == \"__main__\":</b> 안에 둬야 해요.",
+        do: [{ show: "guard" }, { hl: "guard" }] },
+      { title: "알맞은 크기", text: "작업 하나가 <b>충분히 무거워야</b> 생성·전달 비용을 넘어서요. 작은 작업은 chunksize로 묶어요.",
+        do: [{ hl: "g1 g2 g3" }] },
+    ],
+    explain: [
+      "<b>왜 프로세스인가</b>: GIL(9-2)은 프로세스마다 하나라서, <b>프로세스를 여러 개</b> 띄우면 각자 자기 인터프리터와 GIL로 다른 코어에서 진짜 병렬 실행돼요. CPU 바운드 작업(이미지·영상 처리, 대량 데이터 변환, 시뮬레이션, 압축·해시)에 효과적이에요. 고수준 API — <b>concurrent.futures.ProcessPoolExecutor</b>: with ProcessPoolExecutor() as ex: results = list(ex.map(resize, paths, chunksize=16)) — 기본 워커 수는 CPU 수(os.process_cpu_count, 3.13+). 저수준 — <b>multiprocessing</b> 모듈의 Process(target=…), Pool(map, imap_unordered, starmap, apply_async), Queue·Pipe(프로세스 간 통신), Value·Array·shared_memory(공유 메모리), Manager(공유 dict·list 프록시). 대부분은 ProcessPoolExecutor면 충분하고, ThreadPoolExecutor와 인터페이스가 같아 비교 실험이 쉬워요.",
+      "<b>비용과 직렬화</b>: 프로세스는 메모리를 공유하지 않아요. 작업 함수·인자·결과는 <b>pickle로 직렬화</b>해 프로세스 사이로 복사돼요. 그래서 (1) 함수는 모듈 최상위에 정의돼야 해요(람다·중첩 함수는 pickle 불가 — 'Can't pickle local object'), (2) DB 연결·소켓·락·열린 파일 같은 객체는 넘길 수 없어 각 워커 안에서 만들어요(initializer 인자), (3) 큰 데이터를 자주 주고받으면 직렬화 비용이 계산 이득을 잡아먹어요 → 파일 경로만 넘기고 워커가 직접 읽기, shared_memory·NumPy memmap 활용. 또한 프로세스 생성 자체가 수십 ms 걸리고 각자 메모리를 쓰므로 <b>작업 단위가 충분히 커야</b> 이득이 있어요 — 작은 작업 수만 개는 chunksize로 묶어 전달 횟수를 줄여요. 워커가 상태를 유지하며 재사용되니 무거운 초기화(모델 로드)는 initializer에서 한 번만 해요.",
+      "<b>시작 방식과 함정</b>: 자식 프로세스를 만드는 방식 — <b>fork</b>(부모 메모리를 복사, 빠름, 리눅스 기본이었으나 스레드와 섞이면 데드락 위험이 있어 3.14부터 리눅스 기본이 forkserver로 바뀜), <b>spawn</b>(새 인터프리터를 시작하고 메인 모듈을 다시 import, macOS·Windows 기본, 안전하지만 느림), forkserver. spawn에서는 자식이 메인 모듈을 import하므로 풀 생성 코드를 <b>if __name__ == '__main__':</b> 안에 두지 않으면 자식이 또 풀을 만들려다 오류·무한 생성이 나요(5-3). 기타: 워커에서 난 예외는 future.result()로 전달되지만 워커가 강제 종료되면 BrokenProcessPool, 로깅은 프로세스마다 설정(QueueHandler), Django에서 쓸 땐 워커마다 django.setup()과 DB 연결 처리 필요. 대규모 분산 계산은 Celery, Ray, Dask 같은 프레임워크를 고려해요.",
+    ],
+    points: [
+      "프로세스마다 <b>별도 GIL</b> → CPU 바운드 <b>진짜 병렬</b>",
+      "<b>ProcessPoolExecutor</b>(map · chunksize) · multiprocessing.Pool · Queue",
+      "메모리 공유 X → 인자 · 결과 <b>pickle 직렬화</b> (람다 · 연결 객체 불가)",
+      "생성 · 전달 비용 → <b>작업은 충분히 크게</b>, initializer로 초기화 1회",
+      "<b>spawn · fork · forkserver</b>, <b>if __name__ == \"__main__\":</b> 필수",
+    ],
+    practice: [
+      { tag: "Django", text: "관리 명령으로 수만 장의 업로드 이미지 썸네일을 만들 땐 ProcessPoolExecutor로 파일 경로만 넘기고 각 워커가 Pillow로 처리하게 하세요. ORM 객체를 넘기면 pickle 비용과 DB 연결 문제가 생기니, 결과(경로 목록)를 메인 프로세스에서 bulk_update로 저장해요." },
+      { tag: "AWS", text: "Lambda에서는 /dev/shm이 없어 multiprocessing.Pool·Queue가 오류를 낼 수 있어요. Process와 Pipe를 쓰거나, 아예 작업을 여러 Lambda 호출로 나누는(SQS 팬아웃, Step Functions Map) 방식이 더 Lambda다운 병렬화예요." },
+    ],
+    tables: [{
+      title: "스레드 vs 프로세스",
+      head: ["항목", "스레드", "프로세스"],
+      rows: [
+        ["GIL", "공유 (1개)", "프로세스마다 별도"],
+        ["메모리", "공유", "분리 (복사)"],
+        ["데이터 전달", "직접 참조", "pickle 직렬화"],
+        ["생성 비용", "작음", "큼"],
+        ["적합", "I/O 바운드", "CPU 바운드"],
+      ],
+    }],
+    terms: [
+      ["프로세스", "독립된 메모리 공간을 가진 실행 단위"],
+      ["ProcessPoolExecutor", "프로세스 풀로 작업을 병렬 실행하는 고수준 도구"],
+      ["pickle", "파이썬 객체를 바이트로 직렬화하는 표준 모듈"],
+      ["spawn · fork", "자식 프로세스를 새로 시작하거나 복제하는 방식"],
+      ["chunksize", "한 번에 워커에게 보내는 작업 묶음 크기"],
+    ],
+  },
+
+  /* ---------- 9-5 비동기 ---------- */
+  {
+    id: "asyncio", file: "ch9/05-asyncio.html",
+    title: "비동기 (asyncio · async/await)",
+    summary: "asyncio는 하나의 스레드에서 이벤트 루프가 코루틴들을 번갈아 실행하는 협력적 동시성 모델이다. async def로 코루틴을 정의하고 await에서 I/O를 기다리는 동안 제어를 양보한다. gather·TaskGroup으로 동시에 실행하고, 블로킹 호출은 루프를 멈추므로 비동기 라이브러리나 to_thread를 쓴다",
+    analogy: {
+      icon: "🍽️", title: "혼자서 여러 테이블을 맡는 웨이터",
+      text: [
+        "웨이터 한 명(<b>이벤트 루프</b>)이 주문을 받고 주방에 넘긴 뒤 <b>음식이 나올 때까지 서 있지 않고</b>(await) 다른 테이블로 가요.",
+        "단, 한 테이블에서 <b>손님과 30분 수다</b>(블로킹 호출)를 떨면 다른 모든 테이블이 멈춰요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "loop", kind: "box", label: "이벤트 루프 (스레드 1개)", x: 260, y: 20, w: 280, h: 50, color: "purple" },
+        { id: "c1", kind: "box", label: "코루틴 A: await fetch()", x: 20, y: 110, w: 240, h: 44, color: "blue" },
+        { id: "c2", kind: "box", label: "코루틴 B: await db()", x: 280, y: 110, w: 240, h: 44, color: "blue" },
+        { id: "c3", kind: "box", label: "코루틴 C: await sleep()", x: 540, y: 110, w: 230, h: 44, color: "blue" },
+        { id: "gather", kind: "box", label: "async with TaskGroup() / asyncio.gather(…)", x: 20, y: 185, w: 750, h: 40, color: "green", hidden: true },
+        { id: "block", kind: "box", label: "time.sleep · requests ✗ 루프 정지", x: 20, y: 250, w: 370, h: 44, color: "red", hidden: true },
+        { id: "ok", kind: "box", label: "httpx.AsyncClient · to_thread", x: 410, y: 250, w: 360, h: 44, color: "green", hidden: true },
+      ],
+      links: [{ from: "loop", to: "c1" }, { from: "loop", to: "c2" }, { from: "loop", to: "c3" }],
+    },
+    steps: [
+      { title: "코루틴", text: "<b>async def</b>로 정의한 함수는 호출하면 바로 실행되지 않고 <b>코루틴 객체</b>를 돌려줘요. 루프가 실행해 줘요.",
+        do: [{ hl: "c1 c2 c3" }] },
+      { title: "await = 양보", text: "<b>await</b>에서 I/O를 기다리는 동안 코루틴은 <b>제어를 루프에 돌려주고</b>, 루프는 다른 코루틴을 실행해요.",
+        do: [{ move: [{ path: "loop c1", label: "실행", color: "blue" }, { path: "c1 loop", label: "await", color: "purple", delay: 700 }, { path: "loop c2", label: "실행", color: "blue", delay: 1400 }] }] },
+      { title: "동시 실행", text: "<b>TaskGroup</b>(3.11+)이나 <b>gather</b>로 여러 코루틴을 함께 시작해 결과를 모아요. 스레드 하나로 수천 개 연결도 가능해요.",
+        do: [{ show: "gather" }, { hl: "gather" }] },
+      { title: "블로킹 금지", text: "<b>time.sleep, requests, 동기 DB 드라이버</b>는 루프 전체를 멈춰요. 모든 코루틴이 같이 멈춰요.",
+        do: [{ show: "block" }, { hl: "block" }] },
+      { title: "비동기 라이브러리", text: "<b>asyncio.sleep, httpx.AsyncClient, asyncpg</b> 같은 비동기 버전을 쓰고, 어쩔 수 없는 동기 호출은 <b>asyncio.to_thread</b>로 넘겨요.",
+        do: [{ show: "ok" }, { hl: "ok" }] },
+    ],
+    explain: [
+      "<b>모델</b>: asyncio는 <b>한 스레드</b>에서 <b>이벤트 루프</b>가 여러 <b>코루틴</b>을 번갈아 실행하는 <b>협력적(cooperative) 동시성</b>이에요. 스레드처럼 OS가 아무 때나 끼어드는(선점형) 게 아니라, 코루틴이 <b>await 지점에서 스스로 양보</b>할 때만 전환돼요. 그래서 await 사이의 코드는 끼어들 일이 없어 경쟁 조건이 훨씬 적고, 스레드보다 메모리·전환 비용이 작아 <b>수천~수만 개의 동시 연결</b>(웹소켓, 크롤러, 채팅, 프록시)을 처리하기 좋아요. 대신 CPU 바운드엔 도움이 안 되고(여전히 한 스레드), <b>모든 I/O가 비동기여야</b> 효과가 있어요. 내부적으로는 OS의 epoll·kqueue로 '준비된 소켓'을 감시하고, 준비되면 기다리던 코루틴을 깨워요.",
+      "<b>문법</b>: <b>async def fetch(url):</b> — 코루틴 함수, 호출하면 실행되지 않고 코루틴 객체 반환(그냥 호출만 하면 'coroutine was never awaited' 경고). <b>await</b> 표현식 — 다른 코루틴·Task·Future가 끝날 때까지 기다리며 그동안 루프에 양보(async 함수 안에서만 사용 가능). 진입점 <b>asyncio.run(main())</b>. 동시 실행: <b>asyncio.gather(*coros)</b>(결과를 순서대로 리스트, return_exceptions=True), <b>async with asyncio.TaskGroup() as tg: tg.create_task(…)</b>(3.11+ — 하나가 실패하면 나머지를 취소하고 ExceptionGroup으로 전달, 3-5 — 구조적 동시성, 권장), asyncio.create_task(백그라운드 실행 — 참조를 보관해야 GC되지 않음), asyncio.wait_for·<b>asyncio.timeout(5)</b>(시간 제한), asyncio.Semaphore(동시 요청 수 제한), asyncio.Queue. async with(비동기 컨텍스트 매니저 — 세션·커넥션), async for(비동기 이터레이터 — 스트리밍 응답, DB 커서).",
+      "<b>함정과 생태계</b>: 가장 큰 함정은 <b>블로킹 호출</b> — 코루틴 안에서 time.sleep(), requests.get(), 동기 DB 드라이버, 무거운 계산을 하면 그동안 <b>루프 전체가 멈춰</b> 모든 요청이 지연돼요. 해결: 비동기 라이브러리(asyncio.sleep, <b>httpx.AsyncClient·aiohttp</b>, <b>asyncpg·psycopg 3 async</b>, redis.asyncio, aiofiles, aioboto3), 어쩔 수 없는 동기 호출은 <b>await asyncio.to_thread(func, …)</b>, CPU 작업은 loop.run_in_executor(ProcessPoolExecutor). 디버깅은 PYTHONASYNCIODEBUG=1(느린 콜백 경고). 또 '<b>함수 색깔</b>' 문제 — async 함수는 async 함수에서만 await할 수 있어 비동기가 코드 전체로 번져요. 쓰임: <b>FastAPI</b>·Starlette·<b>aiohttp</b>·Sanic(12장), Django의 비동기 뷰(async def view, ORM은 aget·afilter 같은 비동기 API를 단계적으로 지원 — 버전별 범위는 문서 확인), 디스코드·텔레그램 봇, 대량 크롤러. 대안 이벤트 루프 uvloop, 대안 라이브러리 trio·anyio.",
+    ],
+    points: [
+      "<b>이벤트 루프 + 코루틴</b>, 한 스레드의 <b>협력적</b> 동시성",
+      "<b>async def</b> → 코루틴 객체, <b>await</b>에서만 양보 · 전환",
+      "<b>asyncio.run</b> · <b>TaskGroup</b>(3.11+) · gather · timeout · Semaphore",
+      "<b>블로킹 호출 금지</b>(time.sleep · requests) → 루프 전체 정지",
+      "<b>httpx.AsyncClient · asyncpg · to_thread</b>, FastAPI · aiohttp · Django async 뷰",
+    ],
+    practice: [
+      { tag: "Django", text: "Django async 뷰에서 requests.get()을 호출하면 이벤트 루프를 막아 비동기의 이점이 사라져요. httpx.AsyncClient로 바꾸고, 동기 ORM 코드는 sync_to_async로 감싸거나 aget·acount 같은 비동기 ORM 메서드를 쓰세요. ASGI 서버(uvicorn·daphne)로 띄워야 진짜 비동기로 동작해요." },
+      { tag: "React", text: "JavaScript의 async/await와 Promise.all은 파이썬의 async/await와 asyncio.gather에 대응돼요. 차이는 JS는 이벤트 루프가 항상 돌고 있지만, 파이썬은 asyncio.run()으로 루프를 직접 시작하고 동기 코드와 섞을 때 경계를 신경 써야 한다는 점이에요." },
+    ],
+    tables: [{
+      title: "블로킹 → 비동기 대체",
+      head: ["블로킹", "비동기 대체"],
+      rows: [
+        ["time.sleep(1)", "await asyncio.sleep(1)"],
+        ["requests.get(url)", "await client.get(url) (httpx.AsyncClient)"],
+        ["psycopg2 · 동기 ORM", "asyncpg · psycopg 3 async · sync_to_async"],
+        ["open().read() (대용량)", "aiofiles · to_thread"],
+        ["무거운 계산", "run_in_executor(ProcessPoolExecutor)"],
+      ],
+    }],
+    terms: [
+      ["이벤트 루프", "준비된 작업을 골라 코루틴을 실행·재개하는 스케줄러"],
+      ["코루틴", "async def로 정의되어 중간에 멈췄다 재개할 수 있는 함수"],
+      ["await", "작업 완료를 기다리며 제어를 루프에 양보하는 키워드"],
+      ["TaskGroup", "여러 태스크를 구조적으로 실행·취소하는 asyncio 도구 (3.11+)"],
+      ["협력적 동시성", "작업이 스스로 양보할 때만 전환되는 방식"],
+    ],
+  },
+
+  /* ---------- 9-6 gevent ---------- */
+  {
+    id: "gevent", file: "ch9/06-gevent.html",
+    title: "gevent",
+    summary: "gevent는 그린렛(경량 코루틴)과 libev/libuv 이벤트 루프로 동시성을 제공하는 서드파티 라이브러리다. monkey patching으로 socket·time 같은 표준 모듈을 협력적 버전으로 바꿔, async/await 없이 기존 동기 코드를 그대로 대량 동시 실행한다. gunicorn의 gevent 워커로 많이 쓰이지만 암묵적 동작과 C 확장 호환성에 주의한다",
+    analogy: {
+      icon: "🎭", title: "몰래 바꿔 단 자동 양보 장치",
+      text: [
+        "asyncio는 배우마다 대본에 '<b>여기서 쉬기(await)</b>'를 적어야 해요. gevent는 무대 장치(표준 라이브러리)를 <b>몰래 바꿔 달아</b>, 배우가 기다릴 때 <b>자동으로</b> 다른 배우에게 차례를 넘겨요.",
+        "대본을 고칠 필요가 없어 편하지만, <b>무대에 무슨 일이 일어나는지 보이지 않아</b> 문제가 생기면 찾기 어려워요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "patch", kind: "box", label: "monkey.patch_all() (맨 처음)", x: 20, y: 20, w: 330, h: 44, color: "red" },
+        { id: "sock", kind: "box", label: "socket · ssl · time → 협력적 버전", x: 400, y: 20, w: 370, h: 44, color: "orange" },
+        { id: "hub", kind: "box", label: "Hub (libev · libuv 이벤트 루프)", x: 230, y: 105, w: 340, h: 44, color: "purple", hidden: true },
+        { id: "g1", kind: "box", label: "그린렛: requests.get", x: 20, y: 185, w: 240, h: 44, color: "green", hidden: true },
+        { id: "g2", kind: "box", label: "그린렛: DB 쿼리", x: 280, y: 185, w: 240, h: 44, color: "green", hidden: true },
+        { id: "g3", kind: "box", label: "그린렛: time.sleep", x: 540, y: 185, w: 230, h: 44, color: "green", hidden: true },
+        { id: "use", kind: "box", label: "gunicorn -k gevent · Celery -P gevent · Pool(100)", x: 20, y: 260, w: 750, h: 44, color: "blue", hidden: true },
+      ],
+      links: [{ from: "patch", to: "sock" }, { id: "l1", from: "hub", to: "g1", hidden: true }, { id: "l2", from: "hub", to: "g2", hidden: true }, { id: "l3", from: "hub", to: "g3", hidden: true }],
+    },
+    steps: [
+      { title: "몽키 패칭", text: "<b>monkey.patch_all()</b>을 프로그램 맨 처음에 호출하면 socket·time 같은 표준 모듈이 <b>협력적 버전으로 교체</b>돼요.",
+        do: [{ move: { path: "patch sock", label: "교체", color: "red" } }] },
+      { title: "그린렛", text: "<b>그린렛</b>은 아주 가벼운 코루틴이에요. 수천 개를 만들어도 부담이 적어요.",
+        do: [{ show: "hub g1 g2 g3 l1 l2 l3" }, { hl: "g1 g2 g3" }] },
+      { title: "자동 양보", text: "그린렛이 소켓을 기다리면 <b>자동으로 허브(이벤트 루프)에 양보</b>하고, 다른 그린렛이 실행돼요. <b>await가 필요 없어요</b>.",
+        do: [{ move: [{ path: "g1 hub", label: "대기", color: "purple" }, { path: "hub g2", label: "실행", color: "green", delay: 800 }] }] },
+      { title: "기존 코드 그대로", text: "requests·동기 DB 드라이버 같은 <b>기존 동기 코드</b>를 고치지 않고 대량 동시 실행할 수 있어요.",
+        do: [{ hl: "g1 g2" }] },
+      { title: "쓰임과 주의", text: "<b>gunicorn gevent 워커</b>, Celery gevent 풀에서 많이 써요. 패칭되지 않는 C 확장은 루프를 막을 수 있어요.",
+        do: [{ show: "use" }, { hl: "use" }] },
+    ],
+    explain: [
+      "<b>gevent란</b>: gevent는 asyncio보다 먼저 널리 쓰인 서드파티 동시성 라이브러리로, <b>greenlet</b>(C로 구현된 경량 코루틴 — 스택을 전환해 함수 중간에서 멈추고 재개)과 <b>libev/libuv 이벤트 루프(Hub)</b>를 결합했어요. 그린렛은 OS 스레드보다 훨씬 가벼워(수 KB) 수만 개를 동시에 만들 수 있어요. API: gevent.spawn(func, arg)(그린렛 시작), gevent.joinall(jobs, timeout=10), <b>gevent.pool.Pool(100)</b>(동시 실행 수 제한 — pool.map·imap_unordered), gevent.sleep, gevent.Timeout, gevent.queue.Queue, gevent.lock.Semaphore. 스레드처럼 선점되지 않고 I/O 대기 지점에서만 전환되는 <b>협력적</b> 모델이라는 점은 asyncio와 같아요.",
+      "<b>몽키 패칭 — 핵심 특징</b>: <b>from gevent import monkey; monkey.patch_all()</b>을 <b>다른 모든 import보다 먼저</b> 호출하면, socket, ssl, time.sleep, select, threading, subprocess, dns 등 표준 라이브러리의 블로킹 함수를 gevent의 협력적 버전으로 <b>런타임에 바꿔치기</b>해요. 그러면 requests, urllib3, redis-py, pymysql 같은 <b>순수 파이썬 동기 라이브러리</b>가 소켓을 기다릴 때 자동으로 허브에 양보하게 돼요 — <b>async/await로 코드를 다시 쓰지 않고도</b> 기존 동기 코드가 수천 개 연결을 동시에 처리해요. 이것이 asyncio와의 가장 큰 차이예요(asyncio는 명시적 await와 비동기 전용 라이브러리 필요). 패치를 늦게 하면 이미 import된 모듈은 원래 socket을 들고 있어 블로킹이 남거나 이상한 오류가 생겨요.",
+      "<b>쓰임과 한계</b>: 쓰임 — <b>gunicorn -k gevent --worker-connections 1000</b>(외부 API 호출·롱 폴링이 많은 Flask·Django 동기 앱의 동시 처리량을 크게 올림), <b>Celery -P gevent -c 500</b>(I/O 위주 작업 대량 처리), 크롤러·부하 테스트(Locust가 gevent 기반). 한계·주의 — (1) <b>암묵적</b>: 어디서 전환되는지 코드에 보이지 않아 디버깅이 어렵고, 패치가 다른 라이브러리와 충돌할 수 있어요. (2) <b>C 확장의 블로킹 I/O는 패치되지 않아요</b> — psycopg2(동기 모드), 일부 gRPC·DB 드라이버는 허브를 막으므로 psycogreen 같은 호환 계층이 필요해요. (3) CPU 바운드엔 무용(한 스레드). (4) asyncio와 섞어 쓰기 어려움. 새 프로젝트라면 표준인 <b>asyncio</b>(명시적, 생태계·타입 지원 풍부)를 우선 고려하고, gevent는 기존 동기 코드의 동시성을 빠르게 높여야 할 때 유용해요. 유사 라이브러리로 eventlet이 있지만 유지 보수 상태를 확인하세요.",
+    ],
+    points: [
+      "<b>greenlet</b>(경량 코루틴) + <b>Hub</b>(libev · libuv), 협력적 전환",
+      "<b>monkey.patch_all()</b>을 <b>맨 처음</b> → socket · time 등 협력적 버전으로",
+      "<b>async/await 없이</b> 기존 동기 코드(requests 등)를 대량 동시 실행",
+      "spawn · joinall · <b>Pool(n)</b> · Timeout, <b>gunicorn -k gevent</b> · Celery -P gevent",
+      "주의: 암묵적 · 디버깅 어려움 · <b>C 확장 블로킹</b>(psycopg2 → psycogreen), 새 프로젝트는 asyncio 우선",
+    ],
+    practice: [
+      { tag: "Django", text: "외부 API를 많이 호출하는 동기 Django 앱의 처리량이 부족할 때, gunicorn -k gevent로 바꾸면 코드 수정 없이 동시 요청 수를 늘릴 수 있어요. 단 PostgreSQL을 psycopg2로 쓰면 psycogreen으로 패치하거나 DB 연결 풀 크기를 함께 조정해야 해요." },
+      { tag: "실무", text: "부하 테스트 도구 Locust는 gevent 기반이라 파이썬 코드 몇 줄로 수천 명의 가상 사용자를 만들 수 있어요. 시나리오 안에서 time.sleep 대신 Locust의 wait_time을 쓰고, CPU를 많이 쓰는 처리는 넣지 마세요." },
+    ],
+    tables: [{
+      title: "asyncio vs gevent",
+      head: ["항목", "asyncio", "gevent"],
+      rows: [
+        ["제공", "표준 라이브러리", "서드파티"],
+        ["양보 지점", "명시적 await", "암묵적 (패치된 I/O)"],
+        ["기존 동기 코드", "다시 작성 필요", "대부분 그대로"],
+        ["라이브러리", "비동기 전용 (httpx 등)", "순수 파이썬 동기 라이브러리"],
+        ["디버깅 · 타입", "명확 · 지원 풍부", "어려움"],
+      ],
+    }],
+    terms: [
+      ["gevent", "그린렛과 이벤트 루프로 동시성을 제공하는 라이브러리"],
+      ["greenlet", "스택 전환으로 동작하는 경량 코루틴"],
+      ["몽키 패칭", "런타임에 모듈의 함수·클래스를 바꿔치기하는 기법"],
+      ["Hub", "gevent의 이벤트 루프"],
+      ["psycogreen", "psycopg2를 gevent와 협력적으로 동작하게 하는 패치"],
+    ],
+  },
+];

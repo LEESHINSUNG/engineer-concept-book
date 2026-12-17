@@ -1,0 +1,368 @@
+/* 챕터 17. 컨테이너 */
+window.BOOK.chapters.find((c) => c.id === "ch17").concepts = [
+  /* ---------- 17-1 컨테이너화 ---------- */
+  {
+    id: "containerization", file: "ch17/01-containerization.html",
+    title: "컨테이너화",
+    summary: "컨테이너는 가상 머신이 아니라, 호스트 커널을 공유하면서 네임스페이스로 보이는 것을 격리하고 cgroups로 자원을 제한한 '격리된 프로세스'다. 이미지로 앱과 의존성을 묶어 어디서나 같은 방식으로 실행한다",
+    analogy: {
+      icon: "🏢", title: "공유 오피스의 개인실",
+      text: [
+        "<b>가상 머신</b>은 건물을 통째로 따로 짓는 것(각자 OS), <b>컨테이너</b>는 한 건물(커널) 안의 <b>칸막이 개인실</b>이에요.",
+        "개인실 안에서는 자기 짐(앱·라이브러리)만 보이고(<b>네임스페이스</b>), 전기·공간 사용량엔 한도가 있어요(<b>cgroups</b>). 그래서 가볍고 빨리 열어요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "hw", kind: "box", label: "하드웨어", x: 20, y: 270, w: 750, h: 40, color: "blue" },
+        { id: "k", kind: "box", label: "리눅스 커널 (공유)", x: 20, y: 215, w: 750, h: 44, color: "purple" },
+        { id: "rt", kind: "box", label: "컨테이너 런타임 (containerd · runc)", x: 20, y: 160, w: 750, h: 44, color: "orange" },
+        { id: "c1", kind: "box", label: "컨테이너 A: app + libs", x: 20, y: 70, w: 240, h: 74, color: "green" },
+        { id: "c2", kind: "box", label: "컨테이너 B: nginx", x: 280, y: 70, w: 240, h: 74, color: "green" },
+        { id: "c3", kind: "box", label: "컨테이너 C: redis", x: 540, y: 70, w: 230, h: 74, color: "green" },
+        { id: "ns", kind: "box", label: "네임스페이스: PID · 네트워크 · 마운트 · 사용자 …", x: 20, y: 20, w: 370, h: 40, color: "blue", hidden: true },
+        { id: "cg", kind: "box", label: "cgroups: CPU · 메모리 · I/O 한도", x: 410, y: 20, w: 360, h: 40, color: "red", hidden: true },
+      ],
+      links: [{ from: "c1", to: "rt" }, { from: "c2", to: "rt" }, { from: "c3", to: "rt" }, { from: "rt", to: "k" }, { from: "k", to: "hw" }],
+    },
+    steps: [
+      { title: "격리된 프로세스", text: "컨테이너는 <b>호스트 커널을 공유하는 일반 프로세스</b>예요. 다만 자기만의 세상처럼 보이도록 격리돼 있어요. VM처럼 OS를 따로 부팅하지 않아요.",
+        do: [{ hl: "c1 c2 c3 k" }] },
+      { title: "네임스페이스", text: "<b>네임스페이스</b>가 '보이는 것'을 나눠요: 자기 PID 1, 자기 네트워크 인터페이스, 자기 파일 시스템 루트, 자기 호스트 이름.",
+        do: [{ show: "ns" }, { hl: "ns" }] },
+      { title: "cgroups", text: "<b>cgroups</b>가 '쓸 수 있는 양'을 제한해요: CPU, 메모리, I/O, 프로세스 수(17-3).",
+        do: [{ show: "cg" }, { hl: "cg" }] },
+      { title: "이미지", text: "앱과 라이브러리·런타임을 <b>이미지</b>로 묶어 두면, 개발 PC든 서버든 클라우드든 <b>같은 방식으로</b> 실행돼요. '내 PC에선 되는데' 문제가 줄어요.",
+        do: [{ move: { path: "c1 rt k", label: "실행", color: "orange" } }] },
+      { title: "런타임", text: "실제 생성·실행은 <b>컨테이너 런타임</b>(containerd, runc)이 커널 기능을 조합해 해요(17-4). Docker는 그 위의 사용자 도구예요(17-5).",
+        do: [{ hl: "rt" }] },
+    ],
+    explain: [
+      "<b>컨테이너 vs 가상 머신</b>: 가상 머신(VM)은 하이퍼바이저 위에서 <b>게스트 OS 전체(커널 포함)</b>를 따로 부팅하므로 격리가 강하지만 무겁고(GB 단위, 부팅 수십 초) 자원 오버헤드가 커요. 컨테이너는 <b>호스트의 리눅스 커널을 공유</b>하고, 커널 기능으로 프로세스를 격리한 것이라 가볍고(MB 단위), 수백 ms 안에 시작하며, 한 서버에 훨씬 많이 띄울 수 있어요. 대신 커널을 공유하므로 (1) 리눅스 컨테이너는 리눅스 커널에서만 돌고(맥·윈도우의 Docker Desktop은 내부에 작은 리눅스 VM을 둬요), (2) 커널 취약점이 곧 격리 경계의 약점이라 보안 격리는 VM보다 약해요 — 그래서 멀티 테넌트 환경은 gVisor, Kata Containers, Firecracker(AWS Lambda·Fargate) 같은 강화 격리를 쓰기도 해요.",
+      "<b>세 가지 커널 기술</b>: (1) <b>네임스페이스</b> — 프로세스가 볼 수 있는 시스템 자원을 나눠요: PID(컨테이너 안에서는 자기 프로세스가 PID 1), NET(자기 네트워크 인터페이스·라우팅·포트), MNT(자기 파일 시스템 루트·마운트), UTS(호스트 이름), IPC, USER(컨테이너 안 root를 호스트의 일반 사용자로 매핑 — rootless), CGROUP. (2) <b>cgroups</b> — 프로세스 그룹의 CPU·메모리·I/O·PID 수 사용량을 제한·측정(17-3). (3) <b>유니온·오버레이 파일 시스템</b>(overlayfs) — 읽기 전용 이미지 층들 위에 컨테이너별 쓰기 층을 얹어, 같은 이미지로 여러 컨테이너가 디스크를 공유해요. 여기에 seccomp(허용할 시스템 호출 제한), capabilities(root 권한 쪼개기), AppArmor·SELinux가 더해져 격리를 강화해요. 이 기술들은 systemd 서비스 격리에도 같은 방식으로 쓰여요(9-5).",
+      "<b>이미지와 컨테이너화의 가치</b>: <b>이미지</b>는 앱 실행에 필요한 파일 시스템(바이너리, 라이브러리, 런타임, 설정)과 메타데이터(실행 명령, 환경 변수, 포트)를 층으로 묶은 <b>불변 패키지</b>이고, OCI 표준 형식이라 어느 런타임에서든 돌아요. <b>컨테이너</b>는 그 이미지로 실행한 인스턴스예요. 장점: (1) <b>환경 일관성</b> — 개발·CI·운영이 같은 이미지, (2) 의존성 충돌 없음(앱마다 다른 Python 버전), (3) 빠른 배포·롤백(이미지 태그 교체), (4) 밀도와 확장(쿠버네티스, ECS가 스케줄링). 원칙: 컨테이너 하나에 프로세스(역할) 하나, <b>상태는 밖에</b>(DB·볼륨·S3), 설정은 환경 변수, 로그는 stdout(4-2), 컨테이너는 언제든 버리고 새로 만들 수 있게(불변 인프라). 이 장의 나머지 개념 — ulimit(자원 한도), cgroups, 컨테이너 런타임, Docker — 가 이 구조의 각 부분이에요.",
+    ],
+    points: [
+      "컨테이너 = <b>커널을 공유하는 격리된 프로세스</b> (VM ≠ 컨테이너)",
+      "<b>네임스페이스</b>(보이는 것) + <b>cgroups</b>(쓰는 양) + <b>overlayfs</b>(층)",
+      "seccomp · capabilities · AppArmor/SELinux로 격리 강화",
+      "<b>이미지</b>(OCI, 불변) → <b>컨테이너</b>(실행 인스턴스)",
+      "원칙: 하나의 역할 · <b>상태는 밖에</b> · 설정은 환경 변수 · 로그는 stdout",
+    ],
+    practice: [
+      { tag: "Django", text: "Django 앱을 컨테이너화할 때 업로드 파일(media)과 DB 데이터를 컨테이너 안에 두면 컨테이너를 새로 만들 때 사라져요. media는 S3(django-storages)나 볼륨에, DB는 RDS나 별도 볼륨에 두고, 앱 컨테이너는 언제 지워도 되게 만드세요." },
+      { tag: "AWS", text: "Fargate는 작업마다 Firecracker 마이크로 VM으로 격리해 다른 고객과 커널을 공유하지 않아요. EC2 기반 ECS는 같은 인스턴스의 컨테이너들이 커널을 공유하므로, 신뢰 수준이 다른 워크로드는 인스턴스를 나눠 배치하세요." },
+    ],
+    tables: [{
+      title: "가상 머신 vs 컨테이너",
+      head: ["", "가상 머신", "컨테이너"],
+      rows: [
+        ["커널", "게스트마다 따로", "호스트 커널 공유"],
+        ["크기 · 시작", "GB · 수십 초", "MB · 1초 미만"],
+        ["격리 강도", "강함 (하이퍼바이저)", "상대적으로 약함 (커널 공유)"],
+        ["밀도", "낮음", "높음"],
+        ["대표", "EC2 · VMware · KVM", "Docker · containerd · Kubernetes"],
+      ],
+    }],
+    terms: [
+      ["컨테이너", "커널을 공유하며 격리·제한된 프로세스 실행 환경"],
+      ["네임스페이스", "프로세스가 볼 수 있는 시스템 자원을 분리하는 커널 기능"],
+      ["이미지", "앱과 의존성을 층으로 묶은 불변 패키지"],
+      ["overlayfs", "읽기 전용 층 위에 쓰기 층을 겹치는 파일 시스템"],
+      ["OCI", "컨테이너 이미지·런타임의 개방형 표준"],
+    ],
+  },
+
+  /* ---------- 17-2 ulimit ---------- */
+  {
+    id: "ulimits", file: "ch17/02-ulimits.html",
+    title: "ulimit (자원 한도)",
+    summary: "ulimit은 프로세스별 자원 한도(열린 파일 수 nofile, 프로세스 수 nproc, 코어 덤프 크기 등)를 정한다. 소프트·하드 한도가 있고, 쉘은 ulimit·/etc/security/limits.conf, systemd 서비스는 LimitNOFILE=, 컨테이너는 --ulimit으로 설정한다",
+    analogy: {
+      icon: "🎟️", title: "1인당 이용 한도",
+      text: [
+        "도서관이 '<b>1인당 대출 10권</b>'처럼 한도를 두면 한 사람이 책을 독점하지 못해요.",
+        "리눅스도 프로세스마다 '<b>동시에 열 수 있는 파일 수</b>', '<b>만들 수 있는 프로세스 수</b>' 같은 한도를 둬요. 바쁜 서버는 이 한도를 올려 줘야 해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "p", kind: "box", label: "nginx 프로세스", x: 20, y: 110, w: 190, h: 56, color: "blue" },
+        { id: "lim", kind: "box", label: "한도: nofile 1024 (기본)", x: 280, y: 110, w: 230, h: 56, color: "orange" },
+        { id: "err", kind: "box", label: "Too many open files", x: 570, y: 110, w: 200, h: 56, color: "red", hidden: true },
+        { id: "sh", kind: "box", label: "ulimit -n · ulimit -a · soft ≤ hard", x: 20, y: 20, w: 490, h: 44, color: "purple", hidden: true },
+        { id: "conf", kind: "box", label: "쉘·로그인: /etc/security/limits.conf", x: 20, y: 210, w: 370, h: 44, color: "green", hidden: true },
+        { id: "sd", kind: "box", label: "systemd: LimitNOFILE=65536", x: 410, y: 210, w: 360, h: 44, color: "green", hidden: true },
+        { id: "dk", kind: "box", label: "Docker: --ulimit nofile=65536:65536 · /proc/PID/limits로 확인", x: 20, y: 270, w: 750, h: 44, color: "blue", hidden: true },
+      ],
+      links: [{ from: "p", to: "lim" }, { id: "le", from: "lim", to: "err", hidden: true }],
+    },
+    steps: [
+      { title: "자원 한도", text: "프로세스마다 <b>열린 파일 수(nofile)</b>, <b>프로세스 수(nproc)</b>, 스택 크기, 코어 덤프 크기 등의 한도가 있어요. 소켓도 파일이라 nofile에 포함돼요.",
+        do: [{ move: { path: "p lim", label: "제한", color: "orange" } }] },
+      { title: "확인", text: "<b>ulimit -a</b>(전체), <b>ulimit -n</b>(열린 파일). <b>소프트</b>(현재 적용, 사용자가 하드까지 올릴 수 있음)와 <b>하드</b>(상한) 두 값이 있어요.",
+        do: [{ show: "sh" }, { hl: "sh" }] },
+      { title: "한도 초과", text: "동시 접속이 많은 서버가 기본 <b>1024</b>에 걸리면 '<b>Too many open files</b>' 오류로 새 연결을 받지 못해요.",
+        do: [{ show: "err le" }, { move: { path: "lim err", label: "초과", color: "red" } }] },
+      { title: "설정 위치", text: "로그인 쉘은 <b>/etc/security/limits.conf</b>, systemd 서비스는 이 파일을 무시하고 <b>유닛의 LimitNOFILE=</b>을 써요. 이 차이가 흔한 함정이에요.",
+        do: [{ show: "conf sd" }, { hl: "conf sd" }] },
+      { title: "컨테이너와 확인", text: "컨테이너는 <b>--ulimit</b>이나 Compose의 ulimits로 정하고, 실제 적용값은 <b>/proc/PID/limits</b>로 확인해요.",
+        do: [{ show: "dk" }, { hl: "dk" }] },
+    ],
+    explain: [
+      "<b>ulimit이란</b>: 리눅스는 프로세스마다 <b>자원 한도(rlimit)</b>를 두어 한 프로세스가 시스템 자원을 고갈시키지 못하게 해요. 주요 항목: <b>nofile</b>(-n, 열 수 있는 파일 디스크립터 수 — 파일·소켓·파이프 포함, 웹 서버·DB·프록시에서 가장 자주 문제), <b>nproc</b>(-u, 사용자당 프로세스·스레드 수 — fork 폭탄 방지, 7-6), core(-c, 코어 덤프 크기 — 0이면 생성 안 함), stack(-s), memlock(-l, 메모리 잠금 — Elasticsearch 등), fsize(-f, 파일 크기), as·data(메모리), cpu(-t, CPU 시간). 각 한도에는 <b>소프트</b>(실제 적용 값 — 프로세스가 하드 한도까지 스스로 올릴 수 있음)와 <b>하드</b>(상한 — 올리려면 root 권한) 두 값이 있어요. 한도는 자식 프로세스에 상속돼요.",
+      "<b>확인과 변경</b>: 현재 쉘 — <b>ulimit -a</b>(소프트 전체), ulimit -Hn(하드 nofile), ulimit -n 65536(현재 쉘과 이후 자식에만, 하드 이하로). 실행 중인 프로세스의 실제 값은 <b>cat /proc/PID/limits</b>(서비스 문제를 볼 땐 쉘의 ulimit이 아니라 이걸 봐야 해요), prlimit --pid PID --nofile=65536:65536으로 실행 중에 변경도 가능해요. 영구 설정은 실행 방식에 따라 달라요 — (1) <b>로그인 세션</b>(SSH·su): PAM의 pam_limits가 <b>/etc/security/limits.conf</b>와 limits.d/*.conf를 적용(예: app soft nofile 65536 / app hard nofile 65536, * soft core 0), (2) <b>systemd 서비스</b>: limits.conf를 <b>읽지 않아요</b> — 유닛 파일(드롭인)의 <b>LimitNOFILE=65536</b>, LimitNPROC=, LimitCORE=로 설정하고, 전역 기본값은 /etc/systemd/system.conf의 DefaultLimitNOFILE. 'limits.conf를 고쳤는데 서비스엔 적용이 안 된다'는 흔한 함정이에요.",
+      "<b>관련 커널 한도와 컨테이너</b>: 프로세스 한도 외에 시스템 전체 한도도 있어요 — fs.file-max·fs.nr_open(시스템 전체 열린 파일), kernel.pid_max·kernel.threads-max, net.core.somaxconn(LISTEN 백로그 상한 — 16-5), net.ipv4.ip_local_port_range(임시 포트 범위). sysctl로 보고 /etc/sysctl.d/에서 영구 설정해요. 앱 자체 설정도 함께 맞춰야 해요(nginx worker_rlimit_nofile·worker_connections, PostgreSQL max_connections). <b>컨테이너</b>는 기본적으로 Docker 데몬(containerd)의 한도를 물려받고, docker run <b>--ulimit nofile=65536:65536</b>, Compose의 ulimits:, ECS 작업 정의의 ulimits, 쿠버네티스는 노드·런타임 설정으로 정해요. 증상으로 찾기: 'Too many open files'·'EMFILE'(nofile), 'Resource temporarily unavailable'·'fork: retry'(nproc), 연결 수가 정확히 1024 근처에서 막힘. lsof -p PID | wc -l이나 ls /proc/PID/fd | wc -l로 현재 사용량을 봐요.",
+    ],
+    points: [
+      "rlimit: <b>nofile</b>(파일·소켓) · <b>nproc</b> · core · stack · memlock",
+      "<b>소프트</b>(적용값) ≤ <b>하드</b>(상한, 올리려면 root)",
+      "<b>ulimit -a · -n</b>, 실제 값은 <b>/proc/PID/limits</b>, prlimit",
+      "로그인은 <b>limits.conf</b>, systemd 서비스는 <b>LimitNOFILE=</b> (limits.conf 무시!)",
+      "커널 한도 <b>fs.file-max · somaxconn</b>, 컨테이너는 <b>--ulimit</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "트래픽이 몰리면 nginx 오류 로그에 'Too many open files'가 찍히고 연결이 거부된다면 nginx.service 드롭인(systemctl edit nginx)에 LimitNOFILE=65536, nginx.conf에 worker_rlimit_nofile 65536과 worker_connections를 함께 올리세요. cat /proc/$(pgrep -o nginx)/limits로 적용됐는지 확인해요." },
+      { tag: "AWS", text: "ECS에서 Elasticsearch·OpenSearch 컨테이너가 'max file descriptors too low'로 안 뜨면 작업 정의의 ulimits에 nofile soft/hard 65536을 지정하세요. EC2의 limits.conf를 고쳐도 컨테이너엔 적용되지 않아요." },
+    ],
+    tables: [{
+      title: "실행 방식별 한도 설정",
+      head: ["실행 방식", "설정 위치"],
+      rows: [
+        ["현재 쉘", "ulimit -n 65536"],
+        ["로그인 세션 (SSH)", "/etc/security/limits.conf · limits.d/"],
+        ["systemd 서비스", "유닛 [Service] LimitNOFILE= (드롭인)"],
+        ["Docker · Compose", "--ulimit nofile=a:b · ulimits:"],
+        ["실행 중 프로세스", "prlimit --pid PID · 확인 /proc/PID/limits"],
+      ],
+    }],
+    terms: [
+      ["ulimit", "프로세스 자원 한도를 보고 설정하는 쉘 내장 명령"],
+      ["nofile", "프로세스가 열 수 있는 파일 디스크립터 수 한도"],
+      ["소프트 · 하드 한도", "현재 적용 값과 올릴 수 있는 상한 값"],
+      ["limits.conf", "PAM이 로그인 세션에 적용하는 자원 한도 설정 파일"],
+      ["LimitNOFILE", "systemd 서비스의 열린 파일 수 한도 설정"],
+    ],
+  },
+
+  /* ---------- 17-3 cgroups ---------- */
+  {
+    id: "cgroups", file: "ch17/03-cgroups.html",
+    title: "cgroups",
+    summary: "cgroups(control groups)는 프로세스 묶음의 CPU·메모리·I/O·프로세스 수를 제한하고 측정하는 커널 기능이다. 현재는 단일 계층의 cgroup v2가 표준이고, systemd가 서비스마다 cgroup을 만들며, 컨테이너의 --memory·--cpus가 이를 쓴다",
+    analogy: {
+      icon: "⚡", title: "층별 전력 차단기",
+      text: [
+        "건물의 층마다 <b>전력 차단기</b>가 있어 한 층이 전기를 너무 쓰면 그 층만 제한되고, 다른 층은 영향을 받지 않아요.",
+        "cgroups는 프로세스 묶음(서비스·컨테이너)마다 다는 <b>자원 차단기이자 계량기</b>예요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "root", kind: "box", label: "/sys/fs/cgroup (v2 단일 트리)", x: 260, y: 20, w: 280, h: 44, color: "purple" },
+        { id: "sys", kind: "box", label: "system.slice", x: 20, y: 110, w: 230, h: 44, color: "blue" },
+        { id: "user", kind: "box", label: "user.slice", x: 280, y: 110, w: 230, h: 44, color: "blue" },
+        { id: "dock", kind: "box", label: "docker 컨테이너 scope", x: 540, y: 110, w: 230, h: 44, color: "green" },
+        { id: "svc", kind: "box", label: "gunicorn.service", x: 20, y: 190, w: 230, h: 44, color: "orange" },
+        { id: "ctl", kind: "box", label: "memory.max · cpu.max · io.max · pids.max", x: 280, y: 190, w: 490, h: 44, color: "red", hidden: true },
+        { id: "oom", kind: "box", label: "memory.max 초과 → 그 cgroup 안에서 OOM kill", x: 20, y: 260, w: 370, h: 44, color: "red", hidden: true },
+        { id: "tool", kind: "box", label: "systemd-cgls · systemd-cgtop · systemctl status", x: 410, y: 260, w: 360, h: 44, color: "purple", hidden: true },
+      ],
+      links: [{ from: "root", to: "sys" }, { from: "root", to: "user" }, { from: "root", to: "dock" }, { from: "sys", to: "svc" }],
+    },
+    steps: [
+      { title: "cgroup이란", text: "<b>프로세스 묶음</b>을 만들어 그 묶음 전체의 자원 사용을 <b>제한·측정</b>해요. 자식 프로세스도 같은 묶음에 들어가요.",
+        do: [{ hl: "root" }] },
+      { title: "계층 구조", text: "<b>/sys/fs/cgroup</b>의 디렉터리 트리예요. systemd가 <b>system.slice</b>(서비스), <b>user.slice</b>(로그인 사용자), 컨테이너 scope로 나눠요.",
+        do: [{ move: { path: "root sys svc", label: "트리", color: "blue" } }] },
+      { title: "컨트롤러", text: "<b>memory.max</b>(메모리 상한), <b>cpu.max</b>(CPU 할당), <b>io.max</b>(디스크 대역), <b>pids.max</b>(프로세스 수) 같은 파일에 값을 써서 제한해요.",
+        do: [{ show: "ctl" }, { hl: "ctl" }] },
+      { title: "메모리 한도", text: "묶음이 <b>memory.max</b>를 넘으면 시스템 전체가 아니라 <b>그 cgroup 안에서</b> OOM kill이 일어나요. 컨테이너가 갑자기 죽는 흔한 이유예요.",
+        do: [{ show: "oom" }, { hl: "oom dock" }] },
+      { title: "도구", text: "<b>systemd-cgls</b>(트리), <b>systemd-cgtop</b>(자원 사용 순위), systemctl status의 CGroup·Memory로 보고, 서비스는 <b>MemoryMax=·CPUQuota=</b>로 제한해요.",
+        do: [{ show: "tool" }, { hl: "tool" }] },
+    ],
+    explain: [
+      "<b>cgroups의 역할</b>: cgroups(control groups)는 프로세스들을 <b>그룹</b>으로 묶어 그 그룹 단위로 자원을 <b>제한(limit)</b>, <b>우선순위 분배(weight)</b>, <b>측정(accounting)</b>, 제어(freeze)하는 리눅스 커널 기능이에요. 한 그룹에 속한 프로세스가 만드는 자식도 자동으로 같은 그룹에 들어가므로, '서비스 하나', '컨테이너 하나'처럼 프로세스 트리 전체를 한 단위로 다룰 수 있어요 — systemd가 서비스의 모든 자식 프로세스를 정확히 추적·종료하는 원리이기도 해요(9-1). 7-5의 nice·ionice가 개별 프로세스의 '양보'라면, cgroups는 그룹의 '상한과 비율'이에요.",
+      "<b>cgroup v2 구조</b>: 예전 v1은 컨트롤러(cpu, memory, blkio…)마다 별도의 트리가 있어 복잡했고, 현재 주요 배포판(Ubuntu 22.04+, RHEL 9, Debian 11+, Amazon Linux 2023)은 <b>cgroup v2(unified)</b> — <b>/sys/fs/cgroup</b> 아래 단일 트리 — 가 기본이에요(stat -fc %T /sys/fs/cgroup가 cgroup2fs). 각 디렉터리가 하나의 cgroup이고 인터페이스 파일로 제어해요: <b>memory.max</b>(하드 상한 — 넘으면 회수 후 그 그룹 안에서 OOM kill), memory.high(넘으면 강하게 회수·느려짐), memory.current(현재 사용), memory.events(oom_kill 횟수), <b>cpu.max</b>('쿼터 주기' — 50000 100000 = CPU 0.5개), cpu.weight(경쟁 시 비율), <b>io.max</b>(장치별 대역·IOPS), <b>pids.max</b>(프로세스 수 — fork 폭탄 방지), cgroup.procs(속한 PID). 프로세스의 소속은 cat /proc/PID/cgroup으로 봐요. systemd는 slice(그룹의 그룹)·service·scope 단위로 트리를 만들어요: -.slice → system.slice(서비스들) · user.slice(로그인 사용자) · machine.slice(VM·컨테이너).",
+      "<b>실무 사용</b>: 직접 파일을 쓰기보다 상위 도구로 설정해요 — <b>systemd</b>: 유닛의 <b>MemoryMax=1G</b>, MemoryHigh=, <b>CPUQuota=50%</b>, CPUWeight=, IOWeight=, IOReadBandwidthMax=, TasksMax=(9-5), 실행 중 변경 systemctl set-property app.service MemoryMax=2G, 일회성 제한 실행 systemd-run --scope -p MemoryMax=500M 명령. 관찰은 <b>systemd-cgls</b>(트리), <b>systemd-cgtop</b>(그룹별 CPU·메모리·I/O 실시간 순위), systemctl status(Memory·Tasks·CPU). <b>컨테이너</b>: docker run <b>--memory=512m --cpus=1.5 --pids-limit=200</b>, Compose의 deploy.resources.limits, 쿠버네티스 resources.limits·requests, ECS 작업 정의의 memory·cpu가 모두 cgroups로 구현돼요. 주의: (1) 컨테이너 안의 free·top은 호스트 전체 메모리를 보여 줄 수 있어 앱이 한도를 모르고 과하게 쓰다 OOM kill되는 일이 흔해요 — JVM은 컨테이너 인식 옵션, Python·Node는 워커 수를 한도에 맞게, (2) OOM으로 죽은 컨테이너는 docker inspect의 OOMKilled: true, 종료 코드 137로 확인해요.",
+    ],
+    points: [
+      "cgroups = 프로세스 <b>묶음</b>의 자원 <b>제한 · 비율 · 측정</b>",
+      "<b>cgroup v2</b> 단일 트리 <b>/sys/fs/cgroup</b>, systemd slice·service·scope",
+      "<b>memory.max · cpu.max · io.max · pids.max</b>, /proc/PID/cgroup",
+      "한도 초과 시 <b>그 그룹 안에서 OOM kill</b> (종료 코드 137 · OOMKilled)",
+      "<b>MemoryMax= · CPUQuota=</b> · systemd-cgtop · <b>docker --memory --cpus</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "같은 서버의 Celery 워커가 무거운 작업으로 메모리를 다 써서 gunicorn까지 느려진다면 celery.service에 MemoryMax=2G, CPUQuota=150%를 걸어 두세요. 한도를 넘으면 Celery만 OOM으로 재시작되고 웹 서비스는 보호돼요." },
+      { tag: "AWS", text: "ECS 작업이 종료 코드 137로 계속 죽는다면 작업 정의의 메모리 한도(cgroups)를 넘어 OOM kill된 거예요. CloudWatch Container Insights로 실제 메모리 사용량을 보고 한도를 올리거나 gunicorn 워커 수를 줄이세요." },
+    ],
+    tables: [{
+      title: "cgroup v2 주요 컨트롤 파일",
+      head: ["파일", "의미", "상위 도구 설정"],
+      rows: [
+        ["memory.max", "메모리 하드 상한", "MemoryMax= · --memory"],
+        ["memory.high", "메모리 조절 기준선", "MemoryHigh="],
+        ["cpu.max", "CPU 쿼터 (예: 0.5개)", "CPUQuota= · --cpus"],
+        ["cpu.weight", "경쟁 시 CPU 비율", "CPUWeight= · --cpu-shares"],
+        ["pids.max", "프로세스 수 상한", "TasksMax= · --pids-limit"],
+        ["io.max", "디스크 대역·IOPS 상한", "IOReadBandwidthMax="],
+      ],
+    }],
+    terms: [
+      ["cgroups", "프로세스 묶음의 자원을 제한·측정하는 커널 기능"],
+      ["cgroup v2", "단일 계층 트리로 통합된 현재의 cgroups 구조"],
+      ["slice", "systemd에서 cgroup들을 묶는 상위 그룹 단위"],
+      ["memory.max", "cgroup의 메모리 사용 하드 상한"],
+      ["systemd-cgtop", "cgroup별 자원 사용을 실시간으로 보여 주는 명령"],
+    ],
+  },
+
+  /* ---------- 17-4 컨테이너 런타임 ---------- */
+  {
+    id: "container-runtime", file: "ch17/04-container-runtime.html",
+    title: "컨테이너 런타임",
+    summary: "컨테이너 실행은 층으로 나뉜다. 고수준 런타임(containerd·CRI-O)이 이미지를 받고 컨테이너 생명 주기를 관리하며, 저수준 런타임(runc)이 네임스페이스·cgroups로 실제 프로세스를 만든다. 모두 OCI 표준을 따르고, Docker·Podman·Kubernetes가 그 위에서 동작한다",
+    analogy: {
+      icon: "🏗️", title: "주문 창구 · 공장 관리자 · 조립 로봇",
+      text: [
+        "<b>Docker·kubectl</b>은 주문 창구, <b>containerd</b>는 재료(이미지)를 들여오고 일정을 관리하는 공장 관리자, <b>runc</b>는 실제로 조립하는 로봇이에요.",
+        "모두 같은 <b>설계도 규격(OCI)</b>을 쓰기 때문에 창구나 로봇을 바꿔도 같은 제품이 나와요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "cli", kind: "box", label: "docker · nerdctl · podman", x: 20, y: 20, w: 240, h: 44, color: "blue" },
+        { id: "k8s", kind: "box", label: "Kubernetes (kubelet → CRI)", x: 280, y: 20, w: 260, h: 44, color: "purple" },
+        { id: "hi", kind: "box", label: "고수준: containerd · CRI-O (이미지 · 생명 주기)", x: 20, y: 110, w: 520, h: 50, color: "green" },
+        { id: "lo", kind: "box", label: "저수준: runc · crun (OCI 런타임)", x: 20, y: 200, w: 520, h: 50, color: "orange" },
+        { id: "k", kind: "box", label: "커널: 네임스페이스 · cgroups", x: 20, y: 280, w: 520, h: 40, color: "red" },
+        { id: "oci", kind: "box", label: "OCI 표준", x: 570, y: 110, w: 200, h: 140, color: "blue", hidden: true },
+        { id: "reg", kind: "box", label: "레지스트리 (ECR)", x: 570, y: 20, w: 200, h: 70, color: "green", hidden: true },
+      ],
+      links: [{ from: "cli", to: "hi" }, { from: "k8s", to: "hi" }, { from: "hi", to: "lo" }, { from: "lo", to: "k" }, { id: "lr", from: "reg", to: "hi", dashed: true, hidden: true }],
+    },
+    steps: [
+      { title: "층 구조", text: "사용자 도구 → <b>고수준 런타임</b> → <b>저수준 런타임</b> → 커널. 각 층이 자기 역할만 해요.",
+        do: [{ move: { path: "cli hi lo k", label: "실행 요청", color: "blue" } }] },
+      { title: "고수준 런타임", text: "<b>containerd·CRI-O</b>가 레지스트리에서 <b>이미지를 받아</b> 풀고, 스냅숏(층)·네트워크·컨테이너 생명 주기(생성·시작·정지·삭제)를 관리해요.",
+        do: [{ show: "reg lr" }, { hl: "hi reg" }] },
+      { title: "저수준 런타임", text: "<b>runc</b>가 OCI 번들(루트 FS + config.json)을 받아 <b>네임스페이스·cgroups·seccomp</b>를 설정하고 프로세스를 실행한 뒤 빠져요.",
+        do: [{ hl: "lo k" }] },
+      { title: "OCI 표준", text: "<b>이미지 형식·런타임·배포(레지스트리) 규격</b>이 OCI로 표준화돼 있어 Docker로 만든 이미지를 containerd·Podman·쿠버네티스 어디서든 돌려요.",
+        do: [{ show: "oci" }, { hl: "oci" }] },
+      { title: "Kubernetes와 CRI", text: "쿠버네티스는 <b>CRI</b>로 containerd·CRI-O와 직접 통신해요. 그래서 Docker 엔진 없이도 Docker로 빌드한 이미지가 그대로 돌아요.",
+        do: [{ move: { path: "k8s hi", label: "CRI", color: "purple" } }] },
+    ],
+    explain: [
+      "<b>런타임의 층</b>: '컨테이너를 실행한다'는 일은 여러 층이 나눠 맡아요. (1) <b>사용자 도구·오케스트레이터</b> — docker CLI, nerdctl, podman, kubectl·kubelet, ECS 에이전트. (2) <b>고수준 런타임(컨테이너 관리자)</b> — <b>containerd</b>(CNCF 졸업 프로젝트, Docker 엔진과 대부분의 쿠버네티스가 사용), <b>CRI-O</b>(쿠버네티스 전용, OpenShift). 레지스트리에서 이미지 pull·검증, 이미지 층을 스냅숏(overlayfs)으로 준비, 컨테이너 메타데이터·생명 주기 관리, 로그·상태 수집을 담당해요. (3) <b>저수준 런타임(OCI 런타임)</b> — <b>runc</b>(참조 구현, Go), crun(C, 가벼움), 그리고 강화 격리용 gVisor(runsc), Kata Containers. OCI 번들(루트 파일 시스템 + config.json)을 받아 네임스페이스 생성, cgroups 설정, 마운트, capabilities·seccomp 적용 후 컨테이너 프로세스를 실행해요. containerd는 컨테이너마다 shim 프로세스를 두어 runc가 끝난 뒤에도 컨테이너를 관리해요.",
+      "<b>OCI 표준</b>: Open Container Initiative는 (1) <b>Image Spec</b>(이미지 = 층 tar들 + 매니페스트 + 설정 JSON, 멀티 아키텍처는 인덱스로 amd64·arm64 동시 제공), (2) <b>Runtime Spec</b>(config.json으로 실행 환경 정의, runc가 구현), (3) <b>Distribution Spec</b>(레지스트리 API — Docker Hub, Amazon ECR, GitHub Container Registry, Harbor) 세 가지를 표준화했어요. 덕분에 도구 간 호환성이 생겨, docker build로 만든 이미지를 Podman·containerd·쿠버네티스·ECS·Lambda(컨테이너 이미지)에서 그대로 실행할 수 있어요. 이미지는 <b>다이제스트</b>(sha256:…)로 내용이 고정되고, 태그(:1.4, :latest)는 바뀔 수 있는 이름표예요 — 운영 배포는 고정 태그나 다이제스트를 써요.",
+      "<b>Kubernetes·Podman과의 관계</b>: 쿠버네티스는 kubelet이 <b>CRI(Container Runtime Interface)</b>로 고수준 런타임과 통신해요. 예전에는 Docker 엔진을 dockershim으로 감싸 썼지만 1.24에서 제거되어 지금은 containerd·CRI-O를 직접 써요 — 'Docker 지원 중단'이라는 말은 엔진 연결 방식의 변화일 뿐, Docker로 빌드한 이미지는 OCI 표준이라 그대로 동작해요. 노드에서 컨테이너를 볼 땐 crictl ps·crictl logs(CRI 도구), containerd 직접은 ctr·nerdctl(Docker 호환 CLI). <b>Podman</b>은 데몬 없이(daemonless) 각 컨테이너를 사용자의 자식 프로세스로 실행하고, 기본이 <b>rootless</b>라 보안상 이점이 있으며 docker와 거의 같은 명령(alias docker=podman)을 써요 — RHEL 계열의 기본 컨테이너 도구예요. Buildah·Kaniko·BuildKit은 이미지 빌드 도구예요.",
+    ],
+    points: [
+      "층: <b>CLI·오케스트레이터 → 고수준(containerd · CRI-O) → 저수준(runc) → 커널</b>",
+      "고수준: <b>이미지 pull · 스냅숏 · 생명 주기</b>, 저수준: <b>네임스페이스 · cgroups 설정 후 실행</b>",
+      "<b>OCI</b>: 이미지 · 런타임 · 배포 표준 → 도구 간 호환",
+      "태그는 이름표, <b>다이제스트</b>는 내용 고정",
+      "쿠버네티스는 <b>CRI</b>(dockershim 제거), <b>Podman</b> 데몬 없음·rootless, crictl",
+    ],
+    practice: [
+      { tag: "AWS", text: "EKS 노드에서 파드의 컨테이너를 직접 보려면 docker ps가 아니라 sudo crictl ps, crictl logs를 써요(EKS AMI는 containerd 사용). 이미지 pull 실패는 crictl pull로 재현하고, ECR 인증·VPC 엔드포인트를 확인하세요." },
+      { tag: "Django", text: "운영 배포에서 이미지 태그를 :latest로 두면 어느 버전이 돌고 있는지 모호하고, 같은 태그가 다른 내용으로 덮어써질 수 있어요. Git 커밋 해시로 태그(app:3f2a9c1)하고 ECR의 태그 불변성을 켜 두면 롤백과 추적이 확실해져요." },
+    ],
+    tables: [{
+      title: "런타임 층과 대표 도구",
+      head: ["층", "역할", "예"],
+      rows: [
+        ["사용자 도구", "명령 · API", "docker · podman · nerdctl · kubectl"],
+        ["고수준 런타임", "이미지 · 생명 주기 관리", "containerd · CRI-O"],
+        ["저수준 런타임", "격리 설정 후 프로세스 실행", "runc · crun · gVisor · Kata"],
+        ["인터페이스", "오케스트레이터 ↔ 런타임", "CRI (crictl)"],
+        ["레지스트리", "이미지 저장 · 배포", "Docker Hub · ECR · GHCR"],
+      ],
+    }],
+    terms: [
+      ["containerd", "이미지와 컨테이너 생명 주기를 관리하는 고수준 런타임"],
+      ["runc", "OCI 규격에 따라 컨테이너 프로세스를 만드는 저수준 런타임"],
+      ["OCI", "컨테이너 이미지·런타임·배포 표준을 정하는 단체와 규격"],
+      ["CRI", "쿠버네티스가 컨테이너 런타임과 통신하는 인터페이스"],
+      ["Podman", "데몬 없이 rootless로 동작하는 Docker 호환 컨테이너 도구"],
+    ],
+  },
+
+  /* ---------- 17-5 Docker ---------- */
+  {
+    id: "docker", file: "ch17/05-docker.html",
+    title: "Docker",
+    summary: "Docker는 Dockerfile로 이미지를 빌드하고, 레지스트리에 올리고, 컨테이너로 실행하는 도구다. 포트 게시·볼륨·네트워크·환경 변수로 실행 환경을 정하고, Compose로 여러 컨테이너를 함께 정의한다. 작은 이미지·non-root·비밀 분리가 기본 원칙이다",
+    analogy: {
+      icon: "🍱", title: "도시락 레시피와 도시락",
+      text: [
+        "<b>Dockerfile</b>은 도시락 레시피, <b>이미지</b>는 레시피대로 만든 <b>밀봉 도시락 원판</b>, <b>컨테이너</b>는 그 원판을 데워서 먹는 한 끼예요.",
+        "원판은 그대로라 몇 번을 데워도 같은 맛이에요. 반찬통(볼륨)만 따로 두면 남은 반찬(데이터)도 보관돼요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "df", kind: "box", label: "Dockerfile", x: 20, y: 40, w: 150, h: 50, color: "blue" },
+        { id: "img", kind: "box", label: "이미지 app:3f2a9c1", x: 230, y: 40, w: 180, h: 50, color: "purple" },
+        { id: "reg", kind: "box", label: "레지스트리 (ECR)", x: 470, y: 40, w: 160, h: 50, color: "green" },
+        { id: "ctr", kind: "box", label: "컨테이너", x: 230, y: 150, w: 180, h: 56, color: "orange" },
+        { id: "opt", kind: "box", label: "-p 8000:8000 · -v 볼륨 · -e 환경 · --network", x: 450, y: 150, w: 320, h: 56, color: "red", hidden: true },
+        { id: "cmp", kind: "box", label: "compose.yaml: web · db · redis 함께 정의", x: 20, y: 240, w: 380, h: 44, color: "blue", hidden: true },
+        { id: "ops", kind: "box", label: "ps · logs -f · exec -it · inspect · stats", x: 420, y: 240, w: 350, h: 44, color: "purple", hidden: true },
+        { id: "best", kind: "box", label: "작은 이미지 · 멀티 스테이지 · non-root · .dockerignore · 비밀 분리", x: 20, y: 295, w: 750, h: 30, color: "green", hidden: true },
+      ],
+      links: [{ from: "df", to: "img" }, { from: "img", to: "reg" }, { from: "img", to: "ctr" }],
+    },
+    steps: [
+      { title: "빌드", text: "<b>Dockerfile</b>(FROM · RUN · COPY · CMD)을 <b>docker build -t app:태그 .</b>로 빌드하면 층으로 된 <b>이미지</b>가 생겨요. 바뀌지 않은 층은 캐시돼요.",
+        do: [{ move: { path: "df img", label: "build", color: "blue" } }] },
+      { title: "배포", text: "<b>docker push</b>로 레지스트리(Docker Hub, ECR)에 올리고, 다른 서버는 <b>docker pull</b>로 받아요.",
+        do: [{ move: { path: "img reg", label: "push", color: "green" } }] },
+      { title: "실행", text: "<b>docker run -d</b>로 컨테이너를 띄우며 <b>-p</b> 포트 게시, <b>-v</b> 볼륨, <b>-e</b> 환경 변수, <b>--network</b>, --restart를 정해요.",
+        do: [{ show: "opt" }, { move: { path: "img ctr", label: "run", color: "orange" } }] },
+      { title: "운영 명령과 Compose", text: "<b>docker ps · logs -f · exec -it · inspect · stats</b>로 살펴보고, 여러 컨테이너는 <b>compose.yaml</b> + docker compose up -d로 함께 관리해요.",
+        do: [{ show: "cmp ops" }, { hl: "cmp ops" }] },
+      { title: "좋은 이미지", text: "<b>슬림 베이스·멀티 스테이지</b>로 작게, <b>USER</b>로 root 아닌 사용자, .dockerignore, 비밀은 이미지에 굽지 말고 실행 시 주입해요.",
+        do: [{ show: "best" }, { hl: "best" }] },
+    ],
+    explain: [
+      "<b>이미지 빌드</b>: Docker는 이미지 빌드·배포·실행을 한 도구로 묶은 대표적인 컨테이너 플랫폼이에요(dockerd 데몬 + docker CLI, 내부적으로 containerd·runc 사용, 17-4). <b>Dockerfile</b> 주요 명령: <b>FROM</b>(베이스 이미지 — python:3.12-slim), WORKDIR, <b>COPY</b>(파일 복사), <b>RUN</b>(빌드 중 명령 — 패키지 설치), ENV, EXPOSE(문서용 포트 표시), <b>USER</b>(실행 사용자), <b>CMD</b>·ENTRYPOINT(실행 명령 — exec 형식 [\"gunicorn\", …]으로 써야 시그널이 전달돼요, 7-4). 각 명령은 <b>층</b>이 되고 바뀌지 않은 층은 <b>캐시</b>되므로, 자주 안 바뀌는 것(requirements.txt 설치)을 먼저, 자주 바뀌는 것(소스 COPY)을 나중에 두면 빌드가 빨라져요. docker build -t app:3f2a9c1 ., docker images, docker push 레지스트리/app:태그(ECR은 aws ecr get-login-password로 로그인). <b>.dockerignore</b>로 .git, venv, node_modules, .env를 빌드 컨텍스트에서 제외해요.",
+      "<b>컨테이너 실행</b>: <b>docker run -d --name web -p 8000:8000 -e DJANGO_SETTINGS_MODULE=… --env-file .env -v media:/app/media --restart unless-stopped app:태그</b> — -d(백그라운드), <b>-p 호스트:컨테이너</b>(포트 게시 — 127.0.0.1:8000:8000처럼 바인딩 주소 지정 가능, 방화벽 우회 주의 14-1), <b>-v</b>(이름 있는 볼륨 또는 바인드 마운트 /host:/ctr — 데이터 보존), <b>-e·--env-file</b>(설정), <b>--network</b>(사용자 정의 브리지 네트워크에서는 컨테이너 이름으로 서로 찾음 — 내장 DNS), --memory·--cpus(cgroups, 17-3), --ulimit(17-2), --init(PID 1 문제, 7-6), --read-only. 관리: <b>docker ps</b>(-a 정지 포함), <b>docker logs -f 이름</b>(stdout·stderr), <b>docker exec -it 이름 sh</b>(안에서 명령), docker inspect(설정·IP·마운트·OOMKilled), docker stats(자원 사용), docker stop(SIGTERM → 10초 → SIGKILL), docker rm, docker system df·prune(디스크 정리 — /var/lib/docker가 꽉 차는 단골 원인, 6-5). <b>Docker Compose</b>는 compose.yaml에 services(web, db, redis), volumes, networks, depends_on·healthcheck를 선언해 docker compose up -d / logs / down으로 함께 관리해요 — 개발 환경과 단일 서버 운영에 적합하고, 여러 서버는 ECS·쿠버네티스로 가요.",
+      "<b>좋은 이미지와 보안</b>: (1) <b>작게</b> — slim·alpine·distroless 베이스, <b>멀티 스테이지 빌드</b>(빌드 도구가 있는 단계에서 빌드하고 결과만 최종 이미지로 COPY --from), apt 캐시 삭제(10-3), 이미지가 작을수록 pull이 빠르고 취약점이 적어요. (2) <b>root로 실행하지 않기</b> — RUN useradd -r app 후 USER app; 컨테이너 탈출 시 피해를 줄여요. (3) <b>비밀을 이미지에 넣지 않기</b> — ENV·COPY로 키를 넣으면 층에 영구히 남아 누구나 꺼낼 수 있어요. 실행 시 환경 변수·시크릿 관리 서비스(Secrets Manager, ECS secrets)로 주입하고, 빌드 중 필요하면 BuildKit의 --secret. (4) 태그는 커밋 해시 등 <b>불변 태그</b>, 베이스 이미지 버전 고정·주기적 재빌드로 보안 패치 반영. (5) <b>취약점 스캔</b> — docker scout, Trivy, ECR 이미지 스캔. (6) 헬스 체크(HEALTHCHECK·오케스트레이터 헬스 체크), 로그는 stdout, 상태는 볼륨·외부 저장소(17-1). (7) docker 그룹은 root와 같은 권한이니 구성원을 엄격히 관리하고(8-3), 가능하면 rootless 모드·Podman도 고려해요. 이 책의 Linux 지식 — 프로세스·시그널·cgroups·네트워크·파일 시스템 — 이 모두 컨테이너 안에서도 그대로 적용돼요.",
+    ],
+    points: [
+      "<b>Dockerfile → build → 이미지 → push/pull → run → 컨테이너</b>",
+      "층 <b>캐시</b>: 의존성 먼저 · 소스 나중, <b>.dockerignore</b>, CMD는 <b>exec 형식</b>",
+      "<b>-p · -v · -e · --network · --restart · --memory</b>, 이름 DNS",
+      "<b>ps · logs -f · exec -it · inspect · stats · system prune</b>, <b>Compose</b>",
+      "<b>멀티 스테이지 · 슬림 · USER(non-root) · 비밀 주입 · 불변 태그 · 스캔</b>",
+    ],
+    practice: [
+      { tag: "Django", text: "Django Dockerfile은 python:3.12-slim 베이스에서 requirements.txt를 먼저 COPY·pip install하고 소스는 나중에 COPY해 캐시를 살리세요. RUN useradd -r app과 USER app으로 non-root 실행, CMD [\"gunicorn\", \"config.wsgi\", \"-b\", \"0.0.0.0:8000\"]는 exec 형식으로, collectstatic은 빌드 단계에서, migrate는 배포 단계의 별도 작업으로 실행하는 게 일반적이에요." },
+      { tag: "React", text: "React 앱은 멀티 스테이지로 node:20 단계에서 npm ci && npm run build 후, 결과 dist/만 nginx:alpine 이미지로 COPY --from=build하세요. node_modules와 빌드 도구가 최종 이미지에 남지 않아 수백 MB가 수십 MB로 줄어요." },
+    ],
+    tables: [{
+      title: "Docker 자주 쓰는 명령",
+      head: ["명령", "용도"],
+      rows: [
+        ["docker build -t app:tag .", "이미지 빌드"],
+        ["docker push · pull", "레지스트리 업로드 · 다운로드"],
+        ["docker run -d -p 8000:8000 -v vol:/data app", "컨테이너 실행"],
+        ["docker ps · logs -f · exec -it", "확인 · 로그 · 내부 명령"],
+        ["docker inspect · stats", "상세 설정 · 자원 사용"],
+        ["docker compose up -d · down", "여러 컨테이너 함께 관리"],
+        ["docker system df · prune", "디스크 사용 확인 · 정리"],
+      ],
+    }],
+    terms: [
+      ["Dockerfile", "이미지를 만드는 단계를 적은 파일"],
+      ["레이어 캐시", "바뀌지 않은 빌드 단계 결과를 재사용하는 기능"],
+      ["볼륨", "컨테이너 밖에 데이터를 보존하는 저장 공간"],
+      ["멀티 스테이지 빌드", "빌드 단계와 실행 단계를 나눠 이미지를 작게 만드는 방법"],
+      ["Docker Compose", "여러 컨테이너를 YAML로 정의해 함께 실행하는 도구"],
+    ],
+  },
+];

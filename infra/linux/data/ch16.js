@@ -1,0 +1,435 @@
+/* 챕터 16. 트러블슈팅 */
+window.BOOK.chapters.find((c) => c.id === "ch16").concepts = [
+  /* ---------- 16-1 트러블슈팅 방법 ---------- */
+  {
+    id: "troubleshooting", file: "ch16/01-troubleshooting.html",
+    title: "트러블슈팅 접근법",
+    summary: "장애 대응은 증상 확인 → 범위 좁히기(계층·구간) → 가설 → 검증 → 조치 → 기록 순서로 한다. 네트워크 문제는 아래 계층부터(인터페이스 → IP → 라우팅 → DNS → 포트 → 응용) 확인하며, 바꾼 것은 하나씩 기록한다",
+    analogy: {
+      icon: "🩻", title: "의사의 진단",
+      text: [
+        "의사는 '아파요'라는 말에 바로 수술하지 않아요. <b>증상을 묻고, 검사로 범위를 좁히고, 가설을 세워 확인한 뒤</b> 처방해요.",
+        "서버 장애도 같아요. '<b>안 돼요</b>'를 '<b>어디까지는 되고 어디부터 안 되는지</b>'로 바꾸는 것이 절반이에요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "s1", kind: "box", label: "① 증상: 무엇이·언제부터·누구에게·무엇이 바뀌었나", x: 20, y: 20, w: 480, h: 40, color: "blue" },
+        { id: "s2", kind: "box", label: "② 범위 좁히기: 되는 곳과 안 되는 곳의 경계", x: 20, y: 70, w: 480, h: 40, color: "orange" },
+        { id: "s3", kind: "box", label: "③ 가설 → ④ 검증 (한 번에 하나)", x: 20, y: 120, w: 480, h: 40, color: "purple" },
+        { id: "s4", kind: "box", label: "⑤ 조치 · 복구 → ⑥ 기록 · 재발 방지", x: 20, y: 170, w: 480, h: 40, color: "green" },
+        { id: "lay", kind: "box", label: "아래 계층부터: 링크 → IP → 라우팅 → DNS → 포트 → 응용", x: 20, y: 240, w: 750, h: 40, color: "red", hidden: true },
+        { id: "tools", kind: "box", label: "ip · ping · dig · ss · curl", x: 530, y: 20, w: 240, h: 90, color: "blue", hidden: true },
+        { id: "log", kind: "box", label: "로그 · 지표 · 최근 변경", x: 530, y: 130, w: 240, h: 80, color: "green", hidden: true },
+      ],
+      links: [{ from: "s1", to: "s2" }, { from: "s2", to: "s3" }, { from: "s3", to: "s4" }],
+    },
+    steps: [
+      { title: "증상 확인", text: "<b>무엇이, 언제부터, 누구에게(전부·일부), 최근에 무엇이 바뀌었나</b>. 장애의 상당수는 최근 변경(배포·설정·인증서 만료)에서 와요.",
+        do: [{ hl: "s1" }] },
+      { title: "범위 좁히기", text: "'안 된다'를 '<b>어디까지는 되고 어디부터 안 되는지</b>'로 바꿔요. 다른 서버에서는? IP로는? 내부에서는?",
+        do: [{ move: { path: "s1 s2", label: "좁히기", color: "orange" } }] },
+      { title: "계층별 확인", text: "네트워크는 <b>아래 계층부터</b>: 인터페이스·IP(ip a) → 게이트웨이(ping) → 경로(traceroute) → DNS(dig) → 포트(ss·nc) → 응용(curl -v·로그).",
+        do: [{ show: "lay tools" }, { hl: "lay tools" }] },
+      { title: "가설과 검증", text: "가설을 세우고 <b>한 번에 하나씩</b> 바꿔 확인해요. 여러 개를 동시에 바꾸면 무엇이 고쳤는지(또는 망쳤는지) 알 수 없어요.",
+        do: [{ move: { path: "s2 s3", label: "가설", color: "purple" } }] },
+      { title: "복구와 기록", text: "먼저 <b>서비스 복구</b>(롤백·재시작), 그다음 근본 원인. 타임라인·원인·조치를 <b>기록</b>하고 재발 방지책을 만들어요.",
+        do: [{ show: "log" }, { move: { path: "s3 s4", label: "조치", color: "green" } }] },
+    ],
+    explain: [
+      "<b>체계적인 접근</b>: 장애 대응에서 가장 흔한 실수는 증상을 듣자마자 짐작으로 이것저것 바꾸는 거예요. 순서: (1) <b>증상 정의</b> — 무엇이(어떤 기능·URL·오류 메시지), 언제부터(정확한 시각 — 지표·로그와 맞추기), 누구에게(전체·특정 지역·특정 사용자), 얼마나 자주(항상·간헐), <b>최근 변경</b>(배포, 설정, 패키지 업데이트, 인증서·도메인 만료, 클라우드 쪽 변경) — 장애의 상당수는 '최근에 바뀐 것'이 원인이에요. (2) <b>범위 좁히기</b> — 되는 경우와 안 되는 경우의 경계를 찾아요(이 서버는 되고 저 서버는 안 됨, IP로는 되고 이름으로는 안 됨, 내부에서는 되고 외부에서는 안 됨). (3) <b>가설</b>과 (4) <b>검증</b> — 한 번에 하나만 바꾸고 결과를 확인, (5) <b>조치</b>, (6) <b>기록</b>.",
+      "<b>네트워크는 아래 계층부터</b>: '사이트가 안 열려요'라면 아래에서 위로 — (1) 링크·주소: ip -br a(인터페이스 UP, 주소 있음), (2) 로컬 경로: ip route(기본 경로), ping 게이트웨이, (3) 원격 도달: ping 대상(ICMP가 막혔을 수 있음 주의, 16-2·16-3), traceroute·mtr(어디서 끊기나, 16-4), (4) 이름: dig·getent hosts(13-7), (5) 포트: nc -vz host 443, ss -tlnp(서버 쪽 대기 여부, 16-5) — timeout이면 방화벽·보안 그룹·라우팅, refused면 서비스 미기동, (6) 응용: curl -v https://host(TLS·HTTP 상태 코드·리다이렉트), 서비스 로그, (7) 그래도 모르겠으면 <b>패킷 캡처</b>(tcpdump, 16-6). 서버 자원 문제는 6장의 점검 순서(부하 → 메모리 → 디스크 → 서비스 → 로그)를 따라요. 'USE 방법'(각 자원의 Utilization·Saturation·Errors)도 유용한 틀이에요.",
+      "<b>운영 원칙</b>: (1) <b>복구가 먼저</b> — 사용자 영향이 크면 원인 분석보다 롤백·트래픽 전환·스케일 아웃으로 먼저 살리고, 단서(로그, 덤프, 스냅숏)는 보존해요, (2) <b>읽기 전용 확인부터</b>, 변경은 최소로 기록하며, (3) 혼자 오래 붙잡지 말고 공유(장애 채널에 타임라인을 실시간 기록), (4) 관측 가능성 — 평소에 지표(CPU·메모리·지연·오류율), 로그(중앙 수집), 추적, 경보, 기준선(6-1)을 갖춰 두어야 '언제부터 무엇이 달라졌나'를 빨리 답할 수 있어요, (5) 끝난 뒤에는 비난 없는 <b>포스트모템</b>(타임라인, 근본 원인, 잘된 점·개선점, 재발 방지 작업)을 남기고, 반복되는 진단 절차는 런북·스크립트로 만들어요. 이 장의 나머지 도구들(ICMP·ping·traceroute·netstat·패킷 분석)이 네트워크 쪽 검증 수단이에요.",
+    ],
+    points: [
+      "<b>증상 → 범위 좁히기 → 가설 → 검증 → 조치 → 기록</b>",
+      "<b>최근 변경</b>을 먼저 의심 (배포 · 설정 · 인증서 만료)",
+      "네트워크는 <b>아래 계층부터</b>: ip → ping → traceroute → dig → nc/ss → curl -v",
+      "<b>한 번에 하나</b>씩 바꾸기, timeout vs refused 구분",
+      "<b>복구 먼저</b> + 단서 보존, 포스트모템 · 런북",
+    ],
+    practice: [
+      { tag: "Django", text: "'일부 사용자만 500 오류'라면 바로 코드를 보기 전에 어떤 URL·어떤 서버(로드 밸런서 뒤 인스턴스)·언제부터인지 nginx 접근 로그로 좁히세요. 특정 인스턴스만이면 그 서버의 배포 상태·디스크, 특정 URL만이면 최근 배포된 코드가 유력해요." },
+      { tag: "AWS", text: "외부에서 접속이 안 되면 아래 계층부터: 인스턴스 상태 검사 → 보안 그룹·NACL → 라우팅 테이블(IGW) → 퍼블릭 IP·DNS → 인스턴스 안의 ss -tlnp → 앱 로그 순서로 보세요. VPC Reachability Analyzer가 경로 문제를 자동으로 짚어 줘요." },
+    ],
+    tables: [{
+      title: "계층별 확인 도구",
+      head: ["계층", "확인", "도구"],
+      rows: [
+        ["링크 · 주소", "인터페이스 UP · IP", "ip -br a · ip link"],
+        ["경로", "게이트웨이 · 경로", "ip route · ping · traceroute · mtr"],
+        ["이름", "DNS 해석", "dig · getent hosts"],
+        ["포트", "도달 · 대기", "nc -vz · ss -tlnp"],
+        ["응용", "TLS · HTTP · 로그", "curl -v · journalctl"],
+        ["패킷", "실제 오간 내용", "tcpdump · Wireshark"],
+      ],
+    }],
+    terms: [
+      ["트러블슈팅", "문제의 원인을 찾아 해결하는 체계적 과정"],
+      ["범위 좁히기", "되는 경우와 안 되는 경우의 경계를 찾는 것"],
+      ["포스트모템", "장애 후 원인·대응·개선점을 정리하는 비난 없는 회고"],
+      ["런북", "반복되는 운영·장애 대응 절차를 정리한 문서"],
+      ["USE 방법", "자원별 사용률·포화·오류를 점검하는 분석 틀"],
+    ],
+  },
+
+  /* ---------- 16-2 ICMP ---------- */
+  {
+    id: "icmp", file: "ch16/02-icmp.html",
+    title: "ICMP",
+    summary: "ICMP는 IP 계층의 제어·오류 메시지 프로토콜이다. echo request/reply(ping), destination unreachable, time exceeded(traceroute), fragmentation needed(경로 MTU 탐색)가 핵심이며, 무조건 차단하면 진단과 MTU 탐색이 깨진다",
+    analogy: {
+      icon: "📮", title: "우체국의 반송 쪽지",
+      text: [
+        "편지가 배달되지 못하면 우체국이 '<b>주소 불명</b>', '<b>너무 커서 못 보냄</b>' 같은 <b>반송 쪽지</b>를 보내 줘요.",
+        "ICMP가 그 쪽지예요. 데이터를 나르지는 않지만 <b>왜 안 됐는지</b> 알려 줘서 진단에 꼭 필요해요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "src", kind: "box", label: "보내는 호스트", x: 20, y: 120, w: 170, h: 56, color: "blue" },
+        { id: "rt", kind: "box", label: "중간 라우터", x: 310, y: 120, w: 170, h: 56, color: "purple" },
+        { id: "dst", kind: "box", label: "목적지", x: 600, y: 120, w: 170, h: 56, color: "green" },
+        { id: "echo", kind: "box", label: "Type 8 echo request · 0 echo reply (ping)", x: 20, y: 20, w: 750, h: 40, color: "green", hidden: true },
+        { id: "unr", kind: "box", label: "Type 3 unreachable (호스트·포트·필요한 단편화)", x: 20, y: 210, w: 370, h: 44, color: "red", hidden: true },
+        { id: "ttl", kind: "box", label: "Type 11 time exceeded (TTL 0) → traceroute", x: 410, y: 210, w: 360, h: 44, color: "orange", hidden: true },
+        { id: "blk", kind: "box", label: "전부 차단 금지: PMTUD 깨짐 → 큰 응답만 멈춤", x: 20, y: 275, w: 750, h: 40, color: "red", hidden: true },
+      ],
+      links: [{ from: "src", to: "rt" }, { from: "rt", to: "dst" }],
+    },
+    steps: [
+      { title: "ICMP란", text: "ICMP는 <b>IP 계층의 제어 메시지</b>예요. 포트가 없고, <b>타입·코드</b>로 메시지 종류를 구분해요.",
+        do: [{ hl: "src rt dst" }] },
+      { title: "echo (ping)", text: "<b>echo request(8)</b>를 보내면 목적지가 <b>echo reply(0)</b>로 답해요. 이것이 ping이에요(16-3).",
+        do: [{ show: "echo" }, { move: [{ path: "src rt dst", label: "request", color: "green" }, { path: "dst rt src", label: "reply", color: "green", delay: 900 }] }] },
+      { title: "unreachable", text: "<b>destination unreachable(3)</b>은 네트워크·호스트·포트에 도달할 수 없을 때 와요. 코드 4는 '<b>단편화가 필요한데 DF 설정</b>'(MTU 문제).",
+        do: [{ show: "unr" }, { move: { path: "rt src", label: "unreachable", color: "red" } }] },
+      { title: "time exceeded", text: "<b>TTL이 0</b>이 되면 그 라우터가 <b>time exceeded(11)</b>를 돌려보내요. traceroute가 이걸 이용해 경로를 그려요(16-4).",
+        do: [{ show: "ttl" }, { hl: "ttl rt" }] },
+      { title: "차단 주의", text: "보안을 이유로 ICMP를 <b>전부 막으면</b> 경로 MTU 탐색(PMTUD)이 깨져 '작은 요청은 되는데 큰 응답만 멈추는' 기묘한 장애가 생겨요.",
+        do: [{ show: "blk" }, { hl: "blk" }] },
+    ],
+    explain: [
+      "<b>ICMP의 역할</b>: ICMP(Internet Control Message Protocol)는 IP와 함께 동작하는 <b>제어·오류 보고 프로토콜</b>이에요. TCP·UDP처럼 응용 데이터를 나르지 않고, 포트 번호가 없으며, 메시지는 <b>타입(type)과 코드(code)</b>로 구분해요. IP는 배달을 보장하지 않으므로, 배달 중 문제가 생기면 라우터나 목적지가 ICMP 메시지로 출발지에 알려 줘요. IPv6에서는 <b>ICMPv6</b>가 더 중요해서 이웃 탐색(NDP — IPv4의 ARP 역할), 라우터 광고, 경로 MTU 탐색까지 맡아요 — IPv6 환경에서 ICMPv6를 막으면 통신 자체가 안 돼요.",
+      "<b>주요 메시지</b>: <b>Type 8 echo request / Type 0 echo reply</b> — ping의 동작 원리, 생존·왕복 시간 확인. <b>Type 3 destination unreachable</b> — 코드 0(네트워크 도달 불가), 1(호스트 도달 불가), <b>3(포트 도달 불가 — UDP 포트에 받을 프로세스가 없음)</b>, <b>4(fragmentation needed and DF set — 패킷이 경로의 MTU보다 크고 '쪼개지 마시오' 표시가 있음)</b>, 13(관리적으로 차단 — 방화벽 REJECT). <b>Type 11 time exceeded</b> — 코드 0(TTL이 0이 됨 — 라우팅 루프 또는 traceroute). Type 5 redirect(더 나은 경로 안내 — 보안상 보통 무시), Type 12 parameter problem. tcpdump -n icmp로 실제 오가는 ICMP를 볼 수 있어요.",
+      "<b>경로 MTU 탐색과 방화벽 정책</b>: TCP는 큰 데이터를 보낼 때 IP 단편화를 피하려고 DF(Don't Fragment) 비트를 켜고, 경로 중간에 더 작은 MTU 구간(VPN 터널, PPPoE, 일부 클라우드 연결)이 있으면 그 라우터가 ICMP 'fragmentation needed'(IPv6는 Packet Too Big)로 알려 줘 크기를 줄여요 — <b>경로 MTU 탐색(PMTUD)</b>. 이 ICMP를 방화벽이 막으면 출발지는 영원히 모른 채 큰 패킷만 사라지는 <b>'블랙홀'</b>이 생겨요: SSH 접속·작은 페이지는 되는데 큰 파일 다운로드·TLS 핸드셰이크(인증서가 큼)·git clone이 멈추는 증상이에요. 대응: 필요한 ICMP 타입(3·11, IPv6는 ICMPv6 대부분)은 허용, VPN 인터페이스 MTU 조정, TCP MSS clamping(iptables --clamp-mss-to-pmtu). echo(ping)는 정책에 따라 막을 수 있지만, 막으면 'ping이 안 된다 = 서버가 죽었다'가 아니라는 점을 팀이 알고 있어야 해요. AWS 보안 그룹은 기본으로 ICMP를 막으므로 진단이 필요하면 출발지를 제한해 허용해요.",
+    ],
+    points: [
+      "ICMP = IP 계층의 <b>제어·오류 메시지</b>, 포트 없음, <b>타입·코드</b>",
+      "<b>8/0 echo</b>(ping) · <b>3 unreachable</b> · <b>11 time exceeded</b>(traceroute)",
+      "Type 3 코드 3 = <b>포트 도달 불가</b>, 코드 4 = <b>단편화 필요(MTU)</b>",
+      "<b>PMTUD</b>: ICMP 막으면 큰 패킷만 사라지는 블랙홀",
+      "필요한 ICMP는 허용, IPv6는 <b>ICMPv6 필수</b>, ping 차단 ≠ 서버 다운",
+    ],
+    practice: [
+      { tag: "AWS", text: "Site-to-Site VPN 너머의 서버에 SSH는 되는데 scp로 큰 파일을 보내면 멈춘다면 경로 MTU 문제일 가능성이 커요. 보안 그룹·NACL에서 ICMP 'Destination Unreachable(fragmentation needed)'를 허용하거나, 인스턴스 MTU를 1400대로 낮춰 시험해 보세요(ip link set dev ens5 mtu 1400)." },
+      { tag: "실무", text: "모니터링을 ping으로만 하면 방화벽 정책 변경 하나로 '전체 서버 다운' 경보가 울릴 수 있어요. 서비스 상태는 실제 포트(TCP 443 연결)나 HTTP 헬스 체크로 감시하고, ping은 보조 지표로만 쓰세요." },
+    ],
+    tables: [{
+      title: "주요 ICMP 메시지",
+      head: ["타입 / 코드", "의미", "관련"],
+      rows: [
+        ["8 / 0", "echo request · echo reply", "ping"],
+        ["3 / 1", "호스트 도달 불가", "경로·장비 문제"],
+        ["3 / 3", "포트 도달 불가", "UDP 포트에 서비스 없음"],
+        ["3 / 4", "단편화 필요 (DF)", "경로 MTU 탐색"],
+        ["11 / 0", "TTL 초과", "traceroute · 라우팅 루프"],
+      ],
+    }],
+    terms: [
+      ["ICMP", "IP 계층의 제어·오류 보고 프로토콜"],
+      ["echo request/reply", "ping이 쓰는 ICMP 요청·응답"],
+      ["TTL", "패킷이 지날 수 있는 라우터 수 한도"],
+      ["PMTUD", "ICMP로 경로의 최대 패킷 크기를 찾는 경로 MTU 탐색"],
+      ["ICMPv6", "IPv6의 ICMP, 이웃 탐색 등 필수 기능 포함"],
+    ],
+  },
+
+  /* ---------- 16-3 ping ---------- */
+  {
+    id: "ping", file: "ch16/03-ping.html",
+    title: "ping",
+    summary: "ping은 ICMP echo로 대상의 도달 여부·왕복 시간(RTT)·손실률을 측정한다. -c 횟수, -i 간격, -s 크기, -M do로 MTU 시험을 한다. 응답이 없다고 반드시 죽은 것은 아니며(ICMP 차단), 지연·손실의 패턴을 읽는다",
+    analogy: {
+      icon: "🏓", title: "탁구공 주고받기",
+      text: [
+        "벽(서버)에 탁구공을 던져 <b>돌아오는지</b>, <b>얼마나 걸리는지</b>, <b>몇 개를 잃어버리는지</b> 세어 보는 거예요.",
+        "공이 안 돌아오면 벽이 없을 수도 있지만, 누군가 <b>공을 가로채고 있을(ICMP 차단)</b> 수도 있어요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "me", kind: "box", label: "ping -c 4 db.internal", x: 20, y: 40, w: 230, h: 50, color: "blue" },
+        { id: "t", kind: "box", label: "대상 10.0.2.10", x: 560, y: 40, w: 210, h: 50, color: "green" },
+        { id: "r", kind: "box", label: "64 bytes from 10.0.2.10: icmp_seq=1 ttl=64 time=0.42 ms", x: 20, y: 130, w: 750, h: 40, color: "green", hidden: true },
+        { id: "sum", kind: "box", label: "4 sent · 4 received · 0% loss · rtt min/avg/max/mdev", x: 20, y: 185, w: 750, h: 40, color: "purple", hidden: true },
+        { id: "opt", kind: "box", label: "-c 횟수 · -i 0.2 · -W 1 · -s 1472 -M do (MTU)", x: 20, y: 245, w: 370, h: 44, color: "orange", hidden: true },
+        { id: "no", kind: "box", label: "응답 없음 ≠ 다운 (ICMP 차단 가능)", x: 410, y: 245, w: 360, h: 44, color: "red", hidden: true },
+      ],
+      links: [{ from: "me", to: "t" }],
+    },
+    steps: [
+      { title: "기본", text: "<b>ping 대상</b>은 echo request를 보내고 응답마다 한 줄씩 출력해요. 리눅스는 기본으로 끝없이 보내니 <b>-c 4</b>로 횟수를 정하거나 Ctrl+C.",
+        do: [{ show: "r" }, { move: [{ path: "me t", label: "echo", color: "blue" }, { path: "t me", label: "reply", color: "green", delay: 800 }] }] },
+      { title: "출력 읽기", text: "<b>icmp_seq</b>(순번 — 빠지면 손실), <b>ttl</b>(남은 홉 수 — 운영체제 추정 단서), <b>time</b>(왕복 시간, RTT).",
+        do: [{ hl: "r" }] },
+      { title: "요약", text: "마지막에 <b>보낸·받은 수, 손실률</b>, <b>RTT 최소/평균/최대/편차(mdev)</b>가 나와요. 편차가 크면 지연이 들쭉날쭉한 거예요.",
+        do: [{ show: "sum" }, { hl: "sum" }] },
+      { title: "옵션", text: "<b>-i</b> 간격, <b>-W</b> 응답 대기, <b>-s</b> 크기. <b>-s 1472 -M do</b>는 쪼개지 않는 1500바이트 패킷으로 <b>MTU 문제</b>를 시험해요.",
+        do: [{ show: "opt" }, { hl: "opt" }] },
+      { title: "해석 주의", text: "응답이 없어도 <b>ICMP가 막혔을 뿐</b>일 수 있어요. 서비스는 <b>포트로</b>(nc -vz, curl) 확인하고, 이름 문제인지 IP로도 ping해 봐요.",
+        do: [{ show: "no" }, { hl: "no" }] },
+    ],
+    explain: [
+      "<b>ping의 동작과 출력</b>: ping은 대상에 ICMP echo request를 주기적으로 보내고 echo reply를 기다려요(16-2). 리눅스는 기본으로 1초 간격 무한 반복이라 <b>-c 횟수</b>를 주거나 Ctrl+C로 멈춰요. 각 줄: '64 bytes from 10.0.2.10: icmp_seq=1 ttl=64 time=0.42 ms' — <b>icmp_seq</b>(순번 — 건너뛴 번호는 손실), <b>ttl</b>(응답 패킷의 남은 TTL — 시작값이 리눅스 64, 윈도우 128, 네트워크 장비 255인 경우가 많아 대략적인 홉 수·OS 단서), <b>time</b>(왕복 시간 RTT). 종료 시 요약: '4 packets transmitted, 4 received, 0% packet loss' + rtt min/avg/max/<b>mdev</b>(편차 — 지터). 이름을 주면 먼저 DNS로 IP를 찾으니, 이름으로는 안 되고 IP로는 되면 DNS 문제예요(13-7). IPv6는 ping -6 또는 ping6.",
+      "<b>유용한 옵션</b>: <b>-c N</b>(횟수), <b>-i 0.2</b>(간격 — 1초 미만은 root 필요할 수 있음), <b>-W 1</b>(응답 대기 시간), -w 10(전체 제한 시간), <b>-s 크기</b>(데이터 크기, 기본 56 + 헤더 8 = 64바이트), <b>-M do</b>(DF 비트 설정 — 쪼개지 않음): ping -M do -s 1472 대상은 IP·ICMP 헤더 28바이트를 더해 정확히 1500바이트 패킷을 보내므로, 응답이 안 오면 경로 어딘가의 MTU가 더 작다는 뜻이에요(줄여 가며 찾기 — 1472·1400·1372…), -I 인터페이스·출발 주소(여러 NIC), -q(요약만), -D(타임스탬프), -f(flood — root, 부하 시험, 남의 네트워크엔 금지). 스크립트에서 생존 확인: ping -c1 -W1 host >/dev/null && echo up.",
+      "<b>해석 요령</b>: (1) <b>응답 없음 ≠ 서버 다운</b> — 보안 그룹·방화벽이 ICMP를 막는 경우가 매우 흔해요(AWS 보안 그룹 기본 차단, 윈도우 방화벽 기본 차단). 서비스 확인은 <b>nc -vz host 443</b>, curl, telnet 포트로. 반대로 ping은 되는데 서비스가 안 되면 네트워크는 정상이고 포트·응용 문제예요. (2) <b>손실</b> — 일정 비율 손실은 혼잡·무선·불량 링크, 연속 손실은 경로 장애, 특정 크기 이상만 손실이면 MTU. (3) <b>지연</b> — 같은 리전·데이터 센터 안은 1ms 안팎, 같은 나라 수~수십 ms, 대륙 간 100ms 이상이 대략의 감각이고, 평소보다 크게 늘거나 편차가 크면 혼잡이나 서버 부하(ICMP 응답은 우선순위가 낮을 수 있음)를 의심해요. (4) 'Destination Host Unreachable'(로컬 ARP 실패 — 같은 서브넷 장비가 응답 없음, 13-4)과 'Request timeout'(응답 없음)의 차이도 단서예요. 지속적인 경로 품질 측정은 mtr(16-4)이 더 좋아요.",
+    ],
+    points: [
+      "ping = ICMP echo로 <b>도달 · RTT · 손실률</b>, <b>-c</b>로 횟수",
+      "<b>icmp_seq</b>(빠지면 손실) · <b>ttl</b> · <b>time</b>, 요약의 <b>mdev</b>",
+      "<b>-i · -W · -s · -I</b>, <b>-M do -s 1472</b>로 MTU 시험",
+      "<b>응답 없음 ≠ 다운</b> → 서비스는 <b>nc -vz · curl</b>로",
+      "이름 vs IP로 DNS 분리, Host Unreachable(ARP) vs timeout",
+    ],
+    practice: [
+      { tag: "Django", text: "Django가 DB 연결 시간 초과를 낼 때 ping db.internal이 되면 네트워크·DNS는 일단 정상이에요. 다음으로 nc -vz db.internal 5432로 포트, 그다음 psql로 인증·pg_hba.conf를 확인하는 순서로 좁혀 가세요." },
+      { tag: "AWS", text: "EC2 간 ping이 안 되는 건 대부분 보안 그룹에 ICMP 허용이 없어서예요. 진단용으로 같은 VPC 대역에서 'ICMP - IPv4 전체'를 허용하는 규칙을 두되, 인터넷(0.0.0.0/0)에는 열지 않는 게 일반적이에요." },
+    ],
+    tables: [{
+      title: "ping 결과 해석",
+      head: ["결과", "뜻하는 것"],
+      rows: [
+        ["모두 응답 · 낮은 RTT", "네트워크 도달 정상 (포트·응용은 별도 확인)"],
+        ["Request timeout (전부)", "경로 단절 또는 ICMP 차단"],
+        ["Destination Host Unreachable", "같은 서브넷에서 ARP 응답 없음"],
+        ["일부 손실 · 큰 mdev", "혼잡 · 불량 링크 · 부하"],
+        ["큰 크기(-M do)만 실패", "경로 MTU 문제"],
+      ],
+    }],
+    terms: [
+      ["ping", "ICMP echo로 도달 여부와 왕복 시간을 측정하는 명령"],
+      ["RTT", "패킷이 갔다가 돌아오는 왕복 시간"],
+      ["패킷 손실률", "보낸 패킷 중 응답이 오지 않은 비율"],
+      ["mdev", "ping RTT의 편차 (지연의 들쭉날쭉한 정도)"],
+      ["MTU", "한 번에 보낼 수 있는 최대 패킷 크기"],
+    ],
+  },
+
+  /* ---------- 16-4 traceroute ---------- */
+  {
+    id: "traceroute", file: "ch16/04-traceroute.html",
+    title: "traceroute와 mtr",
+    summary: "traceroute는 TTL을 1부터 늘려 가며 각 라우터의 time exceeded 응답을 받아 목적지까지의 경로(홉)와 홉별 지연을 보여 준다. * * *는 응답하지 않는 홉일 뿐일 수 있다. mtr은 ping과 traceroute를 합쳐 홉별 손실·지연을 계속 측정한다",
+    analogy: {
+      icon: "🗺️", title: "릴레이 경로 추적",
+      text: [
+        "편지에 '<b>1번째 우체국에서 반송해 주세요</b>', '<b>2번째 우체국에서 반송</b>'…처럼 적어 보내면, 돌아온 반송 쪽지로 <b>편지가 지나간 우체국 목록</b>을 알 수 있어요.",
+        "그래서 '어느 우체국까지는 잘 가고 <b>어디서부터 막히는지</b>' 찾을 수 있어요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "me", kind: "box", label: "나", x: 20, y: 60, w: 100, h: 50, color: "blue" },
+        { id: "h1", kind: "box", label: "1 10.0.1.1  0.4ms", x: 150, y: 60, w: 150, h: 50, color: "green" },
+        { id: "h2", kind: "box", label: "2 ISP  3ms", x: 320, y: 60, w: 130, h: 50, color: "green" },
+        { id: "h3", kind: "box", label: "3 * * *", x: 470, y: 60, w: 120, h: 50, color: "orange" },
+        { id: "h4", kind: "box", label: "4 목적지 12ms", x: 610, y: 60, w: 160, h: 50, color: "green" },
+        { id: "how", kind: "box", label: "TTL=1,2,3… 보내기 → 각 홉의 ICMP time exceeded", x: 20, y: 150, w: 750, h: 40, color: "purple", hidden: true },
+        { id: "star", kind: "box", label: "* * * = 응답 안 하는 홉 (뒤가 정상이면 무시)", x: 20, y: 205, w: 370, h: 44, color: "orange", hidden: true },
+        { id: "mtr", kind: "box", label: "mtr: 홉별 Loss% · Avg · StDev 연속 측정", x: 410, y: 205, w: 360, h: 44, color: "blue", hidden: true },
+        { id: "tcp", kind: "box", label: "traceroute -T -p 443 · tracepath (UDP·ICMP 막힐 때)", x: 20, y: 265, w: 750, h: 40, color: "red", hidden: true },
+      ],
+      links: [{ from: "me", to: "h1" }, { from: "h1", to: "h2" }, { from: "h2", to: "h3" }, { from: "h3", to: "h4" }],
+    },
+    steps: [
+      { title: "원리", text: "TTL을 <b>1, 2, 3…</b>으로 늘려 보내면 각 단계의 라우터에서 TTL이 0이 되어 <b>time exceeded</b>를 돌려줘요. 그 출발지가 그 홉의 주소예요.",
+        do: [{ show: "how" }, { move: { path: "me h1 h2 h3 h4", label: "TTL 증가", color: "purple" } }] },
+      { title: "출력 읽기", text: "줄마다 <b>홉 번호, 라우터 주소(이름), 세 번 측정한 지연</b>. 어느 홉에서 지연이 갑자기 늘거나 끊기는지 봐요.",
+        do: [{ hl: "h1 h2 h4" }] },
+      { title: "* * *", text: "<b>* * *</b>는 그 홉이 응답하지 않는다는 뜻이에요. <b>뒤 홉이 정상이면</b> 그 라우터가 ICMP 응답을 안 줄 뿐, 문제가 아니에요.",
+        do: [{ show: "star" }, { hl: "h3 star" }] },
+      { title: "mtr", text: "<b>mtr</b>은 traceroute를 계속 반복하며 홉별 <b>손실률·평균·편차</b>를 보여 줘요. 간헐적 손실을 찾는 데 좋아요.",
+        do: [{ show: "mtr" }, { hl: "mtr" }] },
+      { title: "막힐 때", text: "기본 UDP·ICMP가 막힌 경로는 <b>traceroute -T -p 443</b>(TCP SYN)으로 실제 서비스 포트를 따라가요. <b>tracepath</b>는 MTU도 알려 줘요.",
+        do: [{ show: "tcp" }, { hl: "tcp" }] },
+    ],
+    explain: [
+      "<b>동작 원리</b>: IP 패킷의 TTL은 라우터를 지날 때마다 1씩 줄고, 0이 되면 그 라우터가 패킷을 버리면서 출발지에 ICMP <b>time exceeded</b>(16-2)를 보내요. traceroute는 이를 이용해 TTL=1인 패킷(첫 라우터가 응답), TTL=2(두 번째 라우터가 응답)…를 차례로 보내 <b>목적지까지 거치는 라우터(홉)</b>와 각 홉까지의 왕복 시간을 알아내요. 목적지에 도착하면 목적지가 응답(UDP 방식이면 '포트 도달 불가', ICMP 방식이면 echo reply)해서 끝나요. 리눅스 traceroute는 기본으로 높은 번호의 UDP 포트를 쓰고, -I는 ICMP echo, <b>-T</b>(-p 443)는 TCP SYN을 써요. 각 홉에 기본 3번씩 보내 세 개의 시간을 보여 주고, -n은 DNS 역조회를 생략해 빨라져요. 윈도우는 tracert(ICMP).",
+      "<b>출력 해석</b>: 각 줄 '홉 번호 · 라우터 이름(IP) · 지연 3개'. 읽는 법 — (1) <b>어디서 끊기는지</b>: 특정 홉 이후 계속 * * *이고 목적지에 도달하지 못하면 그 근처(그 홉 또는 다음 홉)에서 경로가 막힌 것(방화벽, 라우팅 누락), (2) <b>중간 홉의 * * *</b>: 그 뒤 홉들이 정상이면 그 라우터가 ICMP 응답을 하지 않거나 속도를 제한할 뿐 문제가 아니에요, (3) <b>지연 증가</b>: 특정 홉부터 지연이 크게 늘고 그 뒤로도 계속 높으면 그 구간(국제 회선 등)이 원인. 중간 홉 하나만 높고 이후 정상이면 그 라우터가 ICMP를 느리게 처리할 뿐이에요, (4) 같은 주소가 반복되면 라우팅 루프. 클라우드 내부(VPC)는 하이퍼바이저 네트워크라 홉이 거의 보이지 않거나 * * *가 많아요. 또 인터넷 경로는 비대칭(가는 길과 오는 길이 다름)일 수 있어 한쪽 결과만으로 단정하지 않아요.",
+      "<b>mtr과 대안</b>: <b>mtr 대상</b>(my traceroute)은 traceroute와 ping을 합쳐 각 홉에 계속 패킷을 보내며 <b>Loss%, Snt, Last, Avg, Best, Wrst, StDev</b>를 실시간으로 갱신해요. 간헐적 손실·지연을 잡을 때 특히 유용하고, mtr -rwc 100 대상(보고서 모드, 100회)으로 결과를 공유해요(ISP·클라우드 지원 문의 시 첨부). 해석 규칙: <b>중간 홉만 손실이 있고 마지막 홉 손실이 0%면 무시</b>(그 라우터의 ICMP 응답 제한), 손실이 특정 홉부터 끝까지 이어지면 그 구간이 문제. mtr -T -P 443으로 TCP도 가능해요. <b>tracepath</b>(root 불필요)는 경로와 함께 <b>경로 MTU</b>를 알려 줘 MTU 문제 진단에 좋아요. 방화벽이 UDP·ICMP를 막는 환경에서는 traceroute -T -p 443처럼 실제 열려 있는 서비스 포트로 추적해야 결과가 나와요.",
+    ],
+    points: [
+      "<b>TTL 1, 2, 3…</b> → 각 홉의 <b>time exceeded</b>로 경로 추적",
+      "줄 = <b>홉 · 주소 · 지연 3개</b>, <b>-n</b> 빠르게, -I ICMP · <b>-T -p 443</b> TCP",
+      "중간 <b>* * *</b>는 뒤가 정상이면 무시, 끝까지 *면 그 근처가 막힘",
+      "<b>mtr</b>: 홉별 Loss% · Avg · StDev, <b>마지막 홉 손실</b>이 기준",
+      "<b>tracepath</b>로 경로 MTU, 경로는 <b>비대칭</b>일 수 있음",
+    ],
+    practice: [
+      { tag: "AWS", text: "도쿄 리전 EC2에서 특정 외부 API만 느리다면 mtr -rwc 100 -T -P 443 api.example.com 결과를 보세요. 리전 밖 특정 홉부터 지연·손실이 이어지면 인터넷 경로 문제라 AWS나 상대 서비스에 그 보고서를 첨부해 문의할 수 있어요." },
+      { tag: "실무", text: "traceroute 결과에 * * *가 몇 줄 섞여 있다고 바로 '그 장비가 고장'이라고 보고하지 마세요. 그 뒤 홉과 목적지가 응답하면 정상이고, 손실 판단은 mtr의 마지막 홉 값으로 하는 게 맞아요." },
+    ],
+    tables: [{
+      title: "경로 추적 도구",
+      head: ["도구", "특징", "예"],
+      rows: [
+        ["traceroute", "기본 UDP, -I ICMP, -T TCP", "traceroute -n -T -p 443 host"],
+        ["mtr", "홉별 손실·지연 연속 측정", "mtr -rwc 100 host"],
+        ["tracepath", "root 불필요, 경로 MTU 표시", "tracepath host"],
+        ["tracert (윈도우)", "ICMP 기반", "tracert host"],
+      ],
+    }],
+    terms: [
+      ["traceroute", "TTL을 늘려 가며 목적지까지의 경로를 추적하는 명령"],
+      ["홉", "패킷이 지나는 라우터 한 구간"],
+      ["mtr", "traceroute와 ping을 합쳐 홉별 품질을 측정하는 도구"],
+      ["비대칭 라우팅", "가는 경로와 돌아오는 경로가 다른 상태"],
+      ["tracepath", "경로와 경로 MTU를 함께 보여 주는 도구"],
+    ],
+  },
+
+  /* ---------- 16-5 netstat · ss ---------- */
+  {
+    id: "netstat", file: "ch16/05-netstat.html",
+    title: "netstat과 ss",
+    summary: "netstat(예전)·ss(현재)는 소켓 상태를 보여 준다. -tlnp로 대기 포트와 프로세스, -tan으로 연결 상태(ESTABLISHED·TIME_WAIT·CLOSE_WAIT), -s로 통계를 본다. 필터로 특정 포트·상태만 골라 연결 문제를 진단한다",
+    analogy: {
+      icon: "☎️", title: "전화 교환대 현황판",
+      text: [
+        "교환대 현황판에는 <b>어느 내선이 전화를 기다리는지(LISTEN)</b>, <b>지금 누구와 통화 중인지(ESTABLISHED)</b>, <b>막 끊은 회선(TIME_WAIT)</b>이 표시돼요.",
+        "끊긴 줄 알았는데 <b>수화기를 안 내려놓은 회선(CLOSE_WAIT)</b>이 쌓이면 앱이 제대로 정리하지 않는다는 신호예요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "l", kind: "box", label: "ss -tlnp: LISTEN 0.0.0.0:443 nginx", x: 20, y: 20, w: 750, h: 40, color: "blue" },
+        { id: "e", kind: "box", label: "ss -tan: ESTAB 10.0.1.15:8000 ↔ 10.0.1.5:51234", x: 20, y: 75, w: 750, h: 40, color: "green" },
+        { id: "st", kind: "box", label: "상태: LISTEN · ESTAB · TIME-WAIT · CLOSE-WAIT · SYN-SENT", x: 20, y: 130, w: 750, h: 40, color: "purple", hidden: true },
+        { id: "f", kind: "box", label: "ss -tan state established '( dport = :5432 )'", x: 20, y: 185, w: 370, h: 44, color: "orange", hidden: true },
+        { id: "cnt", kind: "box", label: "ss -s · ss -tan | awk 집계", x: 410, y: 185, w: 360, h: 44, color: "orange", hidden: true },
+        { id: "cw", kind: "box", label: "CLOSE-WAIT 증가 = 앱이 소켓을 안 닫음 · Recv-Q 증가 = 처리 지연", x: 20, y: 250, w: 750, h: 44, color: "red", hidden: true },
+      ],
+      links: [],
+    },
+    steps: [
+      { title: "netstat → ss", text: "<b>netstat</b>(net-tools)은 예전 도구이고, 지금은 더 빠르고 정보가 많은 <b>ss</b>(iproute2)를 써요. 옵션은 비슷해요.",
+        do: [{ hl: "l e" }] },
+      { title: "대기 포트", text: "<b>ss -tlnp</b>: TCP·LISTEN·숫자·프로세스. 어떤 프로그램이 어느 주소·포트에서 기다리는지(6-4).",
+        do: [{ hl: "l" }] },
+      { title: "연결 상태", text: "<b>ss -tan</b>으로 모든 TCP 연결과 상태를 봐요. ESTABLISHED는 통신 중, TIME-WAIT는 먼저 끊은 쪽의 정상 대기예요.",
+        do: [{ show: "st" }, { hl: "e st" }] },
+      { title: "필터와 집계", text: "<b>state established</b>, <b>'( dport = :5432 )'</b> 같은 필터로 좁히고, <b>ss -s</b>나 awk로 상태별 개수를 세요.",
+        do: [{ show: "f cnt" }, { hl: "f cnt" }] },
+      { title: "이상 신호", text: "<b>CLOSE-WAIT</b>가 계속 쌓이면 앱이 소켓을 닫지 않는 버그, <b>Recv-Q</b>가 차면 앱이 데이터를 못 따라 읽는 것, LISTEN의 Recv-Q가 차면 백로그 포화예요.",
+        do: [{ show: "cw" }, { hl: "cw" }] },
+    ],
+    explain: [
+      "<b>netstat과 ss</b>: <b>netstat</b>은 net-tools 패키지의 예전 도구로 소켓, 라우팅 표(-r), 인터페이스 통계(-i)를 보여 줬고, 많은 문서·습관에 남아 있어요(netstat -tulpn). 현대 배포판의 표준은 iproute2의 <b>ss</b>(socket statistics)로, 커널에서 직접 정보를 가져와 연결이 많아도 빠르고 TCP 내부 정보(-i: RTT, 혼잡 윈도우, 재전송)까지 보여 줘요. 대응: netstat -tlnp → <b>ss -tlnp</b>, netstat -an → ss -an, netstat -s → ss -s/nstat, netstat -r → ip route, netstat -i → ip -s link. 옵션: <b>-t</b> TCP, <b>-u</b> UDP, <b>-l</b> LISTEN만, <b>-a</b> 전부, <b>-n</b> 숫자(이름 조회 안 함), <b>-p</b> 프로세스(root 필요), -x 유닉스 소켓, -4·-6, -e 확장 정보, -o 타이머.",
+      "<b>출력과 TCP 상태</b>: 열 — State, <b>Recv-Q</b>, <b>Send-Q</b>, Local Address:Port, Peer Address:Port, Process. LISTEN 소켓에서 Recv-Q는 '수락 대기 중인 연결 수', Send-Q는 백로그 최대치예요 — Recv-Q가 Send-Q에 가까우면 앱이 accept를 못 따라가 새 연결이 거부·지연돼요. 연결된 소켓에서 Recv-Q는 앱이 아직 안 읽은 바이트, Send-Q는 상대가 아직 확인 안 한 바이트. 상태: <b>LISTEN</b>(대기), <b>SYN-SENT</b>(연결 시도 중 — 많이 쌓이면 상대가 응답하지 않음: 방화벽·서버 다운), SYN-RECV, <b>ESTAB</b>(연결됨), FIN-WAIT, <b>TIME-WAIT</b>(먼저 끊은 쪽이 잠시 유지 — 정상이지만 짧은 연결이 매우 많으면 수만 개가 될 수 있음, 커넥션 풀·keep-alive로 줄임), <b>CLOSE-WAIT</b>(상대가 끊었는데 내 앱이 아직 close하지 않음 — 쌓이면 앱 버그·리소스 누수).",
+      "<b>필터와 진단 예</b>: ss는 강력한 필터를 지원해요 — ss -tan <b>state established</b>, state time-wait, ss -tn '( dport = :5432 )'(목적 포트), '( sport = :443 )'(출발 포트), dst 10.0.2.10, ss -tnp | grep gunicorn. 집계: <b>ss -s</b>(전체 요약), ss -tan | awk 'NR>1 {print $1}' | sort | uniq -c(상태별 개수), ss -tn state established '( sport = :443 )' | awk '{print $4}' | cut -d: -f1 | sort | uniq -c | sort -rn | head(접속 IP 순위). 진단 시나리오: (1) 'DB 연결이 부족하다' → ss -tn '( dport = :5432 )' | wc -l로 앱이 연 연결 수 확인(커넥션 풀 설정·누수), (2) 앱이 느리고 CLOSE-WAIT가 계속 증가 → 앱 코드의 연결 닫기 누락, (3) 외부 API 호출이 SYN-SENT에 머묾 → 상대·방화벽 문제(NAT 게이트웨이 포트 고갈 포함), (4) TIME-WAIT 폭증 → 클라이언트 쪽 연결 재사용. 특정 연결을 강제로 끊는 ss -K(커널 지원 필요)도 있어요.",
+    ],
+    points: [
+      "<b>netstat</b>(예전) → <b>ss</b>(현재): -t · -u · -l · -a · -n · -p",
+      "<b>ss -tlnp</b> 대기 포트 · <b>ss -tan</b> 연결 상태 · <b>ss -s</b> 요약",
+      "상태: <b>LISTEN · SYN-SENT · ESTAB · TIME-WAIT · CLOSE-WAIT</b>",
+      "필터: <b>state established · '( dport = :5432 )'</b>, awk로 집계",
+      "<b>CLOSE-WAIT 증가</b> = 앱 미정리 · <b>Recv-Q</b> 증가 = 처리 지연 · SYN-SENT = 상대 무응답",
+    ],
+    practice: [
+      { tag: "Django", text: "PostgreSQL이 'too many connections'를 낸다면 앱 서버에서 ss -tn '( dport = :5432 )' | wc -l로 연결 수를 세 보세요. gunicorn 워커 수 × CONN_MAX_AGE로 유지되는 연결이 원인일 수 있어요. 워커가 많다면 PgBouncer 같은 커넥션 풀러를 두세요." },
+      { tag: "AWS", text: "프라이빗 서브넷에서 외부 API 호출이 간헐적으로 실패하고 ss에 SYN-SENT가 쌓인다면 NAT 게이트웨이 포트 고갈(같은 목적지로 동시 연결 과다)을 의심하세요. CloudWatch의 NAT 게이트웨이 ErrorPortAllocation 지표로 확인하고, HTTP keep-alive·연결 재사용으로 줄여요." },
+    ],
+    tables: [{
+      title: "TCP 상태 해석",
+      head: ["상태", "의미", "많으면"],
+      rows: [
+        ["LISTEN", "연결 대기", "-"],
+        ["SYN-SENT", "연결 시도 중", "상대 무응답 · 방화벽"],
+        ["ESTAB", "연결됨", "부하 · 연결 누수 확인"],
+        ["TIME-WAIT", "먼저 끊은 쪽의 정상 대기", "짧은 연결 과다 → 재사용"],
+        ["CLOSE-WAIT", "상대가 끊었는데 내 앱이 안 닫음", "앱 버그 · 리소스 누수"],
+      ],
+    }],
+    terms: [
+      ["ss", "소켓 상태를 보여 주는 현대 리눅스 명령"],
+      ["netstat", "소켓·라우팅 정보를 보여 주던 예전 명령"],
+      ["Recv-Q · Send-Q", "소켓의 수신·송신 대기열 크기"],
+      ["CLOSE-WAIT", "상대가 종료했지만 내 쪽이 아직 닫지 않은 상태"],
+      ["백로그", "LISTEN 소켓에서 수락을 기다리는 연결 대기열"],
+    ],
+  },
+
+  /* ---------- 16-6 패킷 분석 ---------- */
+  {
+    id: "packet-analysis", file: "ch16/06-packet-analysis.html",
+    title: "패킷 분석 (tcpdump · Wireshark)",
+    summary: "tcpdump는 인터페이스를 지나는 패킷을 캡처해 실제로 무엇이 오갔는지 보여 준다. host·port 같은 필터로 좁히고 -w로 저장해 Wireshark에서 분석한다. SYN만 가고 응답이 없는지, RST가 오는지 등 추측을 사실로 바꾸는 최종 도구다",
+    analogy: {
+      icon: "🎥", title: "현장 CCTV 원본 영상",
+      text: [
+        "'택배가 안 왔다', '보냈다'로 다툴 때 <b>현관 CCTV 원본</b>을 보면 끝나요. 실제로 왔는지, 누가 문을 안 열었는지 보이니까요.",
+        "tcpdump는 서버 현관(네트워크 인터페이스)의 CCTV예요. 로그와 추측이 엇갈릴 때 <b>최종 증거</b>가 돼요.",
+      ],
+    },
+    scene: {
+      nodes: [
+        { id: "if", kind: "box", label: "인터페이스 ens5", x: 20, y: 40, w: 180, h: 50, color: "blue" },
+        { id: "td", kind: "box", label: "tcpdump -i ens5 -nn port 5432", x: 250, y: 40, w: 290, h: 50, color: "green" },
+        { id: "pc", kind: "box", label: "pcap → Wireshark", x: 590, y: 40, w: 180, h: 50, color: "purple", hidden: true },
+        { id: "syn", kind: "box", label: "S → (응답 없음) = 경로·방화벽 DROP", x: 20, y: 130, w: 370, h: 44, color: "red", hidden: true },
+        { id: "rst", kind: "box", label: "S → R = 포트 닫힘 · REJECT", x: 410, y: 130, w: 360, h: 44, color: "orange", hidden: true },
+        { id: "ok", kind: "box", label: "S → S. → . = 핸드셰이크 정상 → 응용 문제", x: 20, y: 190, w: 750, h: 40, color: "green", hidden: true },
+        { id: "flt", kind: "box", label: "필터: host · port · net · tcp · icmp · and/or/not", x: 20, y: 250, w: 370, h: 44, color: "blue", hidden: true },
+        { id: "warn", kind: "box", label: "root 필요 · 민감 정보 · 운영 부하 주의", x: 410, y: 250, w: 360, h: 44, color: "red", hidden: true },
+      ],
+      links: [{ from: "if", to: "td" }, { id: "lp", from: "td", to: "pc", hidden: true }],
+    },
+    steps: [
+      { title: "캡처", text: "<b>tcpdump -i 인터페이스 -nn 필터</b>로 지나가는 패킷을 실시간으로 봐요. -nn은 이름·포트 이름 변환을 생략해요(root 필요).",
+        do: [{ move: { path: "if td", label: "패킷", color: "green" } }] },
+      { title: "필터", text: "<b>host 10.0.2.10</b>, <b>port 443</b>, <b>net 10.0.0.0/16</b>, <b>tcp · udp · icmp</b>를 <b>and · or · not</b>으로 조합해 필요한 것만 잡아요.",
+        do: [{ show: "flt" }, { hl: "flt" }] },
+      { title: "응답 없음 vs 거부", text: "TCP 플래그 <b>S</b>(SYN)만 계속 나가고 답이 없으면 <b>경로·방화벽 DROP</b>, <b>R</b>(RST)이 오면 <b>포트 닫힘·REJECT</b>예요.",
+        do: [{ show: "syn rst" }, { hl: "syn rst" }] },
+      { title: "정상 핸드셰이크", text: "<b>S → S. → .</b>(SYN, SYN-ACK, ACK)가 보이면 네트워크는 정상이니 <b>응용·TLS 쪽</b>을 봐야 해요.",
+        do: [{ show: "ok" }, { hl: "ok" }] },
+      { title: "저장과 주의", text: "<b>-w 파일.pcap</b>로 저장해 <b>Wireshark</b>로 분석해요. 패킷엔 <b>비밀번호·개인 정보</b>가 담길 수 있고 캡처 자체가 부하라 짧고 좁게 해요.",
+        do: [{ show: "pc lp warn" }, { hl: "pc warn" }] },
+    ],
+    explain: [
+      "<b>tcpdump 기본</b>: tcpdump는 네트워크 인터페이스를 지나가는 패킷을 캡처해 요약을 출력하는 명령 줄 도구예요(libpcap 기반, root 또는 CAP_NET_RAW 필요). 주요 옵션: <b>-i 인터페이스</b>(ens5, any — 모든 인터페이스, lo — 로컬 통신), <b>-nn</b>(호스트 이름·포트 이름 변환 안 함 — 빠르고 명확), -c 100(개수 제한), -v·-vv(자세히), <b>-A</b>(내용을 ASCII로 — 평문 HTTP 확인), -X(16진+ASCII), -s 0(패킷 전체 길이), <b>-w 파일.pcap</b>(저장), -r 파일(읽기), -G·-C(시간·크기별 파일 회전), -tttt(읽기 쉬운 시각). 출력 한 줄 예: '10:30:01.123 IP 10.0.1.15.51234 > 10.0.2.10.5432: Flags [S], seq …' — 시각, 출발지.포트 > 목적지.포트, TCP 플래그(<b>S</b> SYN, <b>.</b> ACK, <b>P</b> PUSH, <b>F</b> FIN, <b>R</b> RST, S. = SYN-ACK), 시퀀스·길이.",
+      "<b>필터(BPF 문법)</b>: 캡처 필터로 필요한 패킷만 잡아야 출력도 부하도 줄어요 — <b>host 10.0.2.10</b>, src host·dst host, <b>port 443</b>, src port·dst port, portrange 8000-8100, <b>net 10.0.0.0/16</b>, 프로토콜 <b>tcp · udp · icmp · arp</b>, 조합 <b>and · or · not</b>와 괄호(따옴표로 감싸기): tcpdump -i ens5 -nn 'host 10.0.2.10 and port 5432', 'tcp port 443 and not host 10.0.1.5', 'icmp or arp', SYN만 — 'tcp[tcpflags] & tcp-syn != 0'. 진단 패턴: (1) <b>SYN만 반복되고 응답 없음</b> → 패킷이 목적지에 못 가거나 응답이 못 옴(방화벽 DROP, 보안 그룹, 라우팅, 비대칭 경로) — 서버 쪽에서도 동시에 캡처해 SYN이 도착하는지 보면 구간이 갈려요, (2) <b>SYN → RST</b> → 서버에 도달했지만 그 포트에 대기 프로세스가 없거나 REJECT, (3) <b>핸드셰이크 정상 후 문제</b> → TLS·응용 계층(curl -v, 로그), (4) DNS 질의(port 53)가 나가는지·응답이 오는지, (5) 재전송이 많은지(같은 seq 반복 — 손실).",
+      "<b>Wireshark와 주의 사항</b>: 서버에서는 tcpdump -i ens5 -nn -s 0 -w /tmp/cap.pcap 'port 443' -c 10000처럼 저장하고, 파일을 내 PC로 가져와 <b>Wireshark</b>(GUI)로 분석하면 프로토콜별 해석(HTTP, TLS, DNS, PostgreSQL), TCP 스트림 따라가기, 재전송·지연 분석, 통계 그래프를 볼 수 있어요. 명령 줄에서는 tshark. TLS 내용은 암호화돼 보이지 않으므로 핸드셰이크·SNI·인증서 단계까지만 확인하는 경우가 많아요. 주의: (1) 캡처 데이터에는 <b>비밀번호·토큰·쿠키·개인 정보</b>가 평문으로 담길 수 있으니 취급·보관·공유에 주의하고 조직 정책을 따르기, (2) 바쁜 운영 서버에서 필터 없이 캡처하면 CPU·디스크 부하가 커지니 짧은 시간, 좁은 필터, -c로 제한, (3) 컨테이너 트래픽은 호스트의 veth·docker0나 nsenter로 컨테이너 네트워크 네임스페이스에 들어가 캡처, (4) 클라우드에서는 VPC Flow Logs(허용·거부된 연결 메타데이터)와 VPC Traffic Mirroring(패킷 복제)도 대안이에요.",
+    ],
+    points: [
+      "<b>tcpdump -i 인터페이스 -nn 필터</b>, -c · -A · <b>-w pcap</b> (root)",
+      "필터: <b>host · port · net · tcp/udp/icmp</b> + and/or/not",
+      "플래그: <b>S</b> SYN · <b>S.</b> SYN-ACK · <b>.</b> ACK · <b>R</b> RST · <b>F</b> FIN",
+      "<b>SYN만</b>(DROP·경로) vs <b>SYN→RST</b>(포트 닫힘) vs <b>정상</b>(응용 문제)",
+      "<b>Wireshark</b> 분석, <b>민감 정보 · 부하</b> 주의, VPC Flow Logs",
+    ],
+    practice: [
+      { tag: "Django", text: "Django가 외부 결제 API에 연결이 안 될 때 앱 서버에서 sudo tcpdump -i any -nn 'host api.example.com and port 443' -c 20을 돌려 보세요. SYN만 나가고 응답이 없으면 아웃바운드 방화벽·NAT 문제, SYN-ACK가 오고 끊기면 TLS·인증서 문제예요. 패킷이 아예 안 나가면 DNS부터 보세요." },
+      { tag: "AWS", text: "보안 그룹이 막는지 확신이 없을 때 VPC Flow Logs를 켜면 REJECT 기록으로 확인할 수 있어요. 패킷 내용까지 필요하면 대상 인스턴스에서 tcpdump로 SYN이 도착하는지 보고, 도착하지 않으면 인스턴스 앞단(보안 그룹·NACL·라우팅) 문제로 좁혀요." },
+    ],
+    tables: [{
+      title: "tcpdump 결과로 판단하기",
+      head: ["관찰", "의미", "다음 확인"],
+      rows: [
+        ["SYN 반복, 응답 없음", "도달 못 함 · DROP", "보안 그룹 · 방화벽 · 라우팅"],
+        ["SYN → RST", "포트에 서비스 없음 · REJECT", "ss -tlnp · 서비스 상태"],
+        ["핸드셰이크 정상 후 끊김", "TLS · 응용 문제", "curl -v · 앱 로그"],
+        ["같은 seq 재전송 반복", "패킷 손실", "mtr · MTU"],
+        ["패킷이 아예 안 나감", "DNS · 로컬 라우팅", "dig · ip route get"],
+      ],
+    }],
+    terms: [
+      ["tcpdump", "인터페이스의 패킷을 캡처·출력하는 명령 줄 도구"],
+      ["pcap", "캡처한 패킷을 저장하는 파일 형식"],
+      ["BPF 필터", "tcpdump가 쓰는 패킷 선택 표현식"],
+      ["RST", "연결을 즉시 거부·중단하는 TCP 플래그"],
+      ["Wireshark", "패킷 캡처 파일을 해석·분석하는 GUI 도구"],
+    ],
+  },
+];
